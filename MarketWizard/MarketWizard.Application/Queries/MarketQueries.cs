@@ -12,7 +12,7 @@ public record GetTopIndustriesQuery(string[] Countries, string Period) : IReques
 public record GetWorstIndustriesQuery(string[] Countries, string Period) : IRequest<WorstIndustriesDataDto>;
 public record GetSectorPerformanceQuery(string[] Countries) : IRequest<SectorPerformanceDataDto>;
 public record GetMapPerformanceQuery : IRequest<IReadOnlyList<TreeMapDto>>;
-public record GetLazyPortfoliosQuery : IRequest<LazyPortfolioDtoItems>;
+public record GetLazyPortfoliosQuery(int PageNumber = 1, int PageSize = 5) : IRequest<LazyPortfolioDtoItems>;
 public record GetLazyPortfolioByIdQuery(int Id) : IRequest<LazyPortfolioDto?>;
 public record GetEtfsQuery : IRequest<IReadOnlyList<EtfThemeDto>>;
 public record GetEtfByIdQuery(string Id) : IRequest<EtfThemeByIdDto?>;
@@ -59,7 +59,8 @@ public class GetMapPerformanceHandler(ICronJobRepository repository) : IRequestH
 
 public class GetLazyPortfoliosHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfoliosQuery, LazyPortfolioDtoItems>
 {
-    public Task<LazyPortfolioDtoItems> Handle(GetLazyPortfoliosQuery request, CancellationToken cancellationToken) => repository.FetchLazyPortfolios();
+    public Task<LazyPortfolioDtoItems> Handle(GetLazyPortfoliosQuery request, CancellationToken cancellationToken) =>
+        repository.FetchLazyPortfolios(request.PageNumber, request.PageSize);
 }
 
 public class GetLazyPortfolioByIdHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfolioByIdQuery, LazyPortfolioDto?>

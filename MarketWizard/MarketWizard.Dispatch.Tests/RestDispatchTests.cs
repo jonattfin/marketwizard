@@ -46,6 +46,15 @@ public class RestDispatchTests
     }
 
     [Fact]
+    public async Task Lazy_portfolios_forwards_pagination_query_parameters()
+    {
+        var request = await AssertDispatch("lazy-portfolios?pageNumber=3&pageSize=8");
+
+        Assert.Equal(3, request.GetType().GetProperty("PageNumber")!.GetValue(request));
+        Assert.Equal(8, request.GetType().GetProperty("PageSize")!.GetValue(request));
+    }
+
+    [Fact]
     public async Task Etf_detail_forwards_string_id()
     {
         var request = await AssertDispatch("etf/theme-42");

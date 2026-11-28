@@ -39,6 +39,25 @@ public class GraphQLDispatchTests
     }
 
     [Theory]
+    [InlineData("{ lazyPortfolios(pageNumber: 2, pageSize: 7) { numberOfLazyPortfolios } }", 2, 7)]
+    [InlineData("{ lazyPortfolios { numberOfLazyPortfolios } }", 1, 5)]
+    public async Task Lazy_portfolios_forwards_pagination_arguments(string query, int pageNumber, int pageSize)
+    {
+        var (app, recorder) = await CreateApp();
+        await using (app)
+        {
+            using var response = await app.GetTestClient().PostAsJsonAsync("/graphql", new { query });
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Assert.True(response.IsSuccessStatusCode, result.ToString());
+            Assert.False(result.TryGetProperty("errors", out _), result.ToString());
+            var request = Assert.IsType<GetLazyPortfoliosQuery>(Assert.Single(recorder.Requests));
+            Assert.Equal(pageNumber, request.PageNumber);
+            Assert.Equal(pageSize, request.PageSize);
+        }
+    }
+
+    [Theory]
     [InlineData("{ lazyPortfolioById(id: 37) { id } }", typeof(GetLazyPortfolioByIdQuery), 37)]
     [InlineData("{ etfById(id: \"theme-42\") { name } }", typeof(GetEtfByIdQuery), "theme-42")]
     public async Task Missing_detail_returns_null_and_forwards_id(string query, Type requestType, object id)
@@ -95,9 +114,12 @@ public class GraphQLRecordingMediator : DispatchProxy
 
         Requests.Add(args[0]!);
         var resultType = targetMethod.ReturnType.GetGenericArguments().Single();
-        object? result = args[0] is GetGainersQuery
-            ? new GainersDataDto(new List<GainersDto> { new(SectorType.Technology, 2.5, "US") })
-            : null;
+        object? result = args[0] switch
+        {
+            GetGainersQuery => new GainersDataDto(new List<GainersDto> { new(SectorType.Technology, 2.5, "US") }),
+            GetLazyPortfoliosQuery => new LazyPortfolioDtoItems(0, []),
+            _ => null
+        };
         return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(resultType).Invoke(null, new[] { result });
     }
 }

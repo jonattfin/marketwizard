@@ -46,8 +46,8 @@ public static class RestExtensions
             .WithName("GetMapPerformance");
 
         api.MapGet("lazy-portfolios",
-                async (ISender sender, CancellationToken cancellationToken) =>
-                    await sender.Send(new GetLazyPortfoliosQuery(), cancellationToken))
+                async (ISender sender, int pageNumber = 1, int pageSize = 5, CancellationToken cancellationToken = default) =>
+                    await sender.Send(new GetLazyPortfoliosQuery(pageNumber, pageSize), cancellationToken))
             .WithName("GetLazyPortfolios");
 
         api.MapGet("lazy-portfolios/{id:int}",

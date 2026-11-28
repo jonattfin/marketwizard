@@ -34,7 +34,7 @@ const industriesQuery = gql`query TopIndustries($countries: [String!]!, $period:
 const worstIndustriesQuery = gql`query WorstIndustries($countries: [String!]!, $period: String!) { worstIndustries(countries: $countries, period: $period) { date items { type change country } } }`;
 const sectorQuery = gql`query SectorPerformance($countries: [String!]!) { sectorPerformance(countries: $countries) { date items { type change country } } }`;
 const mapQuery = gql`query MapPerformance { mapPerformance { sector companies { company change } } }`;
-const portfoliosQuery = gql`query LazyPortfolios { lazyPortfolios { numberOfLazyPortfolios items { id name description oneDay ytd dividendYield performanceRank maxDrawdown expenseRatio sharpeRatio items { id weight ticker name themes type } } } }`;
+const portfoliosQuery = gql`query LazyPortfolios($pageNumber: Int!, $pageSize: Int!) { lazyPortfolios(pageNumber: $pageNumber, pageSize: $pageSize) { numberOfLazyPortfolios items { id name description oneDay ytd dividendYield performanceRank maxDrawdown expenseRatio sharpeRatio items { id weight ticker name themes type } } } }`;
 const portfolioQuery = gql`query LazyPortfolioById($id: Int!) { lazyPortfolioById(id: $id) { id name description oneDay ytd dividendYield performanceRank maxDrawdown expenseRatio sharpeRatio items { id weight ticker name themes type } } }`;
 const etfsQuery = gql`query Etfs { etfs { id name theme description imageUrl } }`;
 const etfQuery = gql`query EtfById($id: String!) { etfById(id: $id) { name imageUrl description items { isin name fundSize ter useOfProfits fundDomicile replicationMethod } } }`;
@@ -149,14 +149,14 @@ export async function getMapPerformance() {
     sector: sectors[item.sector] ?? item.sector,
   }));
 }
-export async function getLazyPortfolios() {
+export async function getLazyPortfolios(pageNumber = 1, pageSize = 5) {
   const data = (
     await query<{
       lazyPortfolios: {
         numberOfLazyPortfolios: number;
         items: GraphPortfolio[];
       };
-    }>(portfoliosQuery)
+    }>(portfoliosQuery, { pageNumber, pageSize })
   ).lazyPortfolios;
   return { ...data, items: data.items.map(normalizePortfolio) };
 }

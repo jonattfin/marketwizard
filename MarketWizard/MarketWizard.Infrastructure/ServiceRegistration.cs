@@ -28,7 +28,7 @@ public static class ServiceRegistration
         
         builder.Services.AddSingleton<IMapPerformanceBuilder, MapPerformanceBuilder>();
         builder.Services.AddSingleton<IMiscRepository, MiscRepository>();
-        builder.Services.AddSingleton<IPortfolioRepository, PortfolioRepository>();
+        builder.Services.AddScoped<IPortfolioRepository, PortfolioRepository>();
         builder.Services.AddSingleton<IEtfRepository, EtfRepository>();
 
         builder.Services.AddHostedService<DatabaseInitializationService>();

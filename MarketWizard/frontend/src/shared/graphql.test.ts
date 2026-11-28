@@ -1,9 +1,35 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getLazyPortfolioById, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
+import { getLazyPortfolioById, getLazyPortfolios, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("GraphQL requests", () => {
+  it("requests the selected lazy portfolio page", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            lazyPortfolios: {
+              numberOfLazyPortfolios: 13,
+              items: [{ id: 2, oneDay: 1, items: [{ id: 3, type: "S" }] }],
+            },
+          },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    const result = await getLazyPortfolios(2, 10);
+
+    expect(result.numberOfLazyPortfolios).toBe(13);
+    expect(result.items[0]["1d"]).toBe(1);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({
+      pageNumber: 2,
+      pageSize: 10,
+    });
+  });
+
   it("sends variables and converts sector enums", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(

@@ -15,6 +15,7 @@ public sealed class DatabaseInitializationService(IServiceScopeFactory scopeFact
         // EnsureCreated does not update databases created by earlier versions.
         await db.Database.ExecuteSqlRawAsync(
             "ALTER TABLE \"CronJobs\" ADD COLUMN IF NOT EXISTS \"MapPerformance\" text NULL", cancellationToken);
+        await PortfolioDatabaseInitializer.InitializeAsync(db, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

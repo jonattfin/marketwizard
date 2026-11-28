@@ -1,16 +1,25 @@
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
+using MarketWizard.Infrastructure.Persistence;
+using MarketWizard.Infrastructure.Persistence.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace MarketWizard.Infrastructure.Repositories;
 
 public sealed class PortfolioRepository : IPortfolioRepository
 {
-    private readonly IReadOnlyList<LazyPortfolioDto> _lazyPortfolios = CreateLazyPortfolios();
+    private readonly MarketWizardContext _db;
+
+    public PortfolioRepository(MarketWizardContext db) => _db = db;
 
     public async Task<LazyPortfolioDto?> FetchLazyPortfolioById(int id)
     {
-        var match = _lazyPortfolios.FirstOrDefault(p => p.Id == id);
-        return await Task.FromResult(match);
+        var portfolio = await _db.LazyPortfolios
+            .AsNoTracking()
+            .Include(portfolio => portfolio.Items)
+            .SingleOrDefaultAsync(portfolio => portfolio.Id == id);
+
+        return portfolio is null ? null : ToDto(portfolio);
     }
 
     public async Task<LazyPortfolioDtoItems> FetchLazyPortfolios(
@@ -19,17 +28,43 @@ public sealed class PortfolioRepository : IPortfolioRepository
     {
         var safePageNumber = Math.Max(1, pageNumber);
         var safePageSize = Math.Max(1, pageSize);
+        var offset = (int)Math.Min(((long)safePageNumber - 1) * safePageSize, int.MaxValue);
+        var count = await _db.LazyPortfolios.CountAsync();
 
-        var items = _lazyPortfolios
-            .Skip((safePageNumber - 1) * safePageSize)
+        var portfolios = await _db.LazyPortfolios
+            .AsNoTracking()
+            .Include(portfolio => portfolio.Items)
+            .OrderBy(portfolio => portfolio.Id)
+            .Skip(offset)
             .Take(safePageSize)
-            .ToArray();
+            .ToListAsync();
 
-        return await Task.FromResult(new LazyPortfolioDtoItems(_lazyPortfolios.Count, items));
+        return new LazyPortfolioDtoItems(count, portfolios.Select(ToDto).ToArray());
     }
-    
 
-    private static List<LazyPortfolioDto> CreateLazyPortfolios() =>
+    private static LazyPortfolioDto ToDto(LazyPortfolio portfolio) => new(
+        portfolio.Id,
+        portfolio.Name,
+        portfolio.OneDay,
+        portfolio.Ytd,
+        portfolio.DividendYield,
+        portfolio.PerformanceRank,
+        portfolio.MaxDrawdown,
+        portfolio.ExpenseRatio,
+        portfolio.SharpeRatio,
+        portfolio.Items
+            .OrderBy(item => item.Id)
+            .Select(item => new LazyPortfolioItemDto(
+                item.Id,
+                item.Weight,
+                item.Ticker,
+                item.Name,
+                item.Themes,
+                item.Type))
+            .ToList(),
+        portfolio.Description);
+
+    internal static IReadOnlyList<LazyPortfolioDto> CreateSeedData() =>
     [
         new(
             Id: 1,

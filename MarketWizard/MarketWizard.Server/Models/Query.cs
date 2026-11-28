@@ -30,8 +30,8 @@ public class Query
     public Task<IReadOnlyList<TreeMapDto>> GetMapPerformance(ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetMapPerformanceQuery(), cancellationToken);
 
-    public Task<LazyPortfolioDtoItems> GetLazyPortfolios(ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetLazyPortfoliosQuery(), cancellationToken);
+    public Task<LazyPortfolioDtoItems> GetLazyPortfolios(ISender sender, CancellationToken cancellationToken, int pageNumber = 1, int pageSize = 5) =>
+        sender.Send(new GetLazyPortfoliosQuery(pageNumber, pageSize), cancellationToken);
 
     public Task<LazyPortfolioDto?> GetLazyPortfolioById(int id, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetLazyPortfolioByIdQuery(id), cancellationToken);
