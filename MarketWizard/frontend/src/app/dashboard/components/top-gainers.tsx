@@ -19,6 +19,10 @@ import {
 import { useContext } from "react";
 import { CountryContext } from "@/shared/context/country-context";
 import { lastUpdatedAt } from "@/shared/helpers";
+import {
+  DashboardPagination,
+  useDashboardPagination,
+} from "./table-pagination";
 
 const useGainers = (period: number) => {
   const countries = useContext(CountryContext);
@@ -110,12 +114,13 @@ type SharedType = {
 };
 
 const SharedComponent = ({ items, date }: SharedType) => {
+  const pagination = useDashboardPagination(items ?? []);
   return (
     <>
       <Table.Root size="sm" interactive>
         <Table.Body>
-          {items?.map((item) => (
-            <Table.Row key={item.type}>
+          {pagination.items.map((item) => (
+            <Table.Row key={`${item.country}:${item.type}`}>
               <Table.Cell>
                 <div>{item.type}</div>
               </Table.Cell>
@@ -140,6 +145,7 @@ const SharedComponent = ({ items, date }: SharedType) => {
         </Table.Body>
       </Table.Root>
       {lastUpdatedAt(date)}
+      <DashboardPagination {...pagination} />
     </>
   );
 };

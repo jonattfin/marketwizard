@@ -4,6 +4,10 @@ import { FormatNumber, Switch, Table, Tag } from "@chakra-ui/react";
 import { IndicePerformanceDataType } from "@/shared/types";
 import { HiCheck, HiX } from "react-icons/hi";
 import { lastUpdatedAt } from "@/shared/helpers";
+import {
+  DashboardPagination,
+  useDashboardPagination,
+} from "@/app/dashboard/components/table-pagination";
 
 export type IndiceTableType = {
   data: IndicePerformanceDataType | undefined;
@@ -16,6 +20,7 @@ export const IndicesTable = ({
   countries,
   onCountryChanged,
 }: Readonly<IndiceTableType>) => {
+  const pagination = useDashboardPagination(data?.items ?? []);
   return (
     <>
       <Table.Root size="sm" interactive>
@@ -28,17 +33,25 @@ export const IndicesTable = ({
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {data?.items?.map((item) => (
+          {pagination.items.map((item) => (
             <Table.Row key={item.id}>
               <Table.Cell>{item.name}</Table.Cell>
               <Table.Cell>
-                <Tag.Root size="md" variant={"subtle"} colorPalette={item.regularMarketChangePercent > 0 ? "green" : "orange"}>
-                  <Tag.Label><FormatNumber
-                    value={item.regularMarketChangePercent}
-                    style="percent"
-                    maximumFractionDigits={2}
-                    minimumFractionDigits={2}
-                  /></Tag.Label>
+                <Tag.Root
+                  size="md"
+                  variant={"subtle"}
+                  colorPalette={
+                    item.regularMarketChangePercent > 0 ? "green" : "orange"
+                  }
+                >
+                  <Tag.Label>
+                    <FormatNumber
+                      value={item.regularMarketChangePercent}
+                      style="percent"
+                      maximumFractionDigits={2}
+                      minimumFractionDigits={2}
+                    />
+                  </Tag.Label>
                 </Tag.Root>
               </Table.Cell>
               <Table.Cell>
@@ -49,6 +62,10 @@ export const IndicesTable = ({
                   size={"sm"}
                   variant={"raised"}
                   checked={countries.includes(item.countryCode)}
+                  disabled={
+                    countries.length === 1 && countries[0] === item.countryCode
+                  }
+                  aria-label={`Select ${item.name}`}
                   onCheckedChange={(e) =>
                     onCountryChanged(item.countryCode, e.checked)
                   }
@@ -68,6 +85,7 @@ export const IndicesTable = ({
         </Table.Body>
       </Table.Root>
       {lastUpdatedAt(data?.date)}
+      <DashboardPagination {...pagination} />
     </>
   );
 };

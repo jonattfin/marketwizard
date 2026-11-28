@@ -6,6 +6,9 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import Loading from "@/shared/loading";
 import { getEtfs } from "@/shared/graphql";
+import { paginate } from "@/shared/pagination";
+import { PageControls } from "@/shared/page-controls";
+import { useState } from "react";
 
 const useEtfThemes = () => {
   const { isPending, error, data } = useQuery<EtfThemeType[]>({
@@ -18,6 +21,9 @@ const useEtfThemes = () => {
 
 export function EtfList() {
   const { isPending, error, data } = useEtfThemes();
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const { currentPage, items } = paginate(data, page, pageSize);
 
   if (isPending) return <Loading />;
   if (error) return `Page ${JSON.stringify(error)}`;
@@ -44,13 +50,19 @@ export function EtfList() {
         }}
         gap="6"
       >
-        {data.map((etf) => (
+        {items.map((etf) => (
           <div key={etf.id}>
             <EtfCard etf={etf} />
           </div>
         ))}
       </Grid>
       <br />
+      <PageControls
+        count={data.length}
+        page={currentPage}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
     </>
   );
 }

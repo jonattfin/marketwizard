@@ -4,7 +4,6 @@ import Loading from "@/shared/loading";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { Breadcrumb, Button } from "@chakra-ui/react";
 
-import { useState } from "react";
 import { queryClient } from "@/shared/queryClient";
 import { toaster } from "@/components/ui/toaster";
 import { AccordionWatchlist } from "@/app/watchlist/components/accordion-watchlist";

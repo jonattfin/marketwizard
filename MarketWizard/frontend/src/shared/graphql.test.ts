@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getLazyPortfolioById, getTopGainers } from "./graphql";
+import { getLazyPortfolioById, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -19,13 +19,30 @@ describe("GraphQL requests", () => {
       ),
     );
     vi.stubGlobal("fetch", fetch);
-    const result = await getTopGainers(["US"], "1d");
+    const result = await getTopGainers(["US"], "1");
     expect(result.items[0].type).toBe("Basic Materials");
     const [url, options] = fetch.mock.calls[0];
     expect(url).toBe("/graphql");
     expect(JSON.parse(options.body).variables).toEqual({
       countries: ["US"],
-      period: "1d",
+      period: "1",
+    });
+  });
+
+  it.each([
+    ["topGainers", getTopGainers],
+    ["topLosers", getTopLosers],
+    ["topIndustries", getTopIndustries],
+    ["worstIndustries", getWorstIndustries],
+  ] as const)("sends countries and period to %s", async (field, getData) => {
+    const fetch = vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ data: { [field]: { date: null, items: [] } } }),
+      { headers: { "content-type": "application/json" } },
+    ));
+    vi.stubGlobal("fetch", fetch);
+    await getData(["USA", "JPN"], "5");
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({
+      countries: ["USA", "JPN"], period: "5",
     });
   });
 

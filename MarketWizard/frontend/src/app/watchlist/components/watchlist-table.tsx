@@ -18,6 +18,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/shared/queryClient";
 import { toaster } from "@/components/ui/toaster";
+import { WATCHLIST_PAGE_SIZE, WatchlistPagination } from "@/app/watchlist/components/watchlist-pagination";
+import { paginate } from "@/shared/pagination";
 
 export type WatchlistTableType = {
   watchlist: WatchListType;
@@ -26,6 +28,8 @@ export type WatchlistTableType = {
 export const WatchlistTable = ({ watchlist }: WatchlistTableType) => {
   const [ticker, setTicker] = useState<string>("");
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const { currentPage, items } = paginate(watchlist.items, page, WATCHLIST_PAGE_SIZE);
 
   const useCreateWatchlistItem = useMutation({
     mutationFn: async (watchlistItem: {
@@ -110,7 +114,7 @@ export const WatchlistTable = ({ watchlist }: WatchlistTableType) => {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {watchlist.items.map((item) => (
+          {items.map((item) => (
             <Table.Row key={item.id}>
               <Table.Cell>{item.name}</Table.Cell>
               <Table.Cell>{item.ticker}</Table.Cell>
@@ -136,6 +140,12 @@ export const WatchlistTable = ({ watchlist }: WatchlistTableType) => {
           ))}
         </Table.Body>
       </Table.Root>
+      <WatchlistPagination
+        count={watchlist.items.length}
+        page={currentPage}
+        onPageChange={setPage}
+        label={`${watchlist.name} items pagination`}
+      />
       <div>&nbsp;</div>
       <Flex>
         <Popover.Root open={open} onOpenChange={(e) => setOpen(e.open)}>

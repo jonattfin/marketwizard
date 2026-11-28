@@ -17,26 +17,18 @@ import Loading from "@/shared/loading";
 import { getLazyPortfolios } from "@/shared/graphql";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { useState } from "react";
+import { paginate } from "@/shared/pagination";
 
 import LazyPortfoliosCards from "@/app/lazy-portfolios/components/lazy-portfolios-cards";
 import { PortfoliosTable } from "@/app/lazy-portfolios/components/portfolios-table";
 
-const useLazyPortfolios = (pageNumber: number, pageSize: number) => {
+const useLazyPortfolios = () => {
   const { isPending, error, data } = useQuery<{
     numberOfLazyPortfolios: number;
     items: LazyPortfolioType[];
   }>({
-    queryKey: ["lazy-portfolios", pageNumber, pageSize],
-    queryFn: async () => {
-      const portfolios = await getLazyPortfolios();
-      return {
-        ...portfolios,
-        items: portfolios.items.slice(
-          (pageNumber - 1) * pageSize,
-          pageNumber * pageSize,
-        ),
-      };
-    },
+    queryKey: ["lazy-portfolios"],
+    queryFn: getLazyPortfolios,
   });
 
   return {
@@ -48,15 +40,15 @@ const useLazyPortfolios = (pageNumber: number, pageSize: number) => {
 
 export default function LazyPortfoliosList() {
   const [pageNumber, setPageNumber] = useState(1);
-  const [pageSize] = useState(5);
+  const [pageSize] = useState(10);
   const [view, setView] = useState(true);
 
-  const { isPending, error, data } = useLazyPortfolios(pageNumber, pageSize);
+  const { isPending, error, data } = useLazyPortfolios();
 
   if (isPending) return <Loading />;
   if (error) return `Page ${JSON.stringify(error)}`;
 
-  const {numberOfLazyPortfolios, items = []} = data;
+  const { currentPage, items } = paginate(data.items, pageNumber, pageSize);
 
   return (
     <>
@@ -103,15 +95,14 @@ export default function LazyPortfoliosList() {
       )}
       <div>&nbsp;</div>
       <Separator />
-      <div>&nbsp;</div>
-      <Center>
+      <Center mt="4">
         <Pagination.Root
-          count={numberOfLazyPortfolios}
+          count={data.items.length}
           pageSize={pageSize}
-          page={pageNumber}
+          page={currentPage}
           onPageChange={(page) => setPageNumber(page.page)}
         >
-          <ButtonGroup variant="ghost" size="sm" wrap="wrap">
+          <ButtonGroup variant="ghost" size="xs" wrap="wrap" css={{ "& button": { minWidth: "24px", height: "24px", fontSize: "10px", paddingInline: "0" } }}>
             <Pagination.PrevTrigger asChild>
               <IconButton>
                 <LuChevronLeft />
@@ -120,7 +111,7 @@ export default function LazyPortfoliosList() {
 
             <Pagination.Items
               render={(page) => (
-                <IconButton variant={{ base: "ghost", _selected: "outline" }}>
+                <IconButton fontSize="xs" variant={{ base: "ghost", _selected: "outline" }}>
                   {page.value}
                 </IconButton>
               )}

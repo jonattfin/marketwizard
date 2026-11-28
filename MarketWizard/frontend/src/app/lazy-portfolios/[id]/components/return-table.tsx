@@ -3,13 +3,23 @@
 import { FormatNumber, Stack, Table, Tag } from "@chakra-ui/react";
 import { random } from "es-toolkit";
 import { LazyPortfolioItemType } from "@/shared/types";
+import { useMemo, useState } from "react";
+import { paginate } from "@/shared/pagination";
+import { PageControls } from "@/shared/page-controls";
 
 export type ReturnTableType = {
   items: LazyPortfolioItemType[];
 };
 
 export const ReturnTable = ({ items }: ReturnTableType) => {
-  const tableData = buildTableData(items);
+  const [page, setPage] = useState(1);
+  const tableData = useMemo(() => buildTableData(items), [items]);
+  const pageSize = 10;
+  const { currentPage, items: pageItems } = paginate(
+    tableData.items,
+    page,
+    pageSize,
+  );
 
   const renderPercentage = (value: number) => {
     return (
@@ -45,7 +55,7 @@ export const ReturnTable = ({ items }: ReturnTableType) => {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {tableData.items.map((item) => (
+          {pageItems.map((item) => (
             <Table.Row key={item.id}>
               <Table.Cell>{`${item.name} [${item.ticker}]`}</Table.Cell>
               <Table.Cell>{renderPercentage(item.ytd)}</Table.Cell>
@@ -57,6 +67,12 @@ export const ReturnTable = ({ items }: ReturnTableType) => {
           ))}
         </Table.Body>
       </Table.Root>
+      <PageControls
+        count={tableData.items.length}
+        page={currentPage}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
     </Stack>
   );
 };

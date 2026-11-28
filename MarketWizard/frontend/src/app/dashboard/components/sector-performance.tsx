@@ -14,7 +14,7 @@ import { SectorPerformanceDataType, SectorType } from "@/shared/types";
 import Loading from "@/shared/loading";
 import { getSectorPerformance } from "@/shared/graphql";
 import { drop, take } from "es-toolkit";
-import { useContext, useMemo } from "react";
+import { useContext } from "react";
 import {
   LuActivity,
   LuAxis3D,
@@ -31,6 +31,10 @@ import {
 } from "react-icons/lu";
 import { CountryContext } from "@/shared/context/country-context";
 import { lastUpdatedAt } from "@/shared/helpers";
+import {
+  DashboardPagination,
+  useDashboardPagination,
+} from "./table-pagination";
 
 const useSectorPerformance = () => {
   const countries = useContext(CountryContext);
@@ -43,6 +47,7 @@ const useSectorPerformance = () => {
 
 const SectorPerformanceTable = () => {
   const { isPending, error, data } = useSectorPerformance();
+  const pagination = useDashboardPagination(data?.items ?? []);
 
   const orientation = useBreakpointValue<"horizontal" | "vertical">({
     base: "vertical",
@@ -51,13 +56,11 @@ const SectorPerformanceTable = () => {
 
   const minH = orientation === "horizontal" ? 60 : 700;
 
-  const arrays = useMemo(() => {
-    const midpoint = Math.ceil((data?.items?.length || 0) / 2);
-    const leftArray = take(data?.items || [], midpoint);
-    const rightArray = drop(data?.items || [], midpoint);
-
-    return { leftArray, rightArray };
-  }, [data]);
+  const midpoint = Math.ceil(pagination.items.length / 2);
+  const arrays = {
+    leftArray: take(pagination.items, midpoint),
+    rightArray: drop(pagination.items, midpoint),
+  };
 
   if (isPending) return <Loading />;
   if (error) return `Page ${error}`;
@@ -80,6 +83,7 @@ const SectorPerformanceTable = () => {
         </Splitter.Root>
       </Flex>
       {lastUpdatedAt(data?.date)}
+      <DashboardPagination {...pagination} />
     </>
   );
 };
@@ -95,7 +99,7 @@ const SectorPerformance = ({ items }: SectorPerformanceDataType) => {
       </Table.Header>
       <Table.Body>
         {items.map((item) => (
-          <Table.Row key={item.type}>
+          <Table.Row key={`${item.country}:${item.type}`}>
             <Table.Cell>
               <Icon fontSize="lg" color="fg.subtle">
                 {renderSectorIcon(item.type)}

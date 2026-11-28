@@ -4,12 +4,18 @@ import { Stack, Table } from "@chakra-ui/react";
 import { AllocationSunburst } from "@/app/lazy-portfolios/[id]/components/allocation-sunburst";
 import { LazyPortfolioItemType } from "@/shared/types";
 import Link from "next/link";
+import { useState } from "react";
+import { paginate } from "@/shared/pagination";
+import { PageControls } from "@/shared/page-controls";
 
 type AllocationTableType = {
   items: LazyPortfolioItemType[];
 };
 
 export const AllocationTable = ({ items = [] }: AllocationTableType) => {
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const { currentPage, items: pageItems } = paginate(items, page, pageSize);
   return (
     <Stack>
       <>{`Asset Allocation and ETFs`}</>
@@ -26,7 +32,7 @@ export const AllocationTable = ({ items = [] }: AllocationTableType) => {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {items.map((item) => (
+          {pageItems.map((item) => (
             <Table.Row key={item.id}>
               <Table.Cell>{item.weight}</Table.Cell>
               <Table.Cell>
@@ -38,6 +44,12 @@ export const AllocationTable = ({ items = [] }: AllocationTableType) => {
           ))}
         </Table.Body>
       </Table.Root>
+      <PageControls
+        count={items.length}
+        page={currentPage}
+        pageSize={pageSize}
+        onPageChange={setPage}
+      />
     </Stack>
   );
 };

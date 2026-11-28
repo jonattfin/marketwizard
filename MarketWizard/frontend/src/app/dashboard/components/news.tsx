@@ -10,6 +10,11 @@ import { CountryContext } from "@/shared/context/country-context";
 import { Tooltip } from "@/components/ui/tooltip";
 import { LuInfo } from "react-icons/lu";
 import { lastUpdatedAt } from "@/shared/helpers";
+import {
+  DashboardPagination,
+  dashboardPageSize,
+  useDashboardPagination,
+} from "./table-pagination";
 
 const useTopNews = () => {
   const countries = useContext(CountryContext);
@@ -22,6 +27,7 @@ const useTopNews = () => {
 
 const News = () => {
   const { isPending, error, data } = useTopNews();
+  const pagination = useDashboardPagination(data?.items ?? []);
 
   if (isPending) return <Loading />;
   if (error) return `Page ${error}`;
@@ -37,10 +43,10 @@ const News = () => {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {data?.items?.map((item, index) => (
+          {pagination.items.map((item, index) => (
             <Table.Row key={item.id}>
               <Table.Cell>
-                {`${index + 1}. ${item.text}`}{" "}
+                {`${(pagination.currentPage - 1) * dashboardPageSize + index + 1}. ${item.text}`}{" "}
                 <Tooltip content={item.description}>
                   <Icon fontSize="sm">
                     <LuInfo />
@@ -53,6 +59,7 @@ const News = () => {
         </Table.Body>
       </Table.Root>
       {lastUpdatedAt(data?.date)}
+      <DashboardPagination {...pagination} />
     </>
   );
 };

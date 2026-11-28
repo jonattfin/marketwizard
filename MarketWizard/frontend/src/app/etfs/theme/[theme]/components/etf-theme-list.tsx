@@ -18,6 +18,8 @@ import { EtfThemeByIdType } from "@/shared/types";
 import Loading from "@/shared/loading";
 import { getEtfById } from "@/shared/graphql";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { useState } from "react";
+import { paginate } from "@/shared/pagination";
 
 export type EtfThemeListProps = {
   theme: string;
@@ -34,9 +36,13 @@ const useEtfTheme = (theme: string) => {
 
 export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
   const { isPending, error, data: etf } = useEtfTheme(theme);
+  const [page, setPage] = useState(1);
 
   if (isPending) return <Loading />;
   if (error || !etf) return `Page ${error}`;
+
+  const pageSize = 10;
+  const { currentPage, items } = paginate(etf.items, page, pageSize);
 
   return (
     <>
@@ -82,7 +88,7 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {etf?.items.map((item) => (
+          {items.map((item) => (
             <Table.Row key={item.isin}>
               <Table.Cell>
                 <Link href={`/etfs/isin/${item.isin}`}>{item.name}</Link>
@@ -97,15 +103,14 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
         </Table.Body>
       </Table.Root>
 
-      <div>&nbsp;</div>
-      <Center>
+      <Center mt="4">
         <Pagination.Root
-          count={5}
-          pageSize={5}
-          page={1}
-          onPageChange={() => {}}
+          count={etf.items.length}
+          pageSize={pageSize}
+          page={currentPage}
+          onPageChange={(details) => setPage(details.page)}
         >
-          <ButtonGroup variant="ghost" size="sm" wrap="wrap">
+          <ButtonGroup variant="ghost" size="xs" wrap="wrap" css={{ "& button": { minWidth: "24px", height: "24px", fontSize: "10px", paddingInline: "0" } }}>
             <Pagination.PrevTrigger asChild>
               <IconButton>
                 <LuChevronLeft />
@@ -114,7 +119,7 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
 
             <Pagination.Items
               render={(page) => (
-                <IconButton variant={{ base: "ghost", _selected: "outline" }}>
+                <IconButton fontSize="xs" variant={{ base: "ghost", _selected: "outline" }}>
                   {page.value}
                 </IconButton>
               )}
