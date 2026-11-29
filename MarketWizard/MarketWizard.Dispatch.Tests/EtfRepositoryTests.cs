@@ -151,6 +151,7 @@ public class EtfRepositoryTests
             .UseSqlite(connection)
             .Options;
         await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
 
         await EtfDatabaseInitializer.InitializeAsync(db, CancellationToken.None);
         var seeded = await db.EtfThemes.SingleAsync(theme => theme.Id == 1);

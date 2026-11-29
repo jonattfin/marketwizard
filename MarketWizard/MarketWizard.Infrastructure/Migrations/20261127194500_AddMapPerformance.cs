@@ -6,8 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace MarketWizard.Infrastructure.Migrations;
 
-[DbContext(typeof(MarketWizardContext))]
-[Migration("20261127194500_AddMapPerformance")]
 public partial class AddMapPerformance : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>

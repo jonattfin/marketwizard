@@ -8,25 +8,6 @@ public static class PortfolioDatabaseInitializer
 {
     public static async Task InitializeAsync(MarketWizardContext db, CancellationToken cancellationToken)
     {
-        await db.Database.ExecuteSqlRawAsync("""
-            CREATE TABLE IF NOT EXISTS "LazyPortfolios" (
-                "Id" integer PRIMARY KEY, "Name" text NOT NULL, "Description" text,
-                "OneDay" double precision NOT NULL, "Ytd" double precision NOT NULL,
-                "DividendYield" double precision NOT NULL, "PerformanceRank" integer NOT NULL,
-                "MaxDrawdown" double precision NOT NULL, "ExpenseRatio" double precision NOT NULL,
-                "SharpeRatio" double precision NOT NULL, "IsSampleData" boolean NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS "LazyPortfolioHoldings" (
-                "Id" integer PRIMARY KEY, "LazyPortfolioId" integer NOT NULL,
-                "Weight" double precision NOT NULL, "Ticker" text NOT NULL, "Name" text NOT NULL,
-                "Themes" text NOT NULL, "Type" integer NOT NULL,
-                CONSTRAINT "FK_LazyPortfolioHoldings_LazyPortfolios_LazyPortfolioId"
-                    FOREIGN KEY ("LazyPortfolioId") REFERENCES "LazyPortfolios" ("Id") ON DELETE CASCADE
-            );
-            CREATE INDEX IF NOT EXISTS "IX_LazyPortfolioHoldings_LazyPortfolioId"
-                ON "LazyPortfolioHoldings" ("LazyPortfolioId");
-            """, cancellationToken);
-
         var samples = PortfolioRepository.CreateSeedData();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         foreach (var sample in samples)

@@ -19,6 +19,7 @@ import {
 import { useContext } from "react";
 import { CountryContext } from "@/shared/context/country-context";
 import { lastUpdatedAt } from "@/shared/helpers";
+import { CountryBadge } from "@/shared/country-badge";
 import {
   DashboardPagination,
   useDashboardPagination,
@@ -122,7 +123,7 @@ const SharedComponent = ({ items, date }: SharedType) => {
           {pagination.items.map((item) => (
             <Table.Row key={`${item.country}:${item.type}`}>
               <Table.Cell>
-                <div>{item.type}</div>
+                <div>{item.type}<CountryBadge country={item.country} /></div>
               </Table.Cell>
               <Table.Cell textAlign="end">
                 <Tag.Root

@@ -1,0 +1,63 @@
+using MarketWizard.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Xunit;
+
+namespace MarketWizard.Dispatch.Tests;
+
+public class MigrationTests
+{
+    [Fact]
+    public void AddEtfAndLazyPortfolios_is_discovered_as_an_additive_migration_matching_the_context_model()
+    {
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseNpgsql("Host=localhost;Database=MarketWizard;Username=postgres;Password=postgres")
+            .Options;
+        using var db = new MarketWizardContext(options);
+
+        Assert.Equal(
+            new[] { "20261125182158_Initial", "20261127194500_AddMapPerformance", "20261129143000_AddEtfAndLazyPortfolios" },
+            db.Database.GetMigrations());
+
+        var migrationsAssembly = db.GetService<IMigrationsAssembly>();
+        var migration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261129143000_AddEtfAndLazyPortfolios"],
+            db.Database.ProviderName!);
+        var createdTables = migration.UpOperations
+            .OfType<CreateTableOperation>()
+            .Select(operation => operation.Name)
+            .OrderBy(name => name)
+            .ToArray();
+        Assert.Equal(
+            new[] { "EtfFunds", "EtfThemes", "LazyPortfolioHoldings", "LazyPortfolios" },
+            createdTables);
+        Assert.DoesNotContain(migration.UpOperations, operation =>
+            operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
+
+        Assert.Equal(GetModelShape(db.Model), GetModelShape(migration.TargetModel));
+    }
+
+    private static string[] GetModelShape(IModel model) => model.GetEntityTypes()
+        .OrderBy(entity => entity.Name, StringComparer.Ordinal)
+        .Select(entity =>
+        {
+            var properties = string.Join(";", entity.GetProperties()
+                .OrderBy(property => property.Name, StringComparer.Ordinal)
+                .Select(property =>
+                    $"{property.Name}:{property.ClrType.FullName}:{property.GetColumnType()}:{property.IsNullable}:{property.ValueGenerated}"));
+            var primaryKey = string.Join(",", entity.FindPrimaryKey()?.Properties.Select(property => property.Name) ?? Array.Empty<string>());
+            var indexes = string.Join(";", entity.GetIndexes()
+                .OrderBy(index => string.Join(",", index.Properties.Select(property => property.Name)), StringComparer.Ordinal)
+                .Select(index => $"{string.Join(",", index.Properties.Select(property => property.Name))}:{index.IsUnique}"));
+            var foreignKeys = string.Join(";", entity.GetForeignKeys()
+                .OrderBy(foreignKey => string.Join(",", foreignKey.Properties.Select(property => property.Name)), StringComparer.Ordinal)
+                .Select(foreignKey =>
+                    $"{string.Join(",", foreignKey.Properties.Select(property => property.Name))}:{foreignKey.PrincipalEntityType.Name}:{foreignKey.DeleteBehavior}"));
+
+            return $"{entity.Name}|{entity.GetTableName()}|{properties}|{primaryKey}|{indexes}|{foreignKeys}";
+        })
+        .ToArray();
+}

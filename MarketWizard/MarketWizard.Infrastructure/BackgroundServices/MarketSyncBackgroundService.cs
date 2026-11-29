@@ -11,10 +11,7 @@ public sealed class DatabaseInitializationService(IServiceScopeFactory scopeFact
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<MarketWizardContext>();
-        await db.Database.EnsureCreatedAsync(cancellationToken);
-        // EnsureCreated does not update databases created by earlier versions.
-        await db.Database.ExecuteSqlRawAsync(
-            "ALTER TABLE \"CronJobs\" ADD COLUMN IF NOT EXISTS \"MapPerformance\" text NULL", cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
         await PortfolioDatabaseInitializer.InitializeAsync(db, cancellationToken);
         await EtfDatabaseInitializer.InitializeAsync(db, cancellationToken);
     }

@@ -4,6 +4,7 @@ import { FormatNumber, Switch, Table, Tag } from "@chakra-ui/react";
 import { IndicePerformanceDataType } from "@/shared/types";
 import { HiCheck, HiX } from "react-icons/hi";
 import { lastUpdatedAt } from "@/shared/helpers";
+import { CountryBadge } from "@/shared/country-badge";
 import {
   DashboardPagination,
   useDashboardPagination,
@@ -35,7 +36,7 @@ export const IndicesTable = ({
         <Table.Body>
           {pagination.items.map((item) => (
             <Table.Row key={item.id}>
-              <Table.Cell>{item.name}</Table.Cell>
+              <Table.Cell>{item.name}<CountryBadge country={item.countryCode} /></Table.Cell>
               <Table.Cell>
                 <Tag.Root
                   size="md"

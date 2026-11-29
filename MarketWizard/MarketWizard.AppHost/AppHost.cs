@@ -11,12 +11,8 @@ var server = builder.AddDotnetProject("server", "../MarketWizard.Server/MarketWi
     .WithHttpHealthCheck("/health")
     .WithExternalHttpEndpoints()
     .WithReference(marketWizardDb)
+    .WaitFor(marketWizardDb)
     .WithReference(marketWizardCache);
-
-server.AddEFMigrations("marketwizard-migrations", "MarketWizard.Infrastructure.Persistence.MarketWizardContext")
-   .WithReference(marketWizardDb)
-   .WaitFor(marketWizardDb)
-   .RunDatabaseUpdateOnStart();
 
 var webfrontend = builder.AddNextJsApp("webfrontend", "../frontend")
     .WithReference(server)

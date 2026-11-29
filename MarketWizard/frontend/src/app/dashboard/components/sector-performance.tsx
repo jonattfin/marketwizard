@@ -31,6 +31,7 @@ import {
 } from "react-icons/lu";
 import { CountryContext } from "@/shared/context/country-context";
 import { lastUpdatedAt } from "@/shared/helpers";
+import { CountryBadge } from "@/shared/country-badge";
 import {
   DashboardPagination,
   useDashboardPagination,
@@ -105,6 +106,7 @@ const SectorPerformance = ({ items }: SectorPerformanceDataType) => {
                 {renderSectorIcon(item.type)}
               </Icon>
               {` ${item.type}`}
+              <CountryBadge country={item.country} />
             </Table.Cell>
             <Table.Cell textAlign="end">
               <Tag.Root

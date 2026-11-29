@@ -10,6 +10,7 @@ import { CountryContext } from "@/shared/context/country-context";
 import { Tooltip } from "@/components/ui/tooltip";
 import { LuInfo } from "react-icons/lu";
 import { lastUpdatedAt } from "@/shared/helpers";
+import { CountryBadge } from "@/shared/country-badge";
 import {
   DashboardPagination,
   dashboardPageSize,
@@ -44,9 +45,10 @@ const News = () => {
         </Table.Header>
         <Table.Body>
           {pagination.items.map((item, index) => (
-            <Table.Row key={item.id}>
+            <Table.Row key={`${item.country}:${item.id}`}>
               <Table.Cell>
                 {`${(pagination.currentPage - 1) * dashboardPageSize + index + 1}. ${item.text}`}{" "}
+                <CountryBadge country={item.country} />{" "}
                 <Tooltip content={item.description}>
                   <Icon fontSize="sm">
                     <LuInfo />
