@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getEtfPage, getLazyPortfolioById, getLazyPortfolios, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
+import { getEtfPage, getLazyPortfolioById, getLazyPortfolios, getMapPerformance, getSectorPerformance, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -141,5 +141,43 @@ describe("GraphQL requests", () => {
         ),
     );
     await expect(getTopGainers([], "1d")).rejects.toThrow("backend failed");
+  });
+
+  it("normalizes known sectors and preserves unknown sector names", async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
+        sectorPerformance: { date: null, items: [
+          { type: "TECHNOLOGY", change: 1, country: "USA" },
+          { type: "OTHER", change: 2, country: "USA" },
+        ] },
+      } }), { headers: { "content-type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
+        mapPerformance: [
+          { sector: "ENERGY", companies: [] },
+          { sector: "OTHER", companies: [] },
+        ],
+      } }), { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetch);
+
+    expect((await getSectorPerformance(["USA"])).items.map((item) => item.type))
+      .toEqual(["Technology", "OTHER"]);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({ countries: ["USA"] });
+    expect((await getMapPerformance()).map((item) => item.sector)).toEqual(["Energy", "OTHER"]);
+  });
+
+  it("uses the default portfolio and ETF page sizes", async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
+        lazyPortfolios: { numberOfLazyPortfolios: 0, items: [] },
+      } }), { headers: { "content-type": "application/json" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
+        etfPage: { numberOfEtfThemes: 0, items: [] },
+      } }), { headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetch);
+
+    await getLazyPortfolios();
+    await getEtfPage();
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({ pageNumber: 1, pageSize: 5 });
+    expect(JSON.parse(fetch.mock.calls[1][1].body).variables).toEqual({ pageNumber: 1, pageSize: 10 });
   });
 });

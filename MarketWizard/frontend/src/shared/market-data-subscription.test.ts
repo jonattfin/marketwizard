@@ -86,4 +86,25 @@ describe("market data subscription", () => {
     expect(queryClient.getQueryData(france)).toBe("france");
     stop();
   });
+
+  it("ignores empty notifications and reports subscription errors", () => {
+    const subscribe = vi.fn().mockReturnValue(vi.fn());
+    vi.mocked(createClient).mockReturnValue({ subscribe, dispose: vi.fn() } as never);
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const stop = subscribeToMarketData(queryClient, "ws://localhost/graphql");
+      const sink = subscribe.mock.calls[0][1];
+      sink.next({ data: null });
+      sink.next({ data: { marketDataUpdated: null } });
+      expect(invalidate).not.toHaveBeenCalled();
+      const error = new Error("connection failed");
+      sink.error(error);
+      expect(errorLog).toHaveBeenCalledWith("Market data subscription failed", error);
+      stop();
+    } finally {
+      errorLog.mockRestore();
+    }
+  });
 });

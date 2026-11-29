@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace MarketWizard.Dispatch.Tests;
@@ -17,9 +18,10 @@ public class GraphQLSubscriptionTests
     [Fact]
     public async Task Subscription_delivers_completed_sync_events_over_websocket()
     {
-        var builder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
         builder.WebHost.UseTestServer();
         builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(MarketSyncNotification).Assembly));
+        TestRepositoryRegistration.AddRepositories(builder.Services);
         builder.Services.AddGraphQLServices();
         await using var app = builder.Build();
         app.UseWebSockets();

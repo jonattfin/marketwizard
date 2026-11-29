@@ -15,8 +15,9 @@ public class MediatorRegistrationTests
     [Fact]
     public async Task Market_queries_route_to_cron_repository_with_exact_arguments()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         builder.AddApplicationServices();
+        TestRepositoryRegistration.AddRepositories(builder.Services);
         var repository = DispatchProxy.Create<ICronJobRepository, RecordingCronRepository>();
         builder.Services.AddSingleton(repository);
         using var host = builder.Build();
@@ -45,8 +46,9 @@ public class MediatorRegistrationTests
     [Fact]
     public async Task Registered_mediator_dispatches_to_repository_handler()
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         builder.AddApplicationServices();
+        TestRepositoryRegistration.AddRepositories(builder.Services);
         var etfRepository = new RecordingEtfRepository();
         var portfolioRepository = new RecordingPortfolioRepository();
         builder.Services.AddSingleton<IEtfRepository>(etfRepository);

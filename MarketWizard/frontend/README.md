@@ -20,6 +20,10 @@ The market data queries use Apollo Client against `/graphql`. When running the f
 
 The UI also subscribes to market data refresh notifications over WebSockets at the same origin's `/graphql`. Ensure the frontend proxy supports WebSocket upgrades, or set `NEXT_PUBLIC_GRAPHQL_WS_URL` at build time to the backend's public WebSocket URL (for example, `ws://localhost:5329/graphql`). Use `wss://` for HTTPS pages. Notifications refresh indices and all country-filtered news queries; backend news caching can delay fresh news for up to five minutes. Reconnecting refreshes both datasets to catch up on missed notifications.
 
+## Testing
+
+Run `npm test` for the Node-based Vitest suite, or `npm run test:coverage` for V8 coverage. Coverage includes application TypeScript under `src`, including untested files, but excludes tests and Storybook stories. Reports are printed to the terminal and written to `coverage/` as HTML and LCOV. These tests do not exercise browser interactions, Storybook stories, or a live backend.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

@@ -7,6 +7,8 @@
     "build": "next build --webpack",
     "analyze:build": "ANALYZE=true pnpm build",
     "start": "next start",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "lint": "biome check",
     "format": "biome format --write",
     "storybook": "storybook dev -p 6006",
