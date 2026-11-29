@@ -22,21 +22,21 @@ public class MarketSyncNotificationHandler(IMiscRepository miscRepository, ICron
         var gainers = periods.ToDictionary(period => period, _ => new List<GainersDto>());
         var losers = periods.ToDictionary(period => period, _ => new List<LosersDto>());
 
-        var indices = await miscRepository.FetchIndicesPerformance();
-        var map = await miscRepository.FetchMapPerformance();
+        var indices = await miscRepository.FetchIndicesPerformance(cancellationToken);
+        var map = await miscRepository.FetchMapPerformance(cancellationToken);
         foreach (var country in countries)
         {
             cancellationToken.ThrowIfCancellationRequested();
             string[] selection = [country];
-            news.AddRange((await miscRepository.FetchTopNews(selection)).Items);
-            sectors.AddRange((await miscRepository.FetchSectorPerformance(selection)).Items);
+            news.AddRange((await miscRepository.FetchTopNews(selection, cancellationToken)).Items);
+            sectors.AddRange((await miscRepository.FetchSectorPerformance(selection, cancellationToken)).Items);
             foreach (var period in periods)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                top[period].AddRange((await miscRepository.FetchTopIndustries(selection, period)).Items);
-                worst[period].AddRange((await miscRepository.FetchWorstIndustries(selection, period)).Items);
-                gainers[period].AddRange((await miscRepository.FetchGainers(selection, period)).Items);
-                losers[period].AddRange((await miscRepository.FetchLosers(selection, period)).Items);
+                top[period].AddRange((await miscRepository.FetchTopIndustries(selection, period, cancellationToken)).Items);
+                worst[period].AddRange((await miscRepository.FetchWorstIndustries(selection, period, cancellationToken)).Items);
+                gainers[period].AddRange((await miscRepository.FetchGainers(selection, period, cancellationToken)).Items);
+                losers[period].AddRange((await miscRepository.FetchLosers(selection, period, cancellationToken)).Items);
             }
         }
 

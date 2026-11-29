@@ -28,6 +28,10 @@ public record EtfThemeDto(
     string? ImageUrl = null
 );
 
+public record EtfThemeDtoItems(
+    int NumberOfEtfThemes,
+    EtfThemeDto[] Items);
+
 public record EtfByIdItemDto(
     long Isin,
     string Name,

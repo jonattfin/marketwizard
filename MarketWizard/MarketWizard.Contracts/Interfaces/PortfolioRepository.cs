@@ -4,6 +4,7 @@ namespace MarketWizard.Contracts.Interfaces;
 
 public interface IPortfolioRepository
 {
-    Task<LazyPortfolioDto?> FetchLazyPortfolioById(int id);
-    Task<LazyPortfolioDtoItems> FetchLazyPortfolios(int pageNumber = 1, int pageSize = 5);
+    Task<LazyPortfolioDto?> FetchLazyPortfolioById(int id, CancellationToken cancellationToken = default);
+    Task<LazyPortfolioDtoItems> FetchLazyPortfolios(int pageNumber = 1, int pageSize = 5,
+        CancellationToken cancellationToken = default);
 }

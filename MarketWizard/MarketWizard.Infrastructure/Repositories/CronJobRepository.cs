@@ -28,49 +28,56 @@ public class CronJobRepository(MarketWizardContext context) : ICronJobRepository
         await context.SaveChangesAsync(cancellationToken);
     }
     
-    public async Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null)
+    public async Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
+        CancellationToken cancellationToken = default)
     {
-        var data = Read<TopNewsDataDto>((await Latest())?.TopNews) ?? new TopNewsDataDto([]);
+        var data = Read<TopNewsDataDto>((await Latest(cancellationToken))?.TopNews) ?? new TopNewsDataDto([]);
         return data with { Items = Filter(data.Items, countries, item => item.Country) };
     }
 
-    public async Task<IndicePerformanceDataDto> FetchIndicesPerformance() =>
-        Read<IndicePerformanceDataDto>((await Latest())?.IndexPerformance) ?? new IndicePerformanceDataDto([]);
+    public async Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default) =>
+        Read<IndicePerformanceDataDto>((await Latest(cancellationToken))?.IndexPerformance) ?? new IndicePerformanceDataDto([]);
 
-    public async Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries)
+    public async Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
+        CancellationToken cancellationToken = default)
     {
-        var data = Read<SectorPerformanceDataDto>((await Latest())?.SectorPerformance) ?? new SectorPerformanceDataDto([]);
+        var data = Read<SectorPerformanceDataDto>((await Latest(cancellationToken))?.SectorPerformance) ?? new SectorPerformanceDataDto([]);
         return data with { Items = Filter(data.Items, countries, item => item.Country) };
     }
 
-    public async Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance() =>
-        Read<List<TreeMapDto>>((await Latest())?.MapPerformance) ?? [];
+    public async Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) =>
+        Read<List<TreeMapDto>>((await Latest(cancellationToken))?.MapPerformance) ?? [];
 
-    public async Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period)
+    public async Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
+        CancellationToken cancellationToken = default)
     {
-        var data = Period<TopIndustriesDataDto>((await Latest())?.TopIndustries, period) ?? new TopIndustriesDataDto([]);
+        var data = Period<TopIndustriesDataDto>((await Latest(cancellationToken))?.TopIndustries, period) ?? new TopIndustriesDataDto([]);
         return data with { Items = Filter(data.Items, countries, item => item.Country) };
     }
 
-    public async Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period)
+    public async Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
+        CancellationToken cancellationToken = default)
     {
-        var data = Period<WorstIndustriesDataDto>((await Latest())?.WorstIndustries, period) ?? new WorstIndustriesDataDto([]);
+        var data = Period<WorstIndustriesDataDto>((await Latest(cancellationToken))?.WorstIndustries, period) ?? new WorstIndustriesDataDto([]);
         return data with { Items = Filter(data.Items, countries, item => item.Country) };
     }
 
-    public async Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null)
+    public async Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
+        CancellationToken cancellationToken = default)
     {
-        var data = Period<GainersDataDto>((await Latest())?.Gainers, period) ?? new GainersDataDto([]);
+        var data = Period<GainersDataDto>((await Latest(cancellationToken))?.Gainers, period) ?? new GainersDataDto([]);
         return data with { Items = Filter(data.Items, countries, item => item.Country) };
     }
 
-    public async Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null)
+    public async Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
+        CancellationToken cancellationToken = default)
     {
-        var data = Period<LosersDataDto>((await Latest())?.Losers, period) ?? new LosersDataDto([]);
+        var data = Period<LosersDataDto>((await Latest(cancellationToken))?.Losers, period) ?? new LosersDataDto([]);
         return data with { Items = Filter(data.Items, countries, item => item.Country) };
     }
 
-    private Task<CronJob?> Latest() => context.CronJobs.AsNoTracking().OrderByDescending(x => x.Date).FirstOrDefaultAsync();
+    private Task<CronJob?> Latest(CancellationToken cancellationToken) =>
+        context.CronJobs.AsNoTracking().OrderByDescending(x => x.Date).FirstOrDefaultAsync(cancellationToken);
 
     private static T? Read<T>(string? json) => json is null ? default : JsonSerializer.Deserialize<T>(json);
 

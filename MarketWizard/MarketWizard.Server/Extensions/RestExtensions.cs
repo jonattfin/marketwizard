@@ -60,6 +60,11 @@ public static class RestExtensions
                     await sender.Send(new GetEtfsQuery(), cancellationToken))
             .WithName("GetEtfs");
 
+        api.MapGet("etf/page",
+                async (ISender sender, int pageNumber = 1, int pageSize = 10, CancellationToken cancellationToken = default) =>
+                    await sender.Send(new GetEtfPageQuery(pageNumber, pageSize), cancellationToken))
+            .WithName("GetEtfPage");
+
         api.MapGet("etf/{id}",
                 async (ISender sender, string id, CancellationToken cancellationToken) =>
                     await sender.Send(new GetEtfByIdQuery(id), cancellationToken))

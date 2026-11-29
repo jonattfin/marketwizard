@@ -1,3 +1,4 @@
+using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
@@ -10,6 +11,35 @@ namespace MarketWizard.Dispatch.Tests;
 
 public class PortfolioRepositoryTests
 {
+    [Fact]
+    public async Task Fetch_methods_can_omit_optional_cancellation_token_through_concrete_and_interface_types()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        db.LazyPortfolios.AddRange(Enumerable.Range(1, 6)
+            .Select(id => CreatePortfolio(id, $"Portfolio {id}")));
+        await db.SaveChangesAsync();
+
+        var repository = new PortfolioRepository(db);
+        IPortfolioRepository repositoryInterface = repository;
+
+        var concretePage = await repository.FetchLazyPortfolios();
+        var interfacePage = await repositoryInterface.FetchLazyPortfolios();
+
+        Assert.Equal(6, concretePage.NumberOfLazyPortfolios);
+        Assert.Equal(5, concretePage.Items.Length);
+        Assert.Equal(Enumerable.Range(1, 5), concretePage.Items.Select(item => item.Id));
+        Assert.Equal(6, interfacePage.NumberOfLazyPortfolios);
+        Assert.Equal(5, interfacePage.Items.Length);
+        Assert.NotNull(await repository.FetchLazyPortfolioById(1));
+        Assert.NotNull(await repositoryInterface.FetchLazyPortfolioById(1));
+    }
+
     [Fact]
     public async Task FetchLazyPortfolios_maps_holdings_and_returns_stable_pages_and_total_count()
     {
@@ -24,9 +54,9 @@ public class PortfolioRepositoryTests
         await db.SaveChangesAsync();
 
         var repository = new PortfolioRepository(db);
-        var firstPage = await repository.FetchLazyPortfolios(1, 1);
-        var secondPage = await repository.FetchLazyPortfolios(2, 1);
-        var pastEnd = await repository.FetchLazyPortfolios(3, 1);
+        var firstPage = await repository.FetchLazyPortfolios(1, 1, default);
+        var secondPage = await repository.FetchLazyPortfolios(2, 1, default);
+        var pastEnd = await repository.FetchLazyPortfolios(3, 1, default);
 
         Assert.Equal(2, firstPage.NumberOfLazyPortfolios);
         Assert.Equal(1, Assert.Single(firstPage.Items).Id);
@@ -63,13 +93,13 @@ public class PortfolioRepositoryTests
 
         var repository = new PortfolioRepository(db);
 
-        var result = await repository.FetchLazyPortfolioById(4);
+        var result = await repository.FetchLazyPortfolioById(4, default);
 
         Assert.NotNull(result);
         Assert.Equal(4, result.Id);
         Assert.Equal("Detail", result.Name);
         Assert.Equal(2, result.Items.Count);
-        Assert.Null(await repository.FetchLazyPortfolioById(99));
+        Assert.Null(await repository.FetchLazyPortfolioById(99, default));
     }
 
     [Fact]
@@ -87,8 +117,46 @@ public class PortfolioRepositoryTests
 
         var repository = new PortfolioRepository(db);
 
-        Assert.Equal(1, Assert.Single((await repository.FetchLazyPortfolios(0, 0)).Items).Id);
-        Assert.Empty((await repository.FetchLazyPortfolios(int.MaxValue, int.MaxValue)).Items);
+        Assert.Equal(1, Assert.Single((await repository.FetchLazyPortfolios(0, 0, default)).Items).Id);
+        Assert.Empty((await repository.FetchLazyPortfolios(int.MaxValue, int.MaxValue, default)).Items);
+    }
+
+    [Fact]
+    public async Task Fetch_methods_observe_cancellation_for_detail_count_and_page_queries()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var repository = new PortfolioRepository(db);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchLazyPortfolioById(1, cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchLazyPortfolios(1, 1, cancellation.Token));
+    }
+
+    [Fact]
+    public async Task Cron_job_repository_latest_read_observes_cancellation()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var repository = new CronJobRepository(db);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchIndicesPerformance(cancellation.Token));
     }
 
     private static LazyPortfolio CreatePortfolio(int id, string name) => new()

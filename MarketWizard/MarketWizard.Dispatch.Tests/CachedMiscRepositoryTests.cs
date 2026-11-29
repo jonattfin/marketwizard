@@ -11,6 +11,55 @@ namespace MarketWizard.Dispatch.Tests;
 public class CachedMiscRepositoryTests
 {
     [Fact]
+    public async Task Repository_calls_can_omit_optional_cancellation_tokens_and_other_optional_arguments()
+    {
+        var inner = new FakeRepository();
+        var repository = Create(inner, new FakeCache());
+
+        await repository.FetchTopNews();
+        await repository.FetchIndicesPerformance();
+        await repository.FetchSectorPerformance(["US"]);
+        await repository.FetchMapPerformance();
+        await repository.FetchTopIndustries(["US"], "1");
+        await repository.FetchWorstIndustries(["US"], "1");
+        await repository.FetchGainers(["US"]);
+        await repository.FetchLosers(["US"]);
+
+        ICronJobRepository repositoryInterface = repository;
+        await repositoryInterface.FetchTopNews();
+        await repositoryInterface.FetchIndicesPerformance();
+        await repositoryInterface.FetchSectorPerformance(["US"]);
+        await repositoryInterface.FetchMapPerformance();
+        await repositoryInterface.FetchTopIndustries(["US"], "1");
+        await repositoryInterface.FetchWorstIndustries(["US"], "1");
+        await repositoryInterface.FetchGainers(["US"]);
+        await repositoryInterface.FetchLosers(["US"]);
+
+        Assert.Equal(16, inner.Calls);
+        Assert.All(inner.Tokens, token => Assert.Equal(CancellationToken.None, token));
+
+        var mockRepository = new MiscRepository(new MapPerformanceBuilder());
+        await mockRepository.FetchTopNews();
+        await mockRepository.FetchIndicesPerformance();
+        await mockRepository.FetchSectorPerformance(["US"]);
+        await mockRepository.FetchMapPerformance();
+        await mockRepository.FetchTopIndustries(["US"], "1");
+        await mockRepository.FetchWorstIndustries(["US"], "1");
+        await mockRepository.FetchGainers(["US"]);
+        await mockRepository.FetchLosers(["US"]);
+
+        IMiscRepository mockRepositoryInterface = mockRepository;
+        await mockRepositoryInterface.FetchTopNews();
+        await mockRepositoryInterface.FetchIndicesPerformance();
+        await mockRepositoryInterface.FetchSectorPerformance(["US"]);
+        await mockRepositoryInterface.FetchMapPerformance();
+        await mockRepositoryInterface.FetchTopIndustries(["US"], "1");
+        await mockRepositoryInterface.FetchWorstIndustries(["US"], "1");
+        await mockRepositoryInterface.FetchGainers(["US"]);
+        await mockRepositoryInterface.FetchLosers(["US"]);
+    }
+
+    [Fact]
     public async Task Save_invalidates_all_cached_argument_variants()
     {
         var inner = new FakeRepository();
@@ -22,8 +71,8 @@ public class CachedMiscRepositoryTests
         await repository.SaveAsync(Snapshot());
         await FetchVariants(repository);
         Assert.Equal(20, inner.Calls);
-        Assert.Equal(inner.Date, (await repository.FetchTopNews()).Date);
-        Assert.Equal(inner.Date, (await repository.FetchIndicesPerformance()).Date);
+        Assert.Equal(inner.Date, (await repository.FetchTopNews(default)).Date);
+        Assert.Equal(inner.Date, (await repository.FetchIndicesPerformance(default)).Date);
         Assert.Equal(20, inner.Calls);
     }
 
@@ -40,8 +89,8 @@ public class CachedMiscRepositoryTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => repository.SaveAsync(Snapshot()));
         await FetchVariants(repository);
         Assert.Equal(10, inner.Calls);
-        Assert.Equal(FakeRepository.Timestamp, (await repository.FetchTopNews()).Date);
-        Assert.Equal(FakeRepository.Timestamp, (await repository.FetchIndicesPerformance()).Date);
+        Assert.Equal(FakeRepository.Timestamp, (await repository.FetchTopNews(default)).Date);
+        Assert.Equal(FakeRepository.Timestamp, (await repository.FetchIndicesPerformance(default)).Date);
     }
 
     [Fact]
@@ -56,8 +105,8 @@ public class CachedMiscRepositoryTests
         cache.FailSet = true;
         await repository.SaveAsync(Snapshot());
         Assert.Equal(2, inner.Saves);
-        Assert.Equal(inner.Date, (await repository.FetchTopNews()).Date);
-        Assert.Equal(inner.Date, (await repository.FetchIndicesPerformance()).Date);
+        Assert.Equal(inner.Date, (await repository.FetchTopNews(default)).Date);
+        Assert.Equal(inner.Date, (await repository.FetchIndicesPerformance(default)).Date);
     }
 
     [Fact]
@@ -69,14 +118,14 @@ public class CachedMiscRepositoryTests
         var countries = new[] { "US", "GB" };
         await repository.SaveAsync(Snapshot());
 
-        await AssertCached(() => repository.FetchTopNews(countries));
-        await AssertCached(() => repository.FetchIndicesPerformance());
-        await AssertCached(() => repository.FetchSectorPerformance(countries));
-        await AssertCached(() => repository.FetchMapPerformance());
-        await AssertCached(() => repository.FetchTopIndustries(countries, "week"));
-        await AssertCached(() => repository.FetchWorstIndustries(countries, "week"));
-        await AssertCached(() => repository.FetchGainers(countries, "week"));
-        await AssertCached(() => repository.FetchLosers(countries, "week"));
+        await AssertCached(() => repository.FetchTopNews(countries, default));
+        await AssertCached(() => repository.FetchIndicesPerformance(default));
+        await AssertCached(() => repository.FetchSectorPerformance(countries, default));
+        await AssertCached(() => repository.FetchMapPerformance(default));
+        await AssertCached(() => repository.FetchTopIndustries(countries, "week", default));
+        await AssertCached(() => repository.FetchWorstIndustries(countries, "week", default));
+        await AssertCached(() => repository.FetchGainers(countries, "week", default));
+        await AssertCached(() => repository.FetchLosers(countries, "week", default));
 
         Assert.Equal(8, inner.Calls);
         Assert.Equal(9, cache.Values.Count);
@@ -92,24 +141,24 @@ public class CachedMiscRepositoryTests
         var repository = Create(inner, cache);
         await repository.SaveAsync(Snapshot());
 
-        await repository.FetchTopNews(null);
-        await repository.FetchTopNews(Array.Empty<string>());
-        await repository.FetchTopNews(new[] { "US", "GB" });
-        await repository.FetchTopNews(new[] { "GB", "US" });
-        await repository.FetchTopNews(new[] { "US,GB" });
-        await repository.FetchGainers(new[] { "US" }, null);
-        await repository.FetchGainers(new[] { "US" }, "");
-        await repository.FetchGainers(new[] { "US" }, "week");
-        await repository.FetchGainers(new[] { "GB" }, "week");
-        await repository.FetchLosers(new[] { "US" }, "week");
-        await repository.FetchTopIndustries(new[] { "US" }, "week");
-        await repository.FetchWorstIndustries(new[] { "US" }, "week");
+        await repository.FetchTopNews(null, default);
+        await repository.FetchTopNews(Array.Empty<string>(), default);
+        await repository.FetchTopNews(new[] { "US", "GB" }, default);
+        await repository.FetchTopNews(new[] { "GB", "US" }, default);
+        await repository.FetchTopNews(new[] { "US,GB" }, default);
+        await repository.FetchGainers(new[] { "US" }, null, default);
+        await repository.FetchGainers(new[] { "US" }, "", default);
+        await repository.FetchGainers(new[] { "US" }, "week", default);
+        await repository.FetchGainers(new[] { "GB" }, "week", default);
+        await repository.FetchLosers(new[] { "US" }, "week", default);
+        await repository.FetchTopIndustries(new[] { "US" }, "week", default);
+        await repository.FetchWorstIndustries(new[] { "US" }, "week", default);
 
         Assert.Equal(12, inner.Calls);
         Assert.Equal(13, cache.Values.Count);
 
-        await repository.FetchTopNews(new[] { "US", "GB" });
-        await repository.FetchGainers(new[] { "US" }, "week");
+        await repository.FetchTopNews(new[] { "US", "GB" }, default);
+        await repository.FetchGainers(new[] { "US" }, "week", default);
         Assert.Equal(12, inner.Calls);
     }
 
@@ -126,7 +175,7 @@ public class CachedMiscRepositoryTests
         await repository.SaveAsync(Snapshot());
         cache.FailSet = failSet;
 
-        var result = await repository.FetchTopNews(new[] { "US" });
+        var result = await repository.FetchTopNews(new[] { "US" }, default);
 
         Assert.Equal(FakeRepository.Timestamp, result.Date);
         Assert.Equal(1, inner.Calls);
@@ -140,14 +189,114 @@ public class CachedMiscRepositoryTests
         var repository = Create(inner, cache);
         await repository.SaveAsync(Snapshot());
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => repository.FetchTopNews());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repository.FetchTopNews(default));
         Assert.Single(cache.Values);
         Assert.Single(cache.Options);
         inner.Fail = false;
-        await repository.FetchTopNews();
-        await repository.FetchTopNews();
+        await repository.FetchTopNews(default);
+        await repository.FetchTopNews(default);
         Assert.Equal(2, inner.Calls);
         Assert.Equal(2, cache.Values.Count);
+    }
+
+    [Fact]
+    public async Task Cache_reads_inner_fetch_and_cache_writes_receive_the_request_token()
+    {
+        var inner = new FakeRepository();
+        var cache = new FakeCache();
+        var repository = Create(inner, cache);
+        await repository.SaveAsync(Snapshot());
+        using var cancellation = new CancellationTokenSource();
+
+        await repository.FetchTopNews(["US"], cancellation.Token);
+
+        Assert.Contains(cancellation.Token, cache.GetTokens);
+        Assert.Contains(cancellation.Token, inner.Tokens);
+        Assert.Contains(cancellation.Token, cache.SetTokens);
+        var calls = inner.Calls;
+        await repository.FetchTopNews(["US"], cancellation.Token);
+        Assert.Equal(calls, inner.Calls);
+        Assert.Contains(cancellation.Token, cache.GetTokens);
+    }
+
+    [Fact]
+    public async Task Cancellation_on_cache_hit_propagates_without_falling_back_to_inner_repository()
+    {
+        var inner = new FakeRepository();
+        var cache = new FakeCache();
+        var repository = Create(inner, cache);
+        await repository.SaveAsync(Snapshot());
+        await repository.FetchTopNews(["US"], CancellationToken.None);
+        var calls = inner.Calls;
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchTopNews(["US"], cancellation.Token));
+
+        Assert.Equal(calls, inner.Calls);
+    }
+
+    [Fact]
+    public async Task Cancellation_during_cache_miss_is_forwarded_to_inner_repository()
+    {
+        var inner = new FakeRepository();
+        var cache = new FakeCache();
+        var repository = Create(inner, cache);
+        await repository.SaveAsync(Snapshot());
+        using var cancellation = new CancellationTokenSource();
+        cache.CancelSource = cancellation;
+        cache.CancelOnGetCount = 2;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchTopNews(["US"], cancellation.Token));
+
+        Assert.Contains(cancellation.Token, inner.Tokens);
+    }
+
+    [Fact]
+    public async Task Cache_version_invalidation_uses_an_independent_token_after_save()
+    {
+        var inner = new FakeRepository();
+        var cache = new FakeCache();
+        var repository = Create(inner, cache);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await repository.SaveAsync(Snapshot(), cancellation.Token);
+
+        Assert.Equal(cancellation.Token, inner.SaveToken);
+        Assert.Equal(CancellationToken.None, cache.SetTokens[^1]);
+    }
+
+    [Fact]
+    public async Task Synchronous_mock_generators_observe_cancellation()
+    {
+        var repository = new MiscRepository(new MapPerformanceBuilder());
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchTopNews(["US"], cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchIndicesPerformance(cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchSectorPerformance(["US"], cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchWorldEquityAsync(cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchMapPerformance(cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchTopIndustries(["US"], "1", cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchWorstIndustries(["US"], "1", cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchGainers(["US"], "1", cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            repository.FetchLosers(["US"], "1", cancellation.Token));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => new MapPerformanceBuilder()
+            .BuildMapPerformanceAsync(cancellation.Token));
     }
 
     private static CachedCronJobRepository Create(FakeRepository inner, FakeCache cache) =>
@@ -158,16 +307,16 @@ public class CachedMiscRepositoryTests
 
     private static async Task FetchVariants(ICronJobRepository repository)
     {
-        await repository.FetchTopNews();
-        await repository.FetchTopNews(["US"]);
-        await repository.FetchIndicesPerformance();
-        await repository.FetchSectorPerformance(["US"]);
-        await repository.FetchMapPerformance();
-        await repository.FetchTopIndustries(["US"], "1");
-        await repository.FetchWorstIndustries(["US"], "1");
-        await repository.FetchGainers(["US"], "1");
-        await repository.FetchGainers(["GB"], "2");
-        await repository.FetchLosers(["US"], "1");
+        await repository.FetchTopNews(default);
+        await repository.FetchTopNews(["US"], default);
+        await repository.FetchIndicesPerformance(default);
+        await repository.FetchSectorPerformance(["US"], default);
+        await repository.FetchMapPerformance(default);
+        await repository.FetchTopIndustries(["US"], "1", default);
+        await repository.FetchWorstIndustries(["US"], "1", default);
+        await repository.FetchGainers(["US"], "1", default);
+        await repository.FetchGainers(["GB"], "2", default);
+        await repository.FetchLosers(["US"], "1", default);
     }
 
     private static async Task AssertCached<T>(Func<Task<T>> fetch)
@@ -185,28 +334,39 @@ public class CachedMiscRepositoryTests
         public bool Fail { get; set; }
         public bool FailSave { get; set; }
         public int Saves { get; private set; }
+        public CancellationToken SaveToken { get; private set; }
+        public List<CancellationToken> Tokens { get; } = [];
         public Task SaveAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default)
         {
             if (FailSave) throw new InvalidOperationException("save failure");
+            SaveToken = cancellationToken;
             Saves++;
             return Task.CompletedTask;
         }
 
-        private Task<T> Result<T>(T value)
+        private Task<T> Result<T>(T value, CancellationToken cancellationToken)
         {
             Calls++;
+            Tokens.Add(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             if (Fail) throw new InvalidOperationException("inner failure");
             return Task.FromResult(value);
         }
 
-        public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null) => Result(new TopNewsDataDto([], Date));
-        public Task<IndicePerformanceDataDto> FetchIndicesPerformance() => Result(new IndicePerformanceDataDto([], Date));
-        public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries) => Result(new SectorPerformanceDataDto([], Timestamp));
-        public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance() => Result<IReadOnlyList<TreeMapDto>>([new TreeMapDto(default, [])]);
-        public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period) => Result(new TopIndustriesDataDto([], Timestamp));
-        public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period) => Result(new WorstIndustriesDataDto([], Timestamp));
-        public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null) => Result(new GainersDataDto([], Timestamp));
-        public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null) => Result(new LosersDataDto([], Timestamp));
+        public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
+            CancellationToken cancellationToken = default) => Result(new TopNewsDataDto([], Date), cancellationToken);
+        public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default) => Result(new IndicePerformanceDataDto([], Date), cancellationToken);
+        public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
+            CancellationToken cancellationToken = default) => Result(new SectorPerformanceDataDto([], Timestamp), cancellationToken);
+        public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) => Result<IReadOnlyList<TreeMapDto>>([new TreeMapDto(default, [])], cancellationToken);
+        public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
+            CancellationToken cancellationToken = default) => Result(new TopIndustriesDataDto([], Timestamp), cancellationToken);
+        public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
+            CancellationToken cancellationToken = default) => Result(new WorstIndustriesDataDto([], Timestamp), cancellationToken);
+        public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
+            CancellationToken cancellationToken = default) => Result(new GainersDataDto([], Timestamp), cancellationToken);
+        public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
+            CancellationToken cancellationToken = default) => Result(new LosersDataDto([], Timestamp), cancellationToken);
     }
 
 
@@ -214,6 +374,10 @@ public class CachedMiscRepositoryTests
     {
         public Dictionary<string, byte[]> Values { get; } = new();
         public List<DistributedCacheEntryOptions> Options { get; } = new();
+        public List<CancellationToken> GetTokens { get; } = [];
+        public List<CancellationToken> SetTokens { get; } = [];
+        public CancellationTokenSource? CancelSource { get; set; }
+        public int CancelOnGetCount { get; set; } = int.MaxValue;
         public bool FailGet { get; set; }
         public bool FailSet { get; set; }
 
@@ -223,7 +387,14 @@ public class CachedMiscRepositoryTests
             return Values.GetValueOrDefault(key);
         }
 
-        public Task<byte[]?> GetAsync(string key, CancellationToken token = default) => Task.FromResult(Get(key));
+        public Task<byte[]?> GetAsync(string key, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            GetTokens.Add(token);
+            var value = Get(key);
+            if (GetTokens.Count == CancelOnGetCount) CancelSource?.Cancel();
+            return Task.FromResult(value);
+        }
 
         public void Set(string key, byte[] value, DistributedCacheEntryOptions options)
         {
@@ -234,6 +405,7 @@ public class CachedMiscRepositoryTests
 
         public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
         {
+            SetTokens.Add(token);
             Set(key, value, options);
             return Task.CompletedTask;
         }

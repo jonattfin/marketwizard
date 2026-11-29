@@ -5,7 +5,7 @@ namespace MarketWizard.Infrastructure.Repositories;
 
 public interface IMapPerformanceBuilder
 {
-    Task<List<TreeMapDto>> BuildMapPerformanceAsync();
+    Task<List<TreeMapDto>> BuildMapPerformanceAsync(CancellationToken cancellationToken = default);
 }
 
 public static class RandomExtensions
@@ -16,20 +16,21 @@ public static class RandomExtensions
 
 public class MapPerformanceBuilder : IMapPerformanceBuilder
 {
-    public async Task<List<TreeMapDto>> BuildMapPerformanceAsync()
+    public Task<List<TreeMapDto>> BuildMapPerformanceAsync(CancellationToken cancellationToken = default)
     {
-        List<TreeMapDto> list =
-        [
-            .. from SectorType sector in Enum.GetValues<SectorType>()
-            select new TreeMapDto(sector,
+        List<TreeMapDto> list = [];
+        foreach (var sector in Enum.GetValues<SectorType>())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            list.Add(new TreeMapDto(sector,
             [
                 new TreeMapCompanyDto("X", RandomExtensions.NextDouble(-0.05, 0.05)),
                 new TreeMapCompanyDto("Y", 0.1),
                 new TreeMapCompanyDto("Z", 0.1)
-            ])
-        ];
+            ]));
+        }
 
-        return list;
+        return Task.FromResult(list);
     }
 }
 
@@ -48,14 +49,17 @@ public sealed class MiscRepository(IMapPerformanceBuilder builder) : IMiscReposi
 
     private readonly IReadOnlyList<MockEtfSummary> _etfs = CreateEtfs();
 
-    public async Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries)
+    public async Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var country = PickCountry(countries);
         var nowUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         var items = Enumerable.Range(0, 10)
             .Select(i =>
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var rawSentiment = RandomExtensions.NextDouble(-1.0, 1.0);
                 var sentiment = Math.Round(rawSentiment, 2);
 
@@ -75,8 +79,9 @@ public sealed class MiscRepository(IMapPerformanceBuilder builder) : IMiscReposi
         return await Task.FromResult(new TopNewsDataDto(items, DateTime.UtcNow));
     }
 
-    public async Task<IndicePerformanceDataDto> FetchIndicesPerformance()
+    public async Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         List<IndicePerformanceDto> values =
         [
             new(1, "S&P 500", "USA", RandomExtensions.NextDouble(-0.05, 0.05), 6880),
@@ -94,51 +99,65 @@ public sealed class MiscRepository(IMapPerformanceBuilder builder) : IMiscReposi
         return await Task.FromResult(new IndicePerformanceDataDto(values, DateTime.UtcNow));
     }
 
-    public async Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries)
+    public async Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var country = PickCountry(countries);
 
         var values = Enum.GetValues<SectorType>()
-            .Select(type => new SectorPerformanceDto(
-                Type: type,
-                Change: RandomExtensions.NextDouble(-0.05, 0.05),
-                Country: country
-            ))
+            .Select(type =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new SectorPerformanceDto(
+                    Type: type,
+                    Change: RandomExtensions.NextDouble(-0.05, 0.05),
+                    Country: country);
+            })
             .ToList();
 
         return await Task.FromResult(new SectorPerformanceDataDto(values, DateTime.UtcNow));
     }
 
-    public async Task<IReadOnlyList<EquityDto>> FetchWorldEquityAsync()
+    public async Task<IReadOnlyList<EquityDto>> FetchWorldEquityAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<EquityDto> equities = Enum.GetValues<CountryType>()
-            .Select(country => new EquityDto(
-                Country: country,
-                Change: RandomExtensions.NextDouble(-0.3, 0.3),
-                LastPrice: RandomExtensions.NextDouble(1.0, 100.0),
-                Volume: Random.Shared.NextInt64(100, 1000)
-            ))
+            .Select(country =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new EquityDto(
+                    Country: country,
+                    Change: RandomExtensions.NextDouble(-0.3, 0.3),
+                    LastPrice: RandomExtensions.NextDouble(1.0, 100.0),
+                    Volume: Random.Shared.NextInt64(100, 1000));
+            })
             .ToList();
 
         return await Task.FromResult(equities);
     }
 
-    public async Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance()
+    public async Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default)
     {
-        return await builder.BuildMapPerformanceAsync();
+        return await builder.BuildMapPerformanceAsync(cancellationToken);
     }
 
-    public async Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period)
+    public async Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         _ = int.TryParse(string.IsNullOrWhiteSpace(period) ? "1" : period, out _);
         var country = PickCountry(countries);
 
         var items = Enum.GetValues<SectorType>()
-            .Select(type => new TopIndustriesDto(
-                Type: type,
-                Change: RandomExtensions.NextDouble(-0.05, 0.05),
-                Country: country
-            ))
+            .Select(type =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new TopIndustriesDto(
+                    Type: type,
+                    Change: RandomExtensions.NextDouble(-0.05, 0.05),
+                    Country: country);
+            })
             .OrderBy(x => x.Change)
             .Take(5)
             .ToList();
@@ -146,17 +165,22 @@ public sealed class MiscRepository(IMapPerformanceBuilder builder) : IMiscReposi
         return await Task.FromResult(new TopIndustriesDataDto(items, DateTime.UtcNow));
     }
 
-    public async Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period)
+    public async Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         _ = int.TryParse(string.IsNullOrWhiteSpace(period) ? "1" : period, out _);
         var country = PickCountry(countries);
 
         var items = Enum.GetValues<SectorType>()
-            .Select(sector => new WorstIndustriesDto(
-                Type: sector,
-                Change: RandomExtensions.NextDouble(-0.05, 0.05),
-                Country: country
-            ))
+            .Select(sector =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new WorstIndustriesDto(
+                    Type: sector,
+                    Change: RandomExtensions.NextDouble(-0.05, 0.05),
+                    Country: country);
+            })
             .OrderBy(x => x.Change)
             .Take(5)
             .ToList();
@@ -164,16 +188,21 @@ public sealed class MiscRepository(IMapPerformanceBuilder builder) : IMiscReposi
         return await Task.FromResult(new WorstIndustriesDataDto(items, DateTime.UtcNow));
     }
 
-    public async Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null)
+    public async Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var country = PickCountry(countries);
 
         var items = Enum.GetValues<SectorType>()
-            .Select(type => new GainersDto(
-                Type: type,
-                Change: RandomExtensions.NextDouble(-0.1, 0.2),
-                Country: country
-            ))
+            .Select(type =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new GainersDto(
+                    Type: type,
+                    Change: RandomExtensions.NextDouble(-0.1, 0.2),
+                    Country: country);
+            })
             .OrderByDescending(x => x.Change)
             .Take(5)
             .ToList();
@@ -181,17 +210,22 @@ public sealed class MiscRepository(IMapPerformanceBuilder builder) : IMiscReposi
         return await Task.FromResult(new GainersDataDto(items, DateTime.UtcNow));
     }
 
-    public async Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null)
+    public async Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         _ = int.TryParse(string.IsNullOrWhiteSpace(period) ? "1" : period, out _);
         var country = PickCountry(countries);
 
         var items = Enum.GetValues<SectorType>()
-            .Select(type => new LosersDto(
-                Type: type,
-                Change: RandomExtensions.NextDouble(-0.5, 0.2),
-                Country: country
-            ))
+            .Select(type =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return new LosersDto(
+                    Type: type,
+                    Change: RandomExtensions.NextDouble(-0.5, 0.2),
+                    Country: country);
+            })
             .OrderBy(x => x.Change)
             .Take(5)
             .ToList();

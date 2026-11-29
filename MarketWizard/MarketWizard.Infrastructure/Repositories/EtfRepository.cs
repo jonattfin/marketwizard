@@ -1,5 +1,8 @@
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
+using MarketWizard.Infrastructure.Persistence;
+using MarketWizard.Infrastructure.Persistence.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace MarketWizard.Infrastructure.Repositories;
 
@@ -12,20 +15,94 @@ public sealed class EtfRepository : IEtfRepository
         "Periodic rebalancing keeps weights aligned with underlying index rules.\n\n" +
         "Liquidity depth and fund domicile remain key considerations for cross-border allocation.";
 
-    private readonly IReadOnlyList<EtfThemeDto> _etfThemes = CreateEtfThemes();
+    private readonly MarketWizardContext _db;
 
-    public async Task<EtfThemeByIdDto?> FetchEtfById(string id)
+    public EtfRepository(MarketWizardContext db) => _db = db;
+
+    public async Task<EtfThemeByIdDto?> FetchEtfById(string id, CancellationToken cancellationToken = default)
     {
-        var theme = _etfThemes.FirstOrDefault(t => t.Theme == id);
-        var dto = CreateEtfByIdDto(theme?.Name, theme?.ImageUrl, theme?.Description);
+        var theme = await _db.EtfThemes
+            .AsNoTracking()
+            .Include(item => item.Items)
+            .SingleOrDefaultAsync(item => item.Theme == id, cancellationToken);
 
-        return await Task.FromResult<EtfThemeByIdDto?>(dto);
+        return theme is null ? null : ToDetailDto(theme);
     }
 
-    public async Task<IReadOnlyList<EtfThemeDto>> FetchEtfs()
+    public async Task<IReadOnlyList<EtfThemeDto>> FetchEtfs(CancellationToken cancellationToken = default)
     {
-        return await Task.FromResult(_etfThemes);
+        var themes = await _db.EtfThemes
+            .AsNoTracking()
+            .OrderBy(item => item.Id)
+            .ToListAsync(cancellationToken);
+
+        return themes.Select(ToDto).ToArray();
     }
+
+    public async Task<EtfThemeDtoItems> FetchEtfs(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var safePageNumber = Math.Max(1, pageNumber);
+        var safePageSize = Math.Max(1, pageSize);
+        var offset = (int)Math.Min(((long)safePageNumber - 1) * safePageSize, int.MaxValue);
+        var count = await _db.EtfThemes.CountAsync(cancellationToken);
+        var themes = await _db.EtfThemes
+            .AsNoTracking()
+            .OrderBy(item => item.Id)
+            .Skip(offset)
+            .Take(safePageSize)
+            .ToListAsync(cancellationToken);
+
+        return new EtfThemeDtoItems(count, themes.Select(ToDto).ToArray());
+    }
+
+    private static EtfThemeDto ToDto(EtfTheme theme) => new(
+        theme.Id,
+        theme.Name,
+        theme.Theme,
+        theme.Description,
+        theme.ImageUrl);
+
+    private static EtfThemeByIdDto ToDetailDto(EtfTheme theme) => new(
+        theme.Items
+            .OrderBy(item => item.Isin)
+            .Select(item => new EtfByIdItemDto(
+                item.Isin,
+                item.Name,
+                item.FundSize,
+                item.Ter,
+                item.UseOfProfits,
+                item.FundDomicile,
+                item.ReplicationMethod))
+            .ToList(),
+        theme.Name,
+        theme.ImageUrl,
+        theme.Description);
+
+    internal static IReadOnlyList<EtfTheme> CreateSeedData() => CreateEtfThemes()
+        .Select(theme =>
+        {
+            var detail = CreateEtfByIdDto(theme.Name, theme.ImageUrl, theme.Description);
+            return new EtfTheme
+            {
+                Id = theme.Id,
+                Name = theme.Name,
+                Theme = theme.Theme,
+                Description = theme.Description,
+                ImageUrl = theme.ImageUrl,
+                Items = detail.Items.Select(item => new EtfFund
+                {
+                    Isin = item.Isin,
+                    EtfThemeId = theme.Id,
+                    Name = item.Name,
+                    FundSize = item.FundSize,
+                    Ter = item.Ter,
+                    UseOfProfits = item.UseOfProfits,
+                    FundDomicile = item.FundDomicile,
+                    ReplicationMethod = item.ReplicationMethod
+                }).ToList()
+            };
+        })
+        .ToArray();
 
     private static List<EtfThemeDto> CreateEtfThemes() =>
     [

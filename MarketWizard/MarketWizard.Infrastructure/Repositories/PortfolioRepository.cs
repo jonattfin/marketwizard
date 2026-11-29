@@ -12,24 +12,23 @@ public sealed class PortfolioRepository : IPortfolioRepository
 
     public PortfolioRepository(MarketWizardContext db) => _db = db;
 
-    public async Task<LazyPortfolioDto?> FetchLazyPortfolioById(int id)
+    public async Task<LazyPortfolioDto?> FetchLazyPortfolioById(int id, CancellationToken cancellationToken = default)
     {
         var portfolio = await _db.LazyPortfolios
             .AsNoTracking()
             .Include(portfolio => portfolio.Items)
-            .SingleOrDefaultAsync(portfolio => portfolio.Id == id);
+            .SingleOrDefaultAsync(portfolio => portfolio.Id == id, cancellationToken);
 
         return portfolio is null ? null : ToDto(portfolio);
     }
 
-    public async Task<LazyPortfolioDtoItems> FetchLazyPortfolios(
-        int pageNumber = 1,
-        int pageSize = 5)
+    public async Task<LazyPortfolioDtoItems> FetchLazyPortfolios(int pageNumber = 1,
+        int pageSize = 5, CancellationToken cancellationToken = default)
     {
         var safePageNumber = Math.Max(1, pageNumber);
         var safePageSize = Math.Max(1, pageSize);
         var offset = (int)Math.Min(((long)safePageNumber - 1) * safePageSize, int.MaxValue);
-        var count = await _db.LazyPortfolios.CountAsync();
+        var count = await _db.LazyPortfolios.CountAsync(cancellationToken);
 
         var portfolios = await _db.LazyPortfolios
             .AsNoTracking()
@@ -37,7 +36,7 @@ public sealed class PortfolioRepository : IPortfolioRepository
             .OrderBy(portfolio => portfolio.Id)
             .Skip(offset)
             .Take(safePageSize)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return new LazyPortfolioDtoItems(count, portfolios.Select(ToDto).ToArray());
     }

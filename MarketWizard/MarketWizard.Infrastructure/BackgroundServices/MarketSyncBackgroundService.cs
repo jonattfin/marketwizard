@@ -16,6 +16,7 @@ public sealed class DatabaseInitializationService(IServiceScopeFactory scopeFact
         await db.Database.ExecuteSqlRawAsync(
             "ALTER TABLE \"CronJobs\" ADD COLUMN IF NOT EXISTS \"MapPerformance\" text NULL", cancellationToken);
         await PortfolioDatabaseInitializer.InitializeAsync(db, cancellationToken);
+        await EtfDatabaseInitializer.InitializeAsync(db, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

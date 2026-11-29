@@ -58,6 +58,40 @@ public class GraphQLDispatchTests
     }
 
     [Theory]
+    [InlineData("{ etfPage(pageNumber: 2, pageSize: 7) { numberOfEtfThemes } }", 2, 7)]
+    [InlineData("{ etfPage { numberOfEtfThemes } }", 1, 10)]
+    public async Task Etf_page_forwards_pagination_arguments(string query, int pageNumber, int pageSize)
+    {
+        var (app, recorder) = await CreateApp();
+        await using (app)
+        {
+            using var response = await app.GetTestClient().PostAsJsonAsync("/graphql", new { query });
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Assert.True(response.IsSuccessStatusCode, result.ToString());
+            Assert.False(result.TryGetProperty("errors", out _), result.ToString());
+            var request = Assert.IsType<GetEtfPageQuery>(Assert.Single(recorder.Requests));
+            Assert.Equal(pageNumber, request.PageNumber);
+            Assert.Equal(pageSize, request.PageSize);
+        }
+    }
+
+    [Fact]
+    public async Task Existing_etfs_graphql_field_keeps_its_list_shape()
+    {
+        var (app, recorder) = await CreateApp();
+        await using (app)
+        {
+            using var response = await app.GetTestClient().PostAsJsonAsync("/graphql", new { query = "{ etfs { id theme } }" });
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Assert.True(response.IsSuccessStatusCode, result.ToString());
+            Assert.False(result.TryGetProperty("errors", out _), result.ToString());
+            Assert.IsType<GetEtfsQuery>(Assert.Single(recorder.Requests));
+        }
+    }
+
+    [Theory]
     [InlineData("{ lazyPortfolioById(id: 37) { id } }", typeof(GetLazyPortfolioByIdQuery), 37)]
     [InlineData("{ etfById(id: \"theme-42\") { name } }", typeof(GetEtfByIdQuery), "theme-42")]
     public async Task Missing_detail_returns_null_and_forwards_id(string query, Type requestType, object id)
@@ -118,6 +152,8 @@ public class GraphQLRecordingMediator : DispatchProxy
         {
             GetGainersQuery => new GainersDataDto(new List<GainersDto> { new(SectorType.Technology, 2.5, "US") }),
             GetLazyPortfoliosQuery => new LazyPortfolioDtoItems(0, []),
+            GetEtfsQuery => Array.Empty<EtfThemeDto>(),
+            GetEtfPageQuery => new EtfThemeDtoItems(0, []),
             _ => null
         };
         return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(resultType).Invoke(null, new[] { result });

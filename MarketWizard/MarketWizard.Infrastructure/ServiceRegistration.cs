@@ -29,7 +29,7 @@ public static class ServiceRegistration
         builder.Services.AddSingleton<IMapPerformanceBuilder, MapPerformanceBuilder>();
         builder.Services.AddSingleton<IMiscRepository, MiscRepository>();
         builder.Services.AddScoped<IPortfolioRepository, PortfolioRepository>();
-        builder.Services.AddSingleton<IEtfRepository, EtfRepository>();
+        builder.Services.AddScoped<IEtfRepository, EtfRepository>();
 
         builder.Services.AddHostedService<DatabaseInitializationService>();
         builder.Services.AddTransient<MarketSyncJob>();

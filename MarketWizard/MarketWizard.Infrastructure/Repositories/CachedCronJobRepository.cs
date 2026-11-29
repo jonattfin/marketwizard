@@ -19,11 +19,12 @@ public sealed class CachedCronJobRepository(
         AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
     };
 
-    public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null) =>
-        GetOrFetch(nameof(FetchTopNews), [countries], () => inner.FetchTopNews(countries));
+    public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
+        CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchTopNews), [countries], token => inner.FetchTopNews(countries, token), cancellationToken);
 
-    public Task<IndicePerformanceDataDto> FetchIndicesPerformance() =>
-        GetOrFetch(nameof(FetchIndicesPerformance), [], inner.FetchIndicesPerformance);
+    public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchIndicesPerformance), [], inner.FetchIndicesPerformance, cancellationToken);
 
     public async Task SaveAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default)
     {
@@ -46,34 +47,40 @@ public sealed class CachedCronJobRepository(
         }
     }
 
-    public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries) =>
-        GetOrFetch(nameof(FetchSectorPerformance), [countries], () => inner.FetchSectorPerformance(countries));
+    public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
+        CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchSectorPerformance), [countries], token => inner.FetchSectorPerformance(countries, token), cancellationToken);
 
-    public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance() =>
-        GetOrFetch(nameof(FetchMapPerformance), [], inner.FetchMapPerformance);
+    public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchMapPerformance), [], inner.FetchMapPerformance, cancellationToken);
 
-    public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period) =>
-        GetOrFetch(nameof(FetchTopIndustries), [countries, period], () => inner.FetchTopIndustries(countries, period));
+    public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
+        CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchTopIndustries), [countries, period], token => inner.FetchTopIndustries(countries, period, token), cancellationToken);
 
-    public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period) =>
-        GetOrFetch(nameof(FetchWorstIndustries), [countries, period], () => inner.FetchWorstIndustries(countries, period));
+    public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
+        CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchWorstIndustries), [countries, period], token => inner.FetchWorstIndustries(countries, period, token), cancellationToken);
 
-    public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null) =>
-        GetOrFetch(nameof(FetchGainers), [countries, period], () => inner.FetchGainers(countries, period));
+    public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
+        CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchGainers), [countries, period], token => inner.FetchGainers(countries, period, token), cancellationToken);
 
-    public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null) =>
-        GetOrFetch(nameof(FetchLosers), [countries, period], () => inner.FetchLosers(countries, period));
+    public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
+        CancellationToken cancellationToken = default) =>
+        GetOrFetch(nameof(FetchLosers), [countries, period], token => inner.FetchLosers(countries, period, token), cancellationToken);
 
-    private async Task<T> GetOrFetch<T>(string method, object?[] arguments, Func<Task<T>> fetch)
+    private async Task<T> GetOrFetch<T>(string method, object?[] arguments, Func<CancellationToken, Task<T>> fetch,
+        CancellationToken cancellationToken)
     {
         string? key = null;
         try
         {
-            var version = await cache.GetStringAsync(VersionKey);
+            var version = await cache.GetStringAsync(VersionKey, cancellationToken);
             if (version is not null)
             {
                 key = CacheKey(version, method, arguments);
-                var cached = await cache.GetStringAsync(key);
+                var cached = await cache.GetStringAsync(key, cancellationToken);
                 if (cached is not null && JsonSerializer.Deserialize<T>(cached) is { } value)
                     return value;
             }
@@ -83,9 +90,9 @@ public sealed class CachedCronJobRepository(
             logger.LogWarning(ex, "Failed to read cache for {Method}", method);
         }
 
-        var result = await fetch();
+        var result = await fetch(cancellationToken);
         if (key is not null)
-            await WriteCache(key, method, result, CancellationToken.None);
+            await WriteCache(key, method, result, cancellationToken);
         return result;
     }
 

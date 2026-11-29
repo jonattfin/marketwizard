@@ -5,25 +5,26 @@ import { Breadcrumb, Card, Grid, Image } from "@chakra-ui/react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import Loading from "@/shared/loading";
-import { getEtfs } from "@/shared/graphql";
-import { paginate } from "@/shared/pagination";
+import { getEtfPage } from "@/shared/graphql";
 import { PageControls } from "@/shared/page-controls";
 import { useState } from "react";
 
-const useEtfThemes = () => {
-  const { isPending, error, data } = useQuery<EtfThemeType[]>({
-    queryKey: ["etf"],
-    queryFn: getEtfs,
+const useEtfThemes = (pageNumber: number, pageSize: number) => {
+  const { isPending, error, data } = useQuery<{
+    numberOfEtfThemes: number;
+    items: EtfThemeType[];
+  }>({
+    queryKey: ["etf", pageNumber, pageSize],
+    queryFn: () => getEtfPage(pageNumber, pageSize),
   });
 
-  return { isPending, error, data: data ?? [] };
+  return { isPending, error, data: data ?? { numberOfEtfThemes: 0, items: [] } };
 };
 
 export function EtfList() {
-  const { isPending, error, data } = useEtfThemes();
   const [page, setPage] = useState(1);
   const pageSize = 10;
-  const { currentPage, items } = paginate(data, page, pageSize);
+  const { isPending, error, data } = useEtfThemes(page, pageSize);
 
   if (isPending) return <Loading />;
   if (error) return `Page ${JSON.stringify(error)}`;
@@ -50,7 +51,7 @@ export function EtfList() {
         }}
         gap="6"
       >
-        {items.map((etf) => (
+        {data.items.map((etf) => (
           <div key={etf.id}>
             <EtfCard etf={etf} />
           </div>
@@ -58,8 +59,8 @@ export function EtfList() {
       </Grid>
       <br />
       <PageControls
-        count={data.length}
-        page={currentPage}
+        count={data.numberOfEtfThemes}
+        page={page}
         pageSize={pageSize}
         onPageChange={setPage}
       />

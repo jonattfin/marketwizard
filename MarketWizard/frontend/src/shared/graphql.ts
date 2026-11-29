@@ -37,6 +37,7 @@ const mapQuery = gql`query MapPerformance { mapPerformance { sector companies { 
 const portfoliosQuery = gql`query LazyPortfolios($pageNumber: Int!, $pageSize: Int!) { lazyPortfolios(pageNumber: $pageNumber, pageSize: $pageSize) { numberOfLazyPortfolios items { id name description oneDay ytd dividendYield performanceRank maxDrawdown expenseRatio sharpeRatio items { id weight ticker name themes type } } } }`;
 const portfolioQuery = gql`query LazyPortfolioById($id: Int!) { lazyPortfolioById(id: $id) { id name description oneDay ytd dividendYield performanceRank maxDrawdown expenseRatio sharpeRatio items { id weight ticker name themes type } } }`;
 const etfsQuery = gql`query Etfs { etfs { id name theme description imageUrl } }`;
+const etfPageQuery = gql`query EtfPage($pageNumber: Int!, $pageSize: Int!) { etfPage(pageNumber: $pageNumber, pageSize: $pageSize) { numberOfEtfThemes items { id name theme description imageUrl } } }`;
 const etfQuery = gql`query EtfById($id: String!) { etfById(id: $id) { name imageUrl description items { isin name fundSize ter useOfProfits fundDomicile replicationMethod } } }`;
 
 const sectors: Record<string, SectorType> = {
@@ -170,6 +171,16 @@ export async function getLazyPortfolioById(id: number) {
 }
 export async function getEtfs() {
   return (await query<{ etfs: EtfThemeType[] }>(etfsQuery)).etfs;
+}
+export async function getEtfPage(pageNumber = 1, pageSize = 10) {
+  return (
+    await query<{
+      etfPage: {
+        numberOfEtfThemes: number;
+        items: EtfThemeType[];
+      };
+    }>(etfPageQuery, { pageNumber, pageSize })
+  ).etfPage;
 }
 export async function getEtfById(id: string) {
   return (await query<{ etfById: EtfThemeByIdType | null }>(etfQuery, { id }))

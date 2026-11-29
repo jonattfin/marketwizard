@@ -54,6 +54,17 @@ public class RestDispatchTests
         Assert.Equal(8, request.GetType().GetProperty("PageSize")!.GetValue(request));
     }
 
+    [Theory]
+    [InlineData("etf/page?pageNumber=3&pageSize=8", 3, 8)]
+    [InlineData("etf/page", 1, 10)]
+    public async Task Etf_page_forwards_pagination_query_parameters(string route, int pageNumber, int pageSize)
+    {
+        var request = await AssertDispatch(route);
+
+        Assert.Equal(pageNumber, request.GetType().GetProperty("PageNumber")!.GetValue(request));
+        Assert.Equal(pageSize, request.GetType().GetProperty("PageSize")!.GetValue(request));
+    }
+
     [Fact]
     public async Task Etf_detail_forwards_string_id()
     {

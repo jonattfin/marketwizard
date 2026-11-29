@@ -62,6 +62,8 @@ public class MarketSyncNotificationTests
 
         Assert.Equal(10, misc.NewsCalls);
         Assert.Equal(1, misc.IndicesCalls);
+        Assert.NotEmpty(misc.Tokens);
+        Assert.All(misc.Tokens, token => Assert.Equal(cancellation.Token, token));
         Assert.Equal(misc.Indices, cron.Snapshot!.IndicesPerformance);
         Assert.Equal(5, cron.Snapshot.TopIndustries.Count);
         Assert.Equal(50, misc.PeriodCalls);
@@ -124,14 +126,20 @@ public class MarketSyncNotificationTests
             saved?.TrySetResult();
             return Task.CompletedTask;
         }
-        public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null) => throw new NotSupportedException();
-        public Task<IndicePerformanceDataDto> FetchIndicesPerformance() => throw new NotSupportedException();
-        public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries) => throw new NotSupportedException();
-        public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance() => throw new NotSupportedException();
-        public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period) => throw new NotSupportedException();
-        public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period) => throw new NotSupportedException();
-        public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null) => throw new NotSupportedException();
-        public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null) => throw new NotSupportedException();
+        public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     private sealed class Misc : IMiscRepository
@@ -142,19 +150,27 @@ public class MarketSyncNotificationTests
         public int IndicesCalls { get; private set; }
         public bool Fail { get; init; }
         public int PeriodCalls { get; private set; }
-        public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null)
+        public List<CancellationToken> Tokens { get; } = [];
+        public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
+            CancellationToken cancellationToken = default)
         {
+            Tokens.Add(cancellationToken);
             NewsCalls++;
             if (Fail) throw new InvalidOperationException();
             return Task.FromResult(News);
         }
-        public Task<IndicePerformanceDataDto> FetchIndicesPerformance() { IndicesCalls++; return Task.FromResult(Indices); }
-        public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries) => Task.FromResult(new SectorPerformanceDataDto([]));
-        public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance() => Task.FromResult<IReadOnlyList<TreeMapDto>>([]);
-        public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period) { PeriodCalls++; return Task.FromResult(new TopIndustriesDataDto([])); }
-        public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period) => Task.FromResult(new WorstIndustriesDataDto([]));
-        public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null) => Task.FromResult(new GainersDataDto([]));
-        public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null) => Task.FromResult(new LosersDataDto([]));
+        public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default) { Tokens.Add(cancellationToken); IndicesCalls++; return Task.FromResult(Indices); }
+        public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
+            CancellationToken cancellationToken = default) { Tokens.Add(cancellationToken); return Task.FromResult(new SectorPerformanceDataDto([])); }
+        public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) { Tokens.Add(cancellationToken); return Task.FromResult<IReadOnlyList<TreeMapDto>>([]); }
+        public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
+            CancellationToken cancellationToken = default) { Tokens.Add(cancellationToken); PeriodCalls++; return Task.FromResult(new TopIndustriesDataDto([])); }
+        public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
+            CancellationToken cancellationToken = default) { Tokens.Add(cancellationToken); return Task.FromResult(new WorstIndustriesDataDto([])); }
+        public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
+            CancellationToken cancellationToken = default) { Tokens.Add(cancellationToken); return Task.FromResult(new GainersDataDto([])); }
+        public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
+            CancellationToken cancellationToken = default) { Tokens.Add(cancellationToken); return Task.FromResult(new LosersDataDto([])); }
     }
 }
 

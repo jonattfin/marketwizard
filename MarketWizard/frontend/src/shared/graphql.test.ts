@@ -1,9 +1,35 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getLazyPortfolioById, getLazyPortfolios, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
+import { getEtfPage, getLazyPortfolioById, getLazyPortfolios, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("GraphQL requests", () => {
+  it("requests the selected ETF theme page", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            etfPage: {
+              numberOfEtfThemes: 12,
+              items: [{ id: 2, name: "Defense ETFs", theme: "Defense-ETFs" }],
+            },
+          },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    const result = await getEtfPage(2, 10);
+
+    expect(result.numberOfEtfThemes).toBe(12);
+    expect(result.items[0].theme).toBe("Defense-ETFs");
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({
+      pageNumber: 2,
+      pageSize: 10,
+    });
+  });
+
   it("requests the selected lazy portfolio page", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(

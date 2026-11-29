@@ -39,6 +39,9 @@ public class Query
     public Task<IReadOnlyList<EtfThemeDto>> GetEtfs(ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetEtfsQuery(), cancellationToken);
 
+    public Task<EtfThemeDtoItems> GetEtfPage(ISender sender, CancellationToken cancellationToken, int pageNumber = 1, int pageSize = 10) =>
+        sender.Send(new GetEtfPageQuery(pageNumber, pageSize), cancellationToken);
+
     public Task<EtfThemeByIdDto?> GetEtfById(string id, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetEtfByIdQuery(id), cancellationToken);
 }
