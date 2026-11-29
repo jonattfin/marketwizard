@@ -55,6 +55,8 @@ namespace MarketWizard.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Date");
+
                     b.ToTable("CronJobs");
                 });
 

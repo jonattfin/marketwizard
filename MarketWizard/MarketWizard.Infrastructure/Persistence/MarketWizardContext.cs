@@ -13,6 +13,7 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<CronJob>().HasIndex(x => x.Date);
         modelBuilder.Entity<LazyPortfolio>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<LazyPortfolioHolding>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<LazyPortfolioHolding>()

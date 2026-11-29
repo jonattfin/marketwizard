@@ -58,7 +58,7 @@ public class PostgreSqlMigrationTests
             var savedJob = await db.CronJobs.AsNoTracking().SingleAsync(job => job.Id == cronJobId);
             Assert.Equal("preserve this row", savedJob.MapPerformance);
             Assert.Equal(
-                new[] { "20261125182158_Initial", "20261127194500_AddMapPerformance", "20261129143000_AddEtfAndLazyPortfolios" },
+                new[] { "20261125182158_Initial", "20261127194500_AddMapPerformance", "20261129143000_AddEtfAndLazyPortfolios", "20261129163000_AddCronJobDateIndex" },
                 await db.Database.GetAppliedMigrationsAsync());
             Assert.True(await db.Database.CanConnectAsync());
         }

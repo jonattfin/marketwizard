@@ -19,7 +19,7 @@ public class MigrationTests
         using var db = new MarketWizardContext(options);
 
         Assert.Equal(
-            new[] { "20261125182158_Initial", "20261127194500_AddMapPerformance", "20261129143000_AddEtfAndLazyPortfolios" },
+            new[] { "20261125182158_Initial", "20261127194500_AddMapPerformance", "20261129143000_AddEtfAndLazyPortfolios", "20261129163000_AddCronJobDateIndex" },
             db.Database.GetMigrations());
 
         var migrationsAssembly = db.GetService<IMigrationsAssembly>();
@@ -37,7 +37,14 @@ public class MigrationTests
         Assert.DoesNotContain(migration.UpOperations, operation =>
             operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
 
-        Assert.Equal(GetModelShape(db.Model), GetModelShape(migration.TargetModel));
+        var indexMigration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261129163000_AddCronJobDateIndex"],
+            db.Database.ProviderName!);
+        var index = Assert.Single(indexMigration.UpOperations.OfType<CreateIndexOperation>());
+        Assert.Equal("CronJobs", index.Table);
+        Assert.Equal(new[] { "Date" }, index.Columns);
+        Assert.Single(indexMigration.DownOperations.OfType<DropIndexOperation>());
+        Assert.Equal(GetModelShape(db.Model), GetModelShape(indexMigration.TargetModel));
     }
 
     private static string[] GetModelShape(IModel model) => model.GetEntityTypes()
