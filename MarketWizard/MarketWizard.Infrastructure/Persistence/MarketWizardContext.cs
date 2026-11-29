@@ -13,6 +13,8 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
     public DbSet<Watchlist> Watchlists => Set<Watchlist>();
     public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
+    public DbSet<PersonalPortfolio> PersonalPortfolios => Set<PersonalPortfolio>();
+    public DbSet<PortfolioEtfPurchase> PortfolioEtfPurchases => Set<PortfolioEtfPurchase>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -35,6 +37,14 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
         modelBuilder.Entity<WatchlistItem>().HasOne(x => x.Watchlist).WithMany(x => x.Items)
             .HasForeignKey(x => x.WatchlistId);
         modelBuilder.Entity<WatchlistItem>().HasOne(x => x.EtfFund).WithMany()
+            .HasForeignKey(x => new { x.EtfThemeId, x.Isin });
+        modelBuilder.Entity<PersonalPortfolio>().HasOne(x => x.User).WithMany(x => x.Portfolios)
+            .HasForeignKey(x => x.UserId);
+        modelBuilder.Entity<PortfolioEtfPurchase>().Property(x => x.PricePerShare).HasPrecision(18, 6);
+        modelBuilder.Entity<PortfolioEtfPurchase>().Property(x => x.Shares).HasPrecision(18, 6);
+        modelBuilder.Entity<PortfolioEtfPurchase>().HasOne(x => x.Portfolio).WithMany(x => x.Purchases)
+            .HasForeignKey(x => x.PortfolioId);
+        modelBuilder.Entity<PortfolioEtfPurchase>().HasOne(x => x.EtfFund).WithMany()
             .HasForeignKey(x => new { x.EtfThemeId, x.Isin });
     }
 }

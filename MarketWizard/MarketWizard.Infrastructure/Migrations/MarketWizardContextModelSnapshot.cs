@@ -198,6 +198,64 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.ToTable("LazyPortfolioHoldings");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PersonalPortfolio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PersonalPortfolios");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PortfolioEtfPurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EtfThemeId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Isin")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("PortfolioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("PricePerShare")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.Property<decimal>("Shares")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PortfolioId");
+
+                    b.HasIndex("EtfThemeId", "Isin");
+
+                    b.ToTable("PortfolioEtfPurchases");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -300,6 +358,36 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("LazyPortfolio");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PersonalPortfolio", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", "User")
+                        .WithMany("Portfolios")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PortfolioEtfPurchase", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.PersonalPortfolio", "Portfolio")
+                        .WithMany("Purchases")
+                        .HasForeignKey("PortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", "EtfFund")
+                        .WithMany()
+                        .HasForeignKey("EtfThemeId", "Isin")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EtfFund");
+
+                    b.Navigation("Portfolio");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Watchlist", b =>
                 {
                     b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", "User")
@@ -340,8 +428,15 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PersonalPortfolio", b =>
+                {
+                    b.Navigation("Purchases");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", b =>
                 {
+                    b.Navigation("Portfolios");
+
                     b.Navigation("Watchlists");
                 });
 

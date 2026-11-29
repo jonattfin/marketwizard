@@ -28,7 +28,7 @@ const links = [
   { name: "Investor sentiment", href: "/sentiment" },
   { name: "Maps", href: "/maps" },
   { name: "Lazy Portfolios", href: "/lazy-portfolios" },
-  // {name: "User Portfolios", href: "/portfolios"},
+  { name: "My Portfolios", href: "/portfolios" },
   { name: "ETFs", href: "/etfs" },
   { name: "Watchlist", href: "/watchlist" },
 ];
@@ -57,6 +57,7 @@ const AuthControl = () => {
     try {
       await logoutAccount();
       queryClient.removeQueries({ queryKey: ["watchlists"] });
+      queryClient.removeQueries({ queryKey: ["portfolios"] });
       await queryClient.invalidateQueries({ queryKey: ["session"] });
     } catch (error) {
       toaster.create({

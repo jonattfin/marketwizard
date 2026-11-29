@@ -8,4 +8,5 @@ public sealed class UserAccount
     public string PasswordHash { get; set; } = null!;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public List<Watchlist> Watchlists { get; set; } = [];
+    public List<PersonalPortfolio> Portfolios { get; set; } = [];
 }

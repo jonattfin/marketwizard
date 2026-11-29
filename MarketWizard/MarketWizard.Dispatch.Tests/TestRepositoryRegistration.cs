@@ -13,6 +13,7 @@ internal static class TestRepositoryRegistration
         services.AddSingleton(DispatchProxy.Create<IEtfRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IAccountRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IWatchlistRepository, UnusedRepository>());
+        services.AddSingleton(DispatchProxy.Create<IPersonalPortfolioRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IMiscRepository, UnusedRepository>());
         services.AddSingleton<IAccountPasswordHasher, UnusedAccountPasswordHasher>();
     }

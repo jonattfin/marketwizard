@@ -34,6 +34,28 @@ public class Query
         var list = await sender.Send(new GetWatchlistQuery(userId, id), cancellationToken);
         return list is null ? null : WatchlistResponse.From(list);
     }
+
+    public async Task<IReadOnlyList<PersonalPortfolioResponse>> GetPortfolios(
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var portfolios = await sender.Send(new GetPortfoliosQuery(userId), cancellationToken);
+        return portfolios.Select(PersonalPortfolioResponse.From).ToArray();
+    }
+
+    public async Task<PersonalPortfolioResponse?> GetPortfolio(
+        Guid id,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var portfolio = await sender.Send(new GetPortfolioQuery(userId, id), cancellationToken);
+        return portfolio is null ? null : PersonalPortfolioResponse.From(portfolio);
+    }
+
     public Task<IndicePerformanceDataDto> GetIndices(ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetIndicesQuery(), cancellationToken);
 

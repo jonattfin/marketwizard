@@ -27,6 +27,7 @@ export default function AccountForm({ returnTo }: Readonly<AccountFormProps>) {
     try {
       await (isRegistering ? registerAccount : loginAccount)(email, password);
       queryClient.removeQueries({ queryKey: ["watchlists"] });
+      queryClient.removeQueries({ queryKey: ["portfolios"] });
       await queryClient.invalidateQueries({ queryKey: ["session"] });
       router.replace(returnTo);
     } catch (requestError) {

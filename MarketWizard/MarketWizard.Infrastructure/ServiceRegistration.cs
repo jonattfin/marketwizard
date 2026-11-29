@@ -32,6 +32,7 @@ public static class ServiceRegistration
         builder.Services.AddScoped<IEtfRepository, EtfRepository>();
         builder.Services.AddScoped<IAccountRepository, AccountRepository>();
         builder.Services.AddScoped<IWatchlistRepository, WatchlistRepository>();
+        builder.Services.AddScoped<IPersonalPortfolioRepository, PersonalPortfolioRepository>();
 
         builder.Services.AddHostedService<DatabaseInitializationService>();
         builder.Services.AddTransient<MarketSyncJob>();

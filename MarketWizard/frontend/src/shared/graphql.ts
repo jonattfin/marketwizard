@@ -4,6 +4,8 @@ import {
   type EtfThemeType,
   type IndicePerformanceDataType,
   type LazyPortfolioType,
+  type PersonalPortfolioType,
+  type PortfolioEtfPurchaseType,
   type SectorPerformanceDataType,
   SectorType,
   type SessionType,
@@ -69,6 +71,7 @@ const etfPageQuery = gql`query EtfPage($pageNumber: Int!, $pageSize: Int!) { etf
 const etfQuery = gql`query EtfById($id: String!) { etfById(id: $id) { name imageUrl description items { isin name fundSize ter useOfProfits fundDomicile replicationMethod } } }`;
 const sessionQuery = `query Session { session { authenticated email } }`;
 const watchlistsQuery = `query Watchlists { watchlists { id name items { id isin name ticker themeId } } }`;
+const personalPortfoliosQuery = `query Portfolios { portfolios { id name purchases { id isin name themeId pricePerShare shares } } }`;
 const registerMutation = `mutation Register($email: String!, $password: String!) { register(email: $email, password: $password) { authenticated email } }`;
 const loginMutation = `mutation Login($email: String!, $password: String!) { login(email: $email, password: $password) { authenticated email } }`;
 const logoutMutation = `mutation Logout { logout }`;
@@ -77,6 +80,11 @@ const updateWatchlistMutation = `mutation UpdateWatchlist($id: UUID!, $name: Str
 const deleteWatchlistMutation = `mutation DeleteWatchlist($id: UUID!) { deleteWatchlist(id: $id) }`;
 const addEtfToWatchlistMutation = `mutation AddEtfToWatchlist($watchlistId: UUID!, $theme: String!, $isin: Long!) { addEtfToWatchlist(watchlistId: $watchlistId, theme: $theme, isin: $isin) { id isin name ticker themeId } }`;
 const removeWatchlistItemMutation = `mutation RemoveWatchlistItem($watchlistId: UUID!, $itemId: UUID!) { removeWatchlistItem(watchlistId: $watchlistId, itemId: $itemId) }`;
+const createPortfolioMutation = `mutation CreatePortfolio($name: String!) { createPortfolio(name: $name) { id name purchases { id isin name themeId pricePerShare shares } } }`;
+const updatePortfolioMutation = `mutation UpdatePortfolio($id: UUID!, $name: String!) { updatePortfolio(id: $id, name: $name) { id name purchases { id isin name themeId pricePerShare shares } } }`;
+const deletePortfolioMutation = `mutation DeletePortfolio($id: UUID!) { deletePortfolio(id: $id) }`;
+const addEtfPurchaseMutation = `mutation AddEtfPurchase($portfolioId: UUID!, $theme: String!, $isin: Long!, $pricePerShare: Decimal!, $shares: Decimal!) { addEtfPurchase(portfolioId: $portfolioId, theme: $theme, isin: $isin, pricePerShare: $pricePerShare, shares: $shares) { id isin name themeId pricePerShare shares } }`;
+const removePortfolioPurchaseMutation = `mutation RemovePortfolioPurchase($portfolioId: UUID!, $purchaseId: UUID!) { removePortfolioPurchase(portfolioId: $portfolioId, purchaseId: $purchaseId) }`;
 
 export async function getSession() {
   return (await graphqlRequest<{ session: SessionType }>(sessionQuery)).session;
@@ -86,6 +94,14 @@ export async function getWatchlists() {
   return (
     await graphqlRequest<{ watchlists: WatchListType[] }>(watchlistsQuery)
   ).watchlists;
+}
+
+export async function getPortfolios() {
+  return (
+    await graphqlRequest<{ portfolios: PersonalPortfolioType[] }>(
+      personalPortfoliosQuery,
+    )
+  ).portfolios;
 }
 
 export async function registerAccount(email: string, password: string) {
@@ -159,6 +175,60 @@ export async function removeWatchlistItem(watchlistId: string, itemId: string) {
       { watchlistId, itemId },
     )
   ).removeWatchlistItem;
+}
+
+export async function createPortfolio(name: string) {
+  return (
+    await graphqlRequest<{ createPortfolio: PersonalPortfolioType }>(
+      createPortfolioMutation,
+      { name },
+    )
+  ).createPortfolio;
+}
+
+export async function updatePortfolio(id: string, name: string) {
+  return (
+    await graphqlRequest<{ updatePortfolio: PersonalPortfolioType }>(
+      updatePortfolioMutation,
+      { id, name },
+    )
+  ).updatePortfolio;
+}
+
+export async function deletePortfolio(id: string) {
+  return (
+    await graphqlRequest<{ deletePortfolio: boolean }>(
+      deletePortfolioMutation,
+      { id },
+    )
+  ).deletePortfolio;
+}
+
+export async function addEtfPurchase(
+  portfolioId: string,
+  theme: string,
+  isin: number,
+  pricePerShare: number,
+  shares: number,
+) {
+  return (
+    await graphqlRequest<{ addEtfPurchase: PortfolioEtfPurchaseType }>(
+      addEtfPurchaseMutation,
+      { portfolioId, theme, isin, pricePerShare, shares },
+    )
+  ).addEtfPurchase;
+}
+
+export async function removePortfolioPurchase(
+  portfolioId: string,
+  purchaseId: string,
+) {
+  return (
+    await graphqlRequest<{ removePortfolioPurchase: boolean }>(
+      removePortfolioPurchaseMutation,
+      { portfolioId, purchaseId },
+    )
+  ).removePortfolioPurchase;
 }
 
 const sectors: Record<string, SectorType> = {

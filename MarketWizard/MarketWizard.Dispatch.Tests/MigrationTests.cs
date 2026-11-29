@@ -25,7 +25,8 @@ public class MigrationTests
                 "20261127194500_AddMapPerformance",
                 "20261129143000_AddEtfAndLazyPortfolios",
                 "20261129163000_AddCronJobDateIndex",
-                "20261129172052_AddAccountsAndWatchlists"
+                "20261129172052_AddAccountsAndWatchlists",
+                "20261129195220_AddPersonalPortfolios"
             },
             db.Database.GetMigrations());
 
@@ -81,8 +82,28 @@ public class MigrationTests
             index.Columns.SequenceEqual(new[] { "WatchlistId", "EtfThemeId", "Isin" }));
         Assert.DoesNotContain(watchlistMigration.UpOperations, operation =>
             operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
+        var portfolioMigration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261129195220_AddPersonalPortfolios"],
+            db.Database.ProviderName!);
+        var portfolioTables = portfolioMigration.UpOperations
+            .OfType<CreateTableOperation>()
+            .Select(operation => operation.Name)
+            .OrderBy(name => name)
+            .ToArray();
+        Assert.Equal(new[] { "PersonalPortfolios", "PortfolioEtfPurchases" }, portfolioTables);
+        var purchaseTable = portfolioMigration.UpOperations.OfType<CreateTableOperation>()
+            .Single(operation => operation.Name == "PortfolioEtfPurchases");
+        Assert.Contains(purchaseTable.ForeignKeys, foreignKey =>
+            foreignKey.PrincipalTable == "EtfFunds" &&
+            foreignKey.Columns.SequenceEqual(new[] { "EtfThemeId", "Isin" }));
+        Assert.Equal("numeric(18,6)", purchaseTable.Columns.Single(column => column.Name == "PricePerShare").ColumnType);
+        Assert.Equal("numeric(18,6)", purchaseTable.Columns.Single(column => column.Name == "Shares").ColumnType);
+        Assert.DoesNotContain(portfolioMigration.UpOperations.OfType<CreateIndexOperation>(), index =>
+            index.Table == "PortfolioEtfPurchases" && index.IsUnique);
+        Assert.DoesNotContain(portfolioMigration.UpOperations, operation =>
+            operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
         var currentModelShape = GetModelShape(db.Model);
-        var migrationModelShape = GetModelShape(watchlistMigration.TargetModel);
+        var migrationModelShape = GetModelShape(portfolioMigration.TargetModel);
         Assert.Equal(currentModelShape.Length, migrationModelShape.Length);
         for (var modelIndex = 0; modelIndex < currentModelShape.Length; modelIndex++)
             Assert.True(

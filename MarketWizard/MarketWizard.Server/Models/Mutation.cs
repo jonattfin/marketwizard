@@ -102,6 +102,71 @@ public class Mutation
             cancellationToken);
     }
 
+    public async Task<PersonalPortfolioResponse> CreatePortfolio(
+        string? name,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var portfolio = await GraphQlErrors.SendAsync(sender, new CreatePortfolioCommand(userId, name), cancellationToken);
+        return PersonalPortfolioResponse.From(portfolio);
+    }
+
+    public async Task<PersonalPortfolioResponse> UpdatePortfolio(
+        Guid id,
+        string? name,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var portfolio = await GraphQlErrors.SendAsync(sender, new UpdatePortfolioCommand(userId, id, name), cancellationToken);
+        return PersonalPortfolioResponse.From(portfolio);
+    }
+
+    public async Task<bool> DeletePortfolio(
+        Guid id,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        return await GraphQlErrors.SendAsync(sender, new DeletePortfolioCommand(userId, id), cancellationToken);
+    }
+
+    public async Task<PortfolioEtfPurchaseResponse> AddEtfPurchase(
+        Guid portfolioId,
+        string? theme,
+        long isin,
+        decimal pricePerShare,
+        decimal shares,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var purchase = await GraphQlErrors.SendAsync(
+            sender,
+            new AddEtfPurchaseCommand(userId, portfolioId, theme, isin, pricePerShare, shares),
+            cancellationToken);
+        return PortfolioEtfPurchaseResponse.From(purchase);
+    }
+
+    public async Task<bool> RemovePortfolioPurchase(
+        Guid portfolioId,
+        Guid purchaseId,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        return await GraphQlErrors.SendAsync(
+            sender,
+            new RemovePortfolioPurchaseCommand(userId, portfolioId, purchaseId),
+            cancellationToken);
+    }
+
     private static HttpContext GetHttpContext(IHttpContextAccessor accessor) =>
         accessor.HttpContext ?? throw GraphQlErrors.Create("The request context is unavailable.", "INTERNAL_ERROR");
 }

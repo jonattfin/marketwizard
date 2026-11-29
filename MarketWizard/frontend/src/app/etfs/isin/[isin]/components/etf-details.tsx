@@ -1,7 +1,8 @@
 "use client";
 
-import { Breadcrumb, Button, Flex, Group, Table, Text } from "@chakra-ui/react";
+import { Breadcrumb, Flex, Group, Table, Text } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
+import { AddToPortfolioButton } from "@/app/etfs/isin/[isin]/components/add-to-portfolio-button";
 import { AddToWatchlistButton } from "@/app/etfs/isin/[isin]/components/add-to-watchlist-button";
 import { getEtfById } from "@/shared/graphql";
 import Loading from "@/shared/loading";
@@ -48,7 +49,7 @@ export const EtfDetails = ({
       <Flex justify="flex-end" my="4">
         <Group>
           <AddToWatchlistButton isin={isin} theme={theme} />
-          <Button disabled>Add to portfolio</Button>
+          <AddToPortfolioButton isin={isin} theme={theme} />
         </Group>
       </Flex>
       <Table.Root size="sm">

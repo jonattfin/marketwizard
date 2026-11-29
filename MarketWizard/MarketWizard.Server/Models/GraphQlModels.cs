@@ -24,6 +24,29 @@ public sealed record WatchlistItemResponse(Guid Id, long Isin, string Name, int 
         new(item.Id, item.Isin, item.Name, item.ThemeId);
 }
 
+public sealed record PersonalPortfolioResponse(
+    Guid Id,
+    string Name,
+    IReadOnlyList<PortfolioEtfPurchaseResponse> Purchases)
+{
+    public static PersonalPortfolioResponse From(PersonalPortfolioDto portfolio) => new(
+        portfolio.Id,
+        portfolio.Name,
+        portfolio.Purchases.Select(PortfolioEtfPurchaseResponse.From).ToArray());
+}
+
+public sealed record PortfolioEtfPurchaseResponse(
+    Guid Id,
+    long Isin,
+    string Name,
+    int ThemeId,
+    decimal PricePerShare,
+    decimal Shares)
+{
+    public static PortfolioEtfPurchaseResponse From(PortfolioEtfPurchaseDto purchase) => new(
+        purchase.Id, purchase.Isin, purchase.Name, purchase.ThemeId, purchase.PricePerShare, purchase.Shares);
+}
+
 internal static class GraphQlIdentity
 {
     public static Guid RequireUserId(HttpContext? httpContext)

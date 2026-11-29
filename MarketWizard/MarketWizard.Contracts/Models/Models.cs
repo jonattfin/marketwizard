@@ -127,6 +127,30 @@ public enum AddWatchlistItemStatus
 
 public record AddWatchlistItemResult(AddWatchlistItemStatus Status, WatchlistItemDto? Item = null);
 
+public record PersonalPortfolioDto(
+    Guid Id,
+    string Name,
+    IReadOnlyList<PortfolioEtfPurchaseDto> Purchases
+);
+
+public record PortfolioEtfPurchaseDto(
+    Guid Id,
+    long Isin,
+    string Name,
+    int ThemeId,
+    decimal PricePerShare,
+    decimal Shares
+);
+
+public enum AddPortfolioPurchaseStatus
+{
+    Added,
+    PortfolioNotFound,
+    EtfNotFound
+}
+
+public record AddPortfolioPurchaseResult(AddPortfolioPurchaseStatus Status, PortfolioEtfPurchaseDto? Purchase = null);
+
 // Others
 
 public record TopNewsDto(

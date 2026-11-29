@@ -103,6 +103,21 @@ export type WatchListPageType = {
   nextCursor: string | null;
 };
 
+export type PortfolioEtfPurchaseType = {
+  id: string;
+  isin: number;
+  name: string;
+  themeId: number;
+  pricePerShare: number;
+  shares: number;
+};
+
+export type PersonalPortfolioType = {
+  id: string;
+  name: string;
+  purchases: PortfolioEtfPurchaseType[];
+};
+
 export type SessionType = {
   authenticated: boolean;
   email: string | null;

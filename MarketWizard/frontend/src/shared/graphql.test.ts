@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  addEtfPurchase,
   getEtfPage,
   getLazyPortfolioById,
   getLazyPortfolios,
@@ -55,6 +56,49 @@ describe("GraphQL requests", () => {
       "Sign in is required.",
     );
   });
+
+  it("sends decimal ETF purchase values to the selected portfolio", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            addEtfPurchase: {
+              id: "purchase-id",
+              isin: 123,
+              name: "Defense fund",
+              themeId: 7,
+              pricePerShare: 10.25,
+              shares: 2.5,
+            },
+          },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    const purchase = await addEtfPurchase(
+      "portfolio-id",
+      "Defense-ETFs",
+      123,
+      10.25,
+      2.5,
+    );
+
+    expect(purchase.pricePerShare).toBe(10.25);
+    expect(purchase.shares).toBe(2.5);
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toBe("/graphql");
+    expect(JSON.parse(options.body).query).toContain("addEtfPurchase");
+    expect(JSON.parse(options.body).variables).toEqual({
+      portfolioId: "portfolio-id",
+      theme: "Defense-ETFs",
+      isin: 123,
+      pricePerShare: 10.25,
+      shares: 2.5,
+    });
+  });
+
   it("requests the selected ETF theme page", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(

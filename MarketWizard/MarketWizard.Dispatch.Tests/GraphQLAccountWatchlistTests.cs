@@ -169,6 +169,90 @@ public class GraphQLAccountWatchlistTests
         Assert.True(deleteList.GetProperty("data").GetProperty("deleteWatchlist").GetBoolean());
     }
 
+    [Fact]
+    public async Task Portfolios_are_authenticated_isolated_and_keep_individual_etf_purchases()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        using var anonymous = fixture.App.GetTestClient();
+        Assert.Equal("UNAUTHENTICATED", GetOptionalErrorCode(await ExecuteAsync(anonymous, "{ portfolios { id } }")));
+        Assert.Equal("UNAUTHENTICATED", GetOptionalErrorCode(await ExecuteAsync(anonymous,
+            "mutation { createPortfolio(name: \"Private\") { id } }")));
+
+        using var owner = await RegisterAsync(fixture, "portfolio-owner@example.com");
+        using var otherUser = await RegisterAsync(fixture, "portfolio-other@example.com");
+        var firstPortfolioResponse = await ExecuteAsync(owner,
+            "mutation { createPortfolio(name: \" ETF holdings \" ) { id name } }");
+        var firstPortfolio = firstPortfolioResponse.GetProperty("data").GetProperty("createPortfolio");
+        Assert.Equal("ETF holdings", firstPortfolio.GetProperty("name").GetString());
+        var portfolioId = firstPortfolio.GetProperty("id").GetString()!;
+        await ExecuteAsync(owner, "mutation { createPortfolio(name: \"Retirement\") { id } }");
+        Assert.Equal("BAD_USER_INPUT", GetErrorCode(await ExecuteAsync(owner,
+            "mutation { createPortfolio(name: \"  \" ) { id } }")));
+
+        var otherPortfolios = await ExecuteAsync(otherUser, "{ portfolios { id } }");
+        Assert.Empty(otherPortfolios.GetProperty("data").GetProperty("portfolios").EnumerateArray());
+        var hiddenPortfolio = await ExecuteAsync(otherUser,
+            $"{{ portfolio(id: \"{portfolioId}\") {{ id }} }}");
+        Assert.Equal(JsonValueKind.Null, hiddenPortfolio.GetProperty("data").GetProperty("portfolio").ValueKind);
+        Assert.Equal("NOT_FOUND", GetErrorCode(await ExecuteAsync(otherUser,
+            $"mutation {{ updatePortfolio(id: \"{portfolioId}\", name: \"Stolen\") {{ id }} }}")));
+
+        var firstPurchaseResponse = await ExecuteAsync(owner,
+            "mutation($portfolioId: UUID!, $theme: String!, $isin: Long!, $pricePerShare: Decimal!, $shares: Decimal!) { addEtfPurchase(portfolioId: $portfolioId, theme: $theme, isin: $isin, pricePerShare: $pricePerShare, shares: $shares) { id isin name themeId pricePerShare shares } }",
+            new { portfolioId, theme = "Defense-ETFs", isin = 1L, pricePerShare = 10.25m, shares = 2.5m });
+        var firstPurchase = firstPurchaseResponse.GetProperty("data").GetProperty("addEtfPurchase");
+        Assert.Equal("Defense fund", firstPurchase.GetProperty("name").GetString());
+        Assert.Equal(10.25m, firstPurchase.GetProperty("pricePerShare").GetDecimal());
+        Assert.Equal(2.5m, firstPurchase.GetProperty("shares").GetDecimal());
+        var firstPurchaseId = firstPurchase.GetProperty("id").GetString()!;
+
+        await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Defense-ETFs\", isin: 1, pricePerShare: 11.5, shares: 1.25) {{ id }} }}");
+        var sameIsinOtherTheme = await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"AI-ETFs\", isin: 1, pricePerShare: 8, shares: 3) {{ name }} }}");
+        Assert.Equal("AI fund", sameIsinOtherTheme.GetProperty("data").GetProperty("addEtfPurchase").GetProperty("name").GetString());
+
+        Assert.Equal("BAD_USER_INPUT", GetErrorCode(await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Defense-ETFs\", isin: 1, pricePerShare: 0, shares: 1) {{ id }} }}")));
+        Assert.Equal("BAD_USER_INPUT", GetErrorCode(await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Defense-ETFs\", isin: 1, pricePerShare: 10, shares: 0) {{ id }} }}")));
+        Assert.Equal("BAD_USER_INPUT", GetErrorCode(await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Defense-ETFs\", isin: 1, pricePerShare: 1.1234567, shares: 1) {{ id }} }}")));
+        Assert.Equal("NOT_FOUND", GetErrorCode(await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Unknown-theme\", isin: 1, pricePerShare: 10, shares: 1) {{ id }} }}")));
+        Assert.Equal("NOT_FOUND", GetErrorCode(await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Defense-ETFs\", isin: 999, pricePerShare: 10, shares: 1) {{ id }} }}")));
+        Assert.Equal("NOT_FOUND", GetErrorCode(await ExecuteAsync(otherUser,
+            $"mutation {{ removePortfolioPurchase(portfolioId: \"{portfolioId}\", purchaseId: \"{firstPurchaseId}\") }}")));
+
+        var portfolios = await ExecuteAsync(owner,
+            "{ portfolios { id name purchases { id isin name themeId pricePerShare shares } } }");
+        var portfolioArray = portfolios.GetProperty("data").GetProperty("portfolios");
+        var savedPortfolio = Assert.Single(portfolioArray.EnumerateArray(),
+            item => item.GetProperty("id").GetString() == portfolioId);
+        var purchases = savedPortfolio.GetProperty("purchases");
+        Assert.Equal(3, purchases.GetArrayLength());
+        Assert.Equal(10.25m, purchases[0].GetProperty("pricePerShare").GetDecimal());
+        Assert.Equal(2.5m, purchases[0].GetProperty("shares").GetDecimal());
+        Assert.Equal(11.5m, purchases[1].GetProperty("pricePerShare").GetDecimal());
+        Assert.Equal(1.25m, purchases[1].GetProperty("shares").GetDecimal());
+
+        var renamed = await ExecuteAsync(owner,
+            $"mutation {{ updatePortfolio(id: \"{portfolioId}\", name: \"Updated\") {{ name purchases {{ id }} }} }}");
+        var updatedPortfolio = renamed.GetProperty("data").GetProperty("updatePortfolio");
+        Assert.Equal("Updated", updatedPortfolio.GetProperty("name").GetString());
+        Assert.Equal(3, updatedPortfolio.GetProperty("purchases").GetArrayLength());
+
+        Assert.Equal("NOT_FOUND", GetErrorCode(await ExecuteAsync(otherUser,
+            $"mutation {{ deletePortfolio(id: \"{portfolioId}\") }}")));
+        Assert.True((await ExecuteAsync(owner,
+            $"mutation {{ removePortfolioPurchase(portfolioId: \"{portfolioId}\", purchaseId: \"{firstPurchaseId}\") }}"))
+            .GetProperty("data").GetProperty("removePortfolioPurchase").GetBoolean());
+        Assert.True((await ExecuteAsync(owner,
+            $"mutation {{ deletePortfolio(id: \"{portfolioId}\") }}"))
+            .GetProperty("data").GetProperty("deletePortfolio").GetBoolean());
+    }
+
     private static async Task<HttpClient> RegisterAsync(Fixture fixture, string email)
     {
         var client = fixture.App.GetTestClient();
@@ -188,14 +272,20 @@ public class GraphQLAccountWatchlistTests
         client.DefaultRequestHeaders.Add("Cookie", cookie);
     }
 
-    private static async Task<JsonElement> ExecuteAsync(HttpClient client, string query)
+    private static async Task<JsonElement> ExecuteAsync(HttpClient client, string query, object? variables = null)
     {
-        using var response = await client.PostAsJsonAsync("/graphql", new { query });
+        using var response = await client.PostAsJsonAsync("/graphql", new { query, variables });
         return await response.Content.ReadFromJsonAsync<JsonElement>();
     }
 
     private static string? GetErrorCode(JsonElement result) =>
         result.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString();
+
+    private static string? GetOptionalErrorCode(JsonElement result) =>
+        result.TryGetProperty("errors", out var errors) && errors.GetArrayLength() > 0 &&
+        errors[0].TryGetProperty("extensions", out var extensions) && extensions.TryGetProperty("code", out var code)
+            ? code.GetString()
+            : null;
 
     private sealed class Fixture(WebApplication app, SqliteConnection connection) : IAsyncDisposable
     {
@@ -244,6 +334,7 @@ public class GraphQLAccountWatchlistTests
             builder.Services.AddDbContext<MarketWizardContext>(dbOptions => dbOptions.UseSqlite(connection));
             builder.Services.AddScoped<IAccountRepository, AccountRepository>();
             builder.Services.AddScoped<IWatchlistRepository, WatchlistRepository>();
+            builder.Services.AddScoped<IPersonalPortfolioRepository, PersonalPortfolioRepository>();
             builder.Services.AddAccountAuthentication(builder.Environment);
             builder.Services.AddGraphQLServices();
 
