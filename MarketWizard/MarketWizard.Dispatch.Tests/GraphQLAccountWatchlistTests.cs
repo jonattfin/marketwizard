@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace MarketWizard.Dispatch.Tests;
@@ -236,9 +237,10 @@ public class GraphQLAccountWatchlistTests
                 await db.SaveChangesAsync();
             }
 
-            var builder = WebApplication.CreateBuilder();
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
             builder.WebHost.UseTestServer();
             builder.AddApplicationServices();
+            TestRepositoryRegistration.AddRepositories(builder.Services);
             builder.Services.AddDbContext<MarketWizardContext>(dbOptions => dbOptions.UseSqlite(connection));
             builder.Services.AddScoped<IAccountRepository, AccountRepository>();
             builder.Services.AddScoped<IWatchlistRepository, WatchlistRepository>();
