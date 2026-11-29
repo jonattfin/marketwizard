@@ -1,6 +1,8 @@
 using System.Security.Claims;
-using MarketWizard.Infrastructure.Persistence.Entities;
+using MarketWizard.Application.Exceptions;
+using MarketWizard.Contracts.Models;
 using HotChocolate;
+using MediatR;
 
 namespace MarketWizard.Server.Models;
 
@@ -8,20 +10,18 @@ public sealed record SessionResponse(bool Authenticated, string? Email);
 
 public sealed record WatchlistResponse(Guid Id, string Name, IReadOnlyList<WatchlistItemResponse> Items)
 {
-    public static WatchlistResponse From(Watchlist watchlist) => new(
+    public static WatchlistResponse From(WatchListDto watchlist) => new(
         watchlist.Id,
         watchlist.Name,
-        watchlist.Items.OrderBy(item => item.AddedAt)
-            .Select(WatchlistItemResponse.From)
-            .ToArray());
+        watchlist.Items.Select(WatchlistItemResponse.From).ToArray());
 }
 
 public sealed record WatchlistItemResponse(Guid Id, long Isin, string Name, int ThemeId)
 {
     public string Ticker => Isin.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    public static WatchlistItemResponse From(WatchlistItem item) =>
-        new(item.Id, item.Isin, item.EtfFund.Name, item.EtfThemeId);
+    public static WatchlistItemResponse From(WatchlistItemDto item) =>
+        new(item.Id, item.Isin, item.Name, item.ThemeId);
 }
 
 internal static class GraphQlIdentity
@@ -40,4 +40,19 @@ internal static class GraphQlErrors
 {
     public static GraphQLException Create(string message, string code) =>
         new(ErrorBuilder.New().SetMessage(message).SetCode(code).Build());
+
+    public static async Task<TResponse> SendAsync<TResponse>(
+        ISender sender,
+        IRequest<TResponse> request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await sender.Send(request, cancellationToken);
+        }
+        catch (ApplicationErrorException exception)
+        {
+            throw Create(exception.Message, exception.Code);
+        }
+    }
 }

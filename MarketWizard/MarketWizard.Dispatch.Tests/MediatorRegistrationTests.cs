@@ -1,5 +1,6 @@
 using MarketWizard.Application;
 using System.Reflection;
+using MarketWizard.Application.Commands;
 using MarketWizard.Application.Queries;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
@@ -71,6 +72,83 @@ public class MediatorRegistrationTests
         Assert.Equal((4, 5), portfolioRepository.Page);
     }
 
+    [Fact]
+    public async Task Watchlist_queries_dispatch_owner_and_list_ids_and_cancellation_to_repository()
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
+        builder.AddApplicationServices();
+        TestRepositoryRegistration.AddRepositories(builder.Services);
+        var repository = new RecordingWatchlistRepository();
+        builder.Services.AddSingleton<IWatchlistRepository>(repository);
+        using var host = builder.Build();
+        var sender = host.Services.GetRequiredService<ISender>();
+        var userId = Guid.NewGuid();
+        var watchlistId = Guid.NewGuid();
+        var watchlist = new WatchListDto(watchlistId, "Retirement", []);
+        repository.Watchlists = [watchlist];
+        repository.Watchlist = watchlist;
+        using var cancellation = new CancellationTokenSource();
+
+        var lists = await sender.Send(new GetWatchlistsQuery(userId), cancellation.Token);
+        var detail = await sender.Send(new GetWatchlistQuery(userId, watchlistId), cancellation.Token);
+
+        Assert.Same(watchlist, Assert.Single(lists));
+        Assert.Same(watchlist, detail);
+        Assert.Equal(new[] { (userId, (Guid?)null, cancellation.Token), (userId, (Guid?)watchlistId, cancellation.Token) },
+            repository.Calls);
+    }
+
+    [Fact]
+    public async Task Account_and_watchlist_commands_dispatch_owner_ids_and_cancellation_to_repositories()
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
+        builder.AddApplicationServices();
+        TestRepositoryRegistration.AddRepositories(builder.Services);
+        var accountRepository = new RecordingAccountRepository();
+        var passwordHasher = new RecordingAccountPasswordHasher();
+        var watchlistRepository = new RecordingWatchlistRepository();
+        builder.Services.AddSingleton<IAccountRepository>(accountRepository);
+        builder.Services.AddSingleton<IAccountPasswordHasher>(passwordHasher);
+        builder.Services.AddSingleton<IWatchlistRepository>(watchlistRepository);
+        using var host = builder.Build();
+        var sender = host.Services.GetRequiredService<ISender>();
+        var userId = Guid.NewGuid();
+        var watchlistId = Guid.NewGuid();
+        var itemId = Guid.NewGuid();
+        watchlistRepository.Watchlist = new WatchListDto(watchlistId, "Retirement", []);
+        using var cancellation = new CancellationTokenSource();
+
+        var account = await sender.Send(new RegisterAccountCommand(" investor@example.com ", "long-secure-password"),
+            cancellation.Token);
+        var authenticated = await sender.Send(new LoginAccountCommand("INVESTOR@example.com", "long-secure-password"),
+            cancellation.Token);
+        var created = await sender.Send(new CreateWatchlistCommand(userId, " Retirement "), cancellation.Token);
+        await sender.Send(new UpdateWatchlistCommand(userId, watchlistId, "Updated"), cancellation.Token);
+        await sender.Send(new DeleteWatchlistCommand(userId, watchlistId), cancellation.Token);
+        await sender.Send(new AddEtfToWatchlistCommand(userId, watchlistId, "Defense-ETFs", 1), cancellation.Token);
+        await sender.Send(new RemoveWatchlistItemCommand(userId, watchlistId, itemId), cancellation.Token);
+
+        Assert.Equal(accountRepository.Account!.Id, account.Id);
+        Assert.Equal(account, authenticated);
+        Assert.Equal("Retirement", created.Name);
+        Assert.Equal("investor@example.com", account.Email);
+        Assert.Equal("INVESTOR@EXAMPLE.COM", accountRepository.FindCalls[0].NormalizedEmail);
+        Assert.Equal("investor@example.com", accountRepository.CreateCall!.Value.Email);
+        Assert.All(accountRepository.FindCalls, call => Assert.Equal(cancellation.Token, call.CancellationToken));
+        Assert.Equal(cancellation.Token, accountRepository.CreateCall.Value.CancellationToken);
+        Assert.Equal("investor@example.com", passwordHasher.HashCall!.Value.Email);
+        Assert.Equal("investor@example.com", passwordHasher.VerifyCall!.Value.Email);
+        Assert.Equal(new[]
+        {
+            (userId, (Guid?)null, cancellation.Token),
+            (userId, (Guid?)watchlistId, cancellation.Token),
+            (userId, (Guid?)watchlistId, cancellation.Token),
+            (userId, (Guid?)watchlistId, cancellation.Token),
+            (userId, (Guid?)watchlistId, cancellation.Token),
+            (userId, (Guid?)itemId, cancellation.Token)
+        }, watchlistRepository.Calls);
+    }
+
     private sealed class RecordingEtfRepository : IEtfRepository
     {
         public string? Id { get; private set; }
@@ -115,6 +193,113 @@ public class MediatorRegistrationTests
             Page = (pageNumber, pageSize);
             Tokens.Add(cancellationToken);
             return Task.FromResult(new LazyPortfolioDtoItems(0, []));
+        }
+    }
+
+    private sealed class RecordingWatchlistRepository : IWatchlistRepository
+    {
+        public List<(Guid UserId, Guid? WatchlistId, CancellationToken CancellationToken)> Calls { get; } = [];
+        public IReadOnlyList<WatchListDto> Watchlists { get; set; } = [];
+        public WatchListDto? Watchlist { get; set; }
+
+        public Task<IReadOnlyList<WatchListDto>> FetchWatchlists(Guid userId, CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, null, cancellationToken));
+            return Task.FromResult(Watchlists);
+        }
+
+        public Task<bool> WatchlistExists(Guid userId, Guid id, CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, id, cancellationToken));
+            return Task.FromResult(true);
+        }
+
+        public Task<WatchListDto> CreateWatchlist(Guid userId, string name, CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, null, cancellationToken));
+            return Task.FromResult(new WatchListDto(Guid.NewGuid(), name, []));
+        }
+
+        public Task<WatchListDto?> UpdateWatchlist(Guid userId, Guid id, string name, CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, id, cancellationToken));
+            return Task.FromResult<WatchListDto?>(Watchlist);
+        }
+
+        public Task<bool> DeleteWatchlist(Guid userId, Guid id, CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, id, cancellationToken));
+            return Task.FromResult(true);
+        }
+
+        public Task<AddWatchlistItemResult> AddEtfToWatchlist(
+            Guid userId,
+            Guid watchlistId,
+            string theme,
+            long isin,
+            CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, watchlistId, cancellationToken));
+            return Task.FromResult(new AddWatchlistItemResult(AddWatchlistItemStatus.Added,
+                new WatchlistItemDto(Guid.NewGuid(), isin, "Example", 1)));
+        }
+
+        public Task<bool> RemoveWatchlistItem(
+            Guid userId,
+            Guid watchlistId,
+            Guid itemId,
+            CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, itemId, cancellationToken));
+            return Task.FromResult(true);
+        }
+
+        public Task<WatchListDto?> FetchWatchlist(Guid userId, Guid id, CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, id, cancellationToken));
+            return Task.FromResult(Watchlist);
+        }
+    }
+
+    private sealed class RecordingAccountRepository : IAccountRepository
+    {
+        public List<(string NormalizedEmail, CancellationToken CancellationToken)> FindCalls { get; } = [];
+        public (string Email, string NormalizedEmail, string PasswordHash, CancellationToken CancellationToken)? CreateCall { get; private set; }
+        public AccountCredentialsDto? Account { get; private set; }
+
+        public Task<AccountCredentialsDto?> FindByNormalizedEmail(string normalizedEmail, CancellationToken cancellationToken = default)
+        {
+            FindCalls.Add((normalizedEmail, cancellationToken));
+            return Task.FromResult(Account);
+        }
+
+        public Task<AccountCredentialsDto?> Create(
+            string email,
+            string normalizedEmail,
+            string passwordHash,
+            CancellationToken cancellationToken = default)
+        {
+            CreateCall = (email, normalizedEmail, passwordHash, cancellationToken);
+            Account = new AccountCredentialsDto(Guid.NewGuid(), email, passwordHash);
+            return Task.FromResult<AccountCredentialsDto?>(Account);
+        }
+    }
+
+    private sealed class RecordingAccountPasswordHasher : IAccountPasswordHasher
+    {
+        public (string Email, string Password)? HashCall { get; private set; }
+        public (string Email, string PasswordHash, string Password)? VerifyCall { get; private set; }
+
+        public string Hash(string email, string password)
+        {
+            HashCall = (email, password);
+            return "password-hash";
+        }
+
+        public bool Verify(string email, string passwordHash, string password)
+        {
+            VerifyCall = (email, passwordHash, password);
+            return true;
         }
     }
 }

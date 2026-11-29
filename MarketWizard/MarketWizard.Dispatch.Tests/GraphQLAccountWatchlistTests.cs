@@ -1,11 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Reflection;
 using System.Text.Json;
+using MarketWizard.Application;
+using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
+using MarketWizard.Infrastructure.Repositories;
 using MarketWizard.Server.Extensions;
-using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -89,11 +90,15 @@ public class GraphQLAccountWatchlistTests
         var created = await ExecuteAsync(owner, "mutation { createWatchlist(name: \"Defense ideas\") { id name } }");
         var watchlist = created.GetProperty("data").GetProperty("createWatchlist");
         var watchlistId = watchlist.GetProperty("id").GetString()!;
+        await ExecuteAsync(owner, "mutation { createWatchlist(name: \"Long-term\") { id } }");
 
         var otherLists = await ExecuteAsync(otherUser, "{ watchlists { id } }");
         Assert.Empty(otherLists.GetProperty("data").GetProperty("watchlists").EnumerateArray());
         var otherList = await ExecuteAsync(otherUser, $"{{ watchlist(id: \"{watchlistId}\") {{ id }} }}");
         Assert.Equal(JsonValueKind.Null, otherList.GetProperty("data").GetProperty("watchlist").ValueKind);
+        var missingList = await ExecuteAsync(owner,
+            "{ watchlist(id: \"00000000-0000-0000-0000-000000000001\") { id } }");
+        Assert.Equal(JsonValueKind.Null, missingList.GetProperty("data").GetProperty("watchlist").ValueKind);
 
         var forbiddenAdd = await ExecuteAsync(otherUser,
             $"mutation {{ addEtfToWatchlist(watchlistId: \"{watchlistId}\", theme: \"Defense-ETFs\", isin: 1) {{ id }} }}");
@@ -123,10 +128,25 @@ public class GraphQLAccountWatchlistTests
             $"mutation {{ addEtfToWatchlist(watchlistId: \"{watchlistId}\", theme: \"Defense-ETFs\", isin: 999) {{ id }} }}");
         Assert.Equal("NOT_FOUND", GetErrorCode(missingIsin));
 
-        var ownerLists = await ExecuteAsync(owner, "{ watchlists { id items { name } } }");
-        var savedItems = ownerLists.GetProperty("data").GetProperty("watchlists")[0].GetProperty("items");
+        var ownerLists = await ExecuteAsync(owner,
+            "{ watchlists { id name items { id isin name themeId ticker } } }");
+        var listResults = ownerLists.GetProperty("data").GetProperty("watchlists");
+        Assert.Equal("Defense ideas", listResults[0].GetProperty("name").GetString());
+        Assert.Equal("Long-term", listResults[1].GetProperty("name").GetString());
+        var savedItems = listResults[0].GetProperty("items");
         Assert.Equal(2, savedItems.GetArrayLength());
+        Assert.Equal(1, savedItems[0].GetProperty("isin").GetInt64());
+        Assert.Equal("Defense fund", savedItems[0].GetProperty("name").GetString());
+        Assert.Equal(1, savedItems[0].GetProperty("themeId").GetInt32());
+        Assert.Equal("1", savedItems[0].GetProperty("ticker").GetString());
         Assert.Equal("AI fund", savedItems[1].GetProperty("name").GetString());
+
+        var detail = await ExecuteAsync(owner,
+            $"{{ watchlist(id: \"{watchlistId}\") {{ id name items {{ id isin name themeId ticker }} }} }}");
+        var detailList = detail.GetProperty("data").GetProperty("watchlist");
+        Assert.Equal(listResults[0].GetProperty("id").GetString(), detailList.GetProperty("id").GetString());
+        Assert.Equal(savedItems[1].GetProperty("name").GetString(),
+            detailList.GetProperty("items")[1].GetProperty("name").GetString());
 
         var renamed = await ExecuteAsync(owner,
             $"mutation {{ updateWatchlist(id: \"{watchlistId}\", name: \"Updated\") {{ name items {{ id }} }} }}");
@@ -218,9 +238,10 @@ public class GraphQLAccountWatchlistTests
 
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
-            var mediator = DispatchProxy.Create<ISender, GraphQLRecordingMediator>();
-            builder.Services.AddSingleton(mediator);
+            builder.AddApplicationServices();
             builder.Services.AddDbContext<MarketWizardContext>(dbOptions => dbOptions.UseSqlite(connection));
+            builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+            builder.Services.AddScoped<IWatchlistRepository, WatchlistRepository>();
             builder.Services.AddAccountAuthentication(builder.Environment);
             builder.Services.AddGraphQLServices();
 

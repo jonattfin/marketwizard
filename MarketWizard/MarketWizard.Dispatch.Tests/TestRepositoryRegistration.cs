@@ -11,8 +11,17 @@ internal static class TestRepositoryRegistration
         services.AddSingleton(DispatchProxy.Create<ICronJobRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IPortfolioRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IEtfRepository, UnusedRepository>());
+        services.AddSingleton(DispatchProxy.Create<IAccountRepository, UnusedRepository>());
+        services.AddSingleton(DispatchProxy.Create<IWatchlistRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IMiscRepository, UnusedRepository>());
+        services.AddSingleton<IAccountPasswordHasher, UnusedAccountPasswordHasher>();
     }
+}
+
+internal sealed class UnusedAccountPasswordHasher : IAccountPasswordHasher
+{
+    public string Hash(string email, string password) => throw new InvalidOperationException("Unexpected password hash.");
+    public bool Verify(string email, string passwordHash, string password) => throw new InvalidOperationException("Unexpected password verification.");
 }
 
 public class UnusedRepository : DispatchProxy

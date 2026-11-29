@@ -93,23 +93,39 @@ public record IndicesAreaDto(
 
 // Watchlists
 
+public record AccountCredentialsDto(Guid Id, string Email, string PasswordHash);
+public record AccountDto(Guid Id, string Email);
+
 public record WatchlistItemDto(
-    string Id,
+    Guid Id,
+    long Isin,
     string Name,
-    string Description,
-    string Ticker
-);
+    int ThemeId
+)
+{
+    public string Ticker => Isin.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
 
 public record WatchListDto(
-    string Id,
+    Guid Id,
     string Name,
-    List<WatchlistItemDto> Items
+    IReadOnlyList<WatchlistItemDto> Items
 );
 
 public record WatchListPageDto(
     List<WatchListDto> Items,
     string? NextCursor = null
 );
+
+public enum AddWatchlistItemStatus
+{
+    Added,
+    WatchlistNotFound,
+    EtfNotFound,
+    AlreadyExists
+}
+
+public record AddWatchlistItemResult(AddWatchlistItemStatus Status, WatchlistItemDto? Item = null);
 
 // Others
 

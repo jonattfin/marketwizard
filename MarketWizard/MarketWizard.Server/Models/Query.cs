@@ -1,10 +1,7 @@
 using MarketWizard.Application.Queries;
 using MarketWizard.Contracts.Models;
-using MarketWizard.Infrastructure.Persistence;
-using MarketWizard.Infrastructure.Persistence.Entities;
 using HotChocolate;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace MarketWizard.Server.Models;
 
@@ -19,31 +16,22 @@ public class Query
 
     public async Task<IReadOnlyList<WatchlistResponse>> GetWatchlists(
         [Service] IHttpContextAccessor httpContextAccessor,
-        [Service] MarketWizardContext db,
+        [Service] ISender sender,
         CancellationToken cancellationToken)
     {
         var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
-        var lists = await db.Watchlists.AsNoTracking()
-            .Where(list => list.UserId == userId)
-            .Include(list => list.Items)
-            .ThenInclude(item => item.EtfFund)
-            .OrderBy(list => list.CreatedAt)
-            .ToListAsync(cancellationToken);
+        var lists = await sender.Send(new GetWatchlistsQuery(userId), cancellationToken);
         return lists.Select(WatchlistResponse.From).ToArray();
     }
 
     public async Task<WatchlistResponse?> GetWatchlist(
         Guid id,
         [Service] IHttpContextAccessor httpContextAccessor,
-        [Service] MarketWizardContext db,
+        [Service] ISender sender,
         CancellationToken cancellationToken)
     {
         var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
-        var list = await db.Watchlists.AsNoTracking()
-            .Where(item => item.Id == id && item.UserId == userId)
-            .Include(item => item.Items)
-            .ThenInclude(item => item.EtfFund)
-            .SingleOrDefaultAsync(cancellationToken);
+        var list = await sender.Send(new GetWatchlistQuery(userId, id), cancellationToken);
         return list is null ? null : WatchlistResponse.From(list);
     }
     public Task<IndicePerformanceDataDto> GetIndices(ISender sender, CancellationToken cancellationToken) =>

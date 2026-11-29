@@ -17,6 +17,8 @@ public record GetLazyPortfolioByIdQuery(int Id) : IRequest<LazyPortfolioDto?>;
 public record GetEtfsQuery : IRequest<IReadOnlyList<EtfThemeDto>>;
 public record GetEtfPageQuery(int PageNumber = 1, int PageSize = 10) : IRequest<EtfThemeDtoItems>;
 public record GetEtfByIdQuery(string Id) : IRequest<EtfThemeByIdDto?>;
+public record GetWatchlistsQuery(Guid UserId) : IRequest<IReadOnlyList<WatchListDto>>;
+public record GetWatchlistQuery(Guid UserId, Guid Id) : IRequest<WatchListDto?>;
 
 public class GetIndicesHandler(ICronJobRepository repository) : IRequestHandler<GetIndicesQuery, IndicePerformanceDataDto>
 {
@@ -83,4 +85,16 @@ public class GetEtfPageHandler(IEtfRepository repository) : IRequestHandler<GetE
 public class GetEtfByIdHandler(IEtfRepository repository) : IRequestHandler<GetEtfByIdQuery, EtfThemeByIdDto?>
 {
     public Task<EtfThemeByIdDto?> Handle(GetEtfByIdQuery request, CancellationToken cancellationToken) => repository.FetchEtfById(request.Id, cancellationToken);
+}
+
+public class GetWatchlistsHandler(IWatchlistRepository repository) : IRequestHandler<GetWatchlistsQuery, IReadOnlyList<WatchListDto>>
+{
+    public Task<IReadOnlyList<WatchListDto>> Handle(GetWatchlistsQuery request, CancellationToken cancellationToken) =>
+        repository.FetchWatchlists(request.UserId, cancellationToken);
+}
+
+public class GetWatchlistHandler(IWatchlistRepository repository) : IRequestHandler<GetWatchlistQuery, WatchListDto?>
+{
+    public Task<WatchListDto?> Handle(GetWatchlistQuery request, CancellationToken cancellationToken) =>
+        repository.FetchWatchlist(request.UserId, request.Id, cancellationToken);
 }

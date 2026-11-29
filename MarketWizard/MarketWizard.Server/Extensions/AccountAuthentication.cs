@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using MarketWizard.Contracts.Interfaces;
+using MarketWizard.Contracts.Models;
 using MarketWizard.Infrastructure.Persistence.Entities;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -37,16 +39,17 @@ public static class AccountAuthentication
         services.AddAuthorization();
         services.AddHttpContextAccessor();
         services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
+        services.AddScoped<IAccountPasswordHasher, IdentityAccountPasswordHasher>();
         return services;
     }
 
-    internal static Task SignInAsync(HttpContext httpContext, UserAccount user)
+    internal static Task SignInAsync(HttpContext httpContext, AccountDto account)
     {
         var identity = new ClaimsIdentity(
         [
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Email),
-            new Claim(ClaimTypes.Email, user.Email)
+            new Claim(ClaimTypes.NameIdentifier, account.Id.ToString()),
+            new Claim(ClaimTypes.Name, account.Email),
+            new Claim(ClaimTypes.Email, account.Email)
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         return httpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
@@ -58,4 +61,19 @@ public static class AccountAuthentication
             });
     }
 
+}
+
+internal sealed class IdentityAccountPasswordHasher(IPasswordHasher<UserAccount> passwordHasher) : IAccountPasswordHasher
+{
+    public string Hash(string email, string password) =>
+        passwordHasher.HashPassword(CreateAccount(email), password);
+
+    public bool Verify(string email, string passwordHash, string password) =>
+        passwordHasher.VerifyHashedPassword(CreateAccount(email), passwordHash, password) != PasswordVerificationResult.Failed;
+
+    private static UserAccount CreateAccount(string email) => new()
+    {
+        Email = email,
+        NormalizedEmail = email.ToUpperInvariant()
+    };
 }
