@@ -1,20 +1,18 @@
 "use client";
 
-import type { WatchListType } from "@/shared/types";
-import {
-  Flex,
-  IconButton,
-  Stack,
-  Table,
-} from "@chakra-ui/react";
+import { Flex, IconButton, Stack, Table } from "@chakra-ui/react";
 import { useState } from "react";
 import { LuPencilOff } from "react-icons/lu";
-import { Tooltip } from "@/components/ui/tooltip";
-import { queryClient } from "@/shared/queryClient";
+import {
+  WATCHLIST_PAGE_SIZE,
+  WatchlistPagination,
+} from "@/app/watchlist/components/watchlist-pagination";
 import { toaster } from "@/components/ui/toaster";
-import { WATCHLIST_PAGE_SIZE, WatchlistPagination } from "@/app/watchlist/components/watchlist-pagination";
+import { Tooltip } from "@/components/ui/tooltip";
+import { removeWatchlistItem } from "@/shared/graphql";
 import { paginate } from "@/shared/pagination";
-import { apiRequest } from "@/shared/api";
+import { queryClient } from "@/shared/queryClient";
+import type { WatchListType } from "@/shared/types";
 
 export type WatchlistTableType = {
   watchlist: WatchListType;
@@ -22,13 +20,15 @@ export type WatchlistTableType = {
 
 export const WatchlistTable = ({ watchlist }: WatchlistTableType) => {
   const [page, setPage] = useState(1);
-  const { currentPage, items } = paginate(watchlist.items, page, WATCHLIST_PAGE_SIZE);
+  const { currentPage, items } = paginate(
+    watchlist.items,
+    page,
+    WATCHLIST_PAGE_SIZE,
+  );
 
   const handleDelete = async (id: string, itemId: string) => {
     try {
-      await apiRequest(`/api/watchlists/${id}/items/${itemId}`, {
-        method: "DELETE",
-      });
+      await removeWatchlistItem(id, itemId);
       await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
 
       toaster.create({

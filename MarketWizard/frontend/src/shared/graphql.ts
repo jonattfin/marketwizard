@@ -6,16 +6,44 @@ import {
   type LazyPortfolioType,
   type SectorPerformanceDataType,
   SectorType,
+  type SessionType,
   type TopNewsDataType,
   type TreeMapType,
+  type WatchListType,
+  type WatchlistItemType,
 } from "./types";
 
 // TanStack Query owns the UI cache; avoid sharing Apollo's cache across server renders.
 const client = new ApolloClient({
-  link: new HttpLink({ uri: "/graphql" }),
+  link: new HttpLink({ uri: "/graphql", credentials: "same-origin" }),
   cache: new InMemoryCache(),
   defaultOptions: { query: { fetchPolicy: "no-cache" } },
 });
+
+export async function graphqlRequest<T>(
+  query: string,
+  variables?: Record<string, unknown>,
+): Promise<T> {
+  const response = await fetch("/graphql", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ query, variables }),
+  });
+  const result = (await response.json()) as {
+    data?: T;
+    errors?: { message: string }[];
+  };
+
+  if (!response.ok) {
+    throw new Error(result.errors?.[0]?.message ?? response.statusText);
+  }
+  if (result.errors?.length) {
+    throw new Error(result.errors.map((error) => error.message).join("\n"));
+  }
+  if (!result.data) throw new Error("GraphQL response contained no data");
+  return result.data;
+}
 
 async function query<T>(
   document: ReturnType<typeof gql>,
@@ -39,6 +67,99 @@ const portfolioQuery = gql`query LazyPortfolioById($id: Int!) { lazyPortfolioByI
 const etfsQuery = gql`query Etfs { etfs { id name theme description imageUrl } }`;
 const etfPageQuery = gql`query EtfPage($pageNumber: Int!, $pageSize: Int!) { etfPage(pageNumber: $pageNumber, pageSize: $pageSize) { numberOfEtfThemes items { id name theme description imageUrl } } }`;
 const etfQuery = gql`query EtfById($id: String!) { etfById(id: $id) { name imageUrl description items { isin name fundSize ter useOfProfits fundDomicile replicationMethod } } }`;
+const sessionQuery = `query Session { session { authenticated email } }`;
+const watchlistsQuery = `query Watchlists { watchlists { id name items { id isin name ticker themeId } } }`;
+const registerMutation = `mutation Register($email: String!, $password: String!) { register(email: $email, password: $password) { authenticated email } }`;
+const loginMutation = `mutation Login($email: String!, $password: String!) { login(email: $email, password: $password) { authenticated email } }`;
+const logoutMutation = `mutation Logout { logout }`;
+const createWatchlistMutation = `mutation CreateWatchlist($name: String!) { createWatchlist(name: $name) { id name items { id isin name ticker themeId } } }`;
+const updateWatchlistMutation = `mutation UpdateWatchlist($id: UUID!, $name: String!) { updateWatchlist(id: $id, name: $name) { id name items { id isin name ticker themeId } } }`;
+const deleteWatchlistMutation = `mutation DeleteWatchlist($id: UUID!) { deleteWatchlist(id: $id) }`;
+const addEtfToWatchlistMutation = `mutation AddEtfToWatchlist($watchlistId: UUID!, $theme: String!, $isin: Long!) { addEtfToWatchlist(watchlistId: $watchlistId, theme: $theme, isin: $isin) { id isin name ticker themeId } }`;
+const removeWatchlistItemMutation = `mutation RemoveWatchlistItem($watchlistId: UUID!, $itemId: UUID!) { removeWatchlistItem(watchlistId: $watchlistId, itemId: $itemId) }`;
+
+export async function getSession() {
+  return (await graphqlRequest<{ session: SessionType }>(sessionQuery)).session;
+}
+
+export async function getWatchlists() {
+  return (
+    await graphqlRequest<{ watchlists: WatchListType[] }>(watchlistsQuery)
+  ).watchlists;
+}
+
+export async function registerAccount(email: string, password: string) {
+  return (
+    await graphqlRequest<{ register: SessionType }>(registerMutation, {
+      email,
+      password,
+    })
+  ).register;
+}
+
+export async function loginAccount(email: string, password: string) {
+  return (
+    await graphqlRequest<{ login: SessionType }>(loginMutation, {
+      email,
+      password,
+    })
+  ).login;
+}
+
+export async function logoutAccount() {
+  return (await graphqlRequest<{ logout: boolean }>(logoutMutation)).logout;
+}
+
+export async function createWatchlist(name: string) {
+  return (
+    await graphqlRequest<{ createWatchlist: WatchListType }>(
+      createWatchlistMutation,
+      { name },
+    )
+  ).createWatchlist;
+}
+
+export async function updateWatchlist(id: string, name: string) {
+  return (
+    await graphqlRequest<{ updateWatchlist: WatchListType }>(
+      updateWatchlistMutation,
+      { id, name },
+    )
+  ).updateWatchlist;
+}
+
+export async function deleteWatchlist(id: string) {
+  return (
+    await graphqlRequest<{ deleteWatchlist: boolean }>(
+      deleteWatchlistMutation,
+      {
+        id,
+      },
+    )
+  ).deleteWatchlist;
+}
+
+export async function addEtfToWatchlist(
+  watchlistId: string,
+  theme: string,
+  isin: number,
+) {
+  return (
+    await graphqlRequest<{ addEtfToWatchlist: WatchlistItemType }>(
+      addEtfToWatchlistMutation,
+      { watchlistId, theme, isin },
+    )
+  ).addEtfToWatchlist;
+}
+
+export async function removeWatchlistItem(watchlistId: string, itemId: string) {
+  return (
+    await graphqlRequest<{ removeWatchlistItem: boolean }>(
+      removeWatchlistItemMutation,
+      { watchlistId, itemId },
+    )
+  ).removeWatchlistItem;
+}
 
 const sectors: Record<string, SectorType> = {
   BASIC_MATERIALS: SectorType.BasicMaterials,

@@ -16,9 +16,6 @@ builder.Services.AddAccountAuthentication(builder.Environment);
 
 builder.Services.AddGraphQLServices();
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-
 var app = builder.Build();
 
 app.Services.UseMarketSyncScheduler();
@@ -28,16 +25,6 @@ app.UseExceptionHandler();
 app.UseWebSockets();
 app.UseAuthentication();
 app.UseAuthorization();
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-
-var api = app.MapGroup("/api");
-api.MapRestEndpoints();
-api.MapAccountEndpoints();
-api.MapWatchlistEndpoints();
 
 app.MapDefaultEndpoints();
 app.MapGraphQL();

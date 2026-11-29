@@ -5,9 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toaster } from "@/components/ui/toaster";
-import { apiRequest } from "@/shared/api";
+import {
+  addEtfToWatchlist,
+  createWatchlist,
+  getSession,
+  getWatchlists,
+} from "@/shared/graphql";
 import { queryClient } from "@/shared/queryClient";
-import type { SessionType, WatchListType } from "@/shared/types";
 
 type AddToWatchlistButtonProps = {
   isin: string;
@@ -24,11 +28,11 @@ export const AddToWatchlistButton = ({
   const [isSaving, setIsSaving] = useState(false);
   const session = useQuery({
     queryKey: ["session"],
-    queryFn: () => apiRequest<SessionType>("/api/auth/me"),
+    queryFn: getSession,
   });
   const watchlists = useQuery({
     queryKey: ["watchlists"],
-    queryFn: () => apiRequest<WatchListType[]>("/api/watchlists"),
+    queryFn: getWatchlists,
     enabled: session.data?.authenticated === true,
   });
   const validEtf = Boolean(
@@ -40,10 +44,7 @@ export const AddToWatchlistButton = ({
 
     setIsSaving(true);
     try {
-      await apiRequest(`/api/watchlists/${watchlistId}/items`, {
-        method: "POST",
-        body: JSON.stringify({ theme, isin: Number(isin) }),
-      });
+      await addEtfToWatchlist(watchlistId, theme, Number(isin));
       await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
       setOpen(false);
       toaster.create({ title: "ETF added to watchlist.", type: "success" });
@@ -63,16 +64,10 @@ export const AddToWatchlistButton = ({
 
     setIsSaving(true);
     try {
-      const watchlist = await apiRequest<WatchListType>("/api/watchlists", {
-        method: "POST",
-        body: JSON.stringify({ name: name.trim() }),
-      });
+      const watchlist = await createWatchlist(name.trim());
       setName("");
       await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
-      await apiRequest(`/api/watchlists/${watchlist.id}/items`, {
-        method: "POST",
-        body: JSON.stringify({ theme, isin: Number(isin) }),
-      });
+      await addEtfToWatchlist(watchlist.id, theme, Number(isin));
       await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
       setOpen(false);
       toaster.create({

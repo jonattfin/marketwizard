@@ -1,9 +1,60 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getEtfPage, getLazyPortfolioById, getLazyPortfolios, getMapPerformance, getSectorPerformance, getTopGainers, getTopLosers, getTopIndustries, getWorstIndustries } from "./graphql";
+import {
+  getEtfPage,
+  getLazyPortfolioById,
+  getLazyPortfolios,
+  getMapPerformance,
+  getSectorPerformance,
+  getTopGainers,
+  getTopIndustries,
+  getTopLosers,
+  getWorstIndustries,
+  graphqlRequest,
+} from "./graphql";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("GraphQL requests", () => {
+  it("sends same-origin authenticated GraphQL requests and returns response data", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ data: { session: { authenticated: true } } }),
+        {
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    const data = await graphqlRequest<{ session: { authenticated: boolean } }>(
+      "query Session { session { authenticated } }",
+    );
+
+    expect(data.session.authenticated).toBe(true);
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toBe("/graphql");
+    expect(options.method).toBe("POST");
+    expect(options.credentials).toBe("same-origin");
+    expect(JSON.parse(options.body).query).toContain("query Session");
+  });
+
+  it("surfaces GraphQL errors returned with a successful HTTP status", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({ errors: [{ message: "Sign in is required." }] }),
+          {
+            headers: { "content-type": "application/json" },
+          },
+        ),
+      ),
+    );
+
+    await expect(graphqlRequest("{ watchlists { id } }")).rejects.toThrow(
+      "Sign in is required.",
+    );
+  });
   it("requests the selected ETF theme page", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(
@@ -87,14 +138,19 @@ describe("GraphQL requests", () => {
     ["topIndustries", getTopIndustries],
     ["worstIndustries", getWorstIndustries],
   ] as const)("sends countries and period to %s", async (field, getData) => {
-    const fetch = vi.fn().mockResolvedValue(new Response(
-      JSON.stringify({ data: { [field]: { date: null, items: [] } } }),
-      { headers: { "content-type": "application/json" } },
-    ));
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({ data: { [field]: { date: null, items: [] } } }),
+          { headers: { "content-type": "application/json" } },
+        ),
+      );
     vi.stubGlobal("fetch", fetch);
     await getData(["USA", "JPN"], "5");
     expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({
-      countries: ["USA", "JPN"], period: "5",
+      countries: ["USA", "JPN"],
+      period: "5",
     });
   });
 
@@ -144,40 +200,85 @@ describe("GraphQL requests", () => {
   });
 
   it("normalizes known sectors and preserves unknown sector names", async () => {
-    const fetch = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
-        sectorPerformance: { date: null, items: [
-          { type: "TECHNOLOGY", change: 1, country: "USA" },
-          { type: "OTHER", change: 2, country: "USA" },
-        ] },
-      } }), { headers: { "content-type": "application/json" } }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
-        mapPerformance: [
-          { sector: "ENERGY", companies: [] },
-          { sector: "OTHER", companies: [] },
-        ],
-      } }), { headers: { "content-type": "application/json" } }));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              sectorPerformance: {
+                date: null,
+                items: [
+                  { type: "TECHNOLOGY", change: 1, country: "USA" },
+                  { type: "OTHER", change: 2, country: "USA" },
+                ],
+              },
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              mapPerformance: [
+                { sector: "ENERGY", companies: [] },
+                { sector: "OTHER", companies: [] },
+              ],
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+      );
     vi.stubGlobal("fetch", fetch);
 
-    expect((await getSectorPerformance(["USA"])).items.map((item) => item.type))
-      .toEqual(["Technology", "OTHER"]);
-    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({ countries: ["USA"] });
-    expect((await getMapPerformance()).map((item) => item.sector)).toEqual(["Energy", "OTHER"]);
+    expect(
+      (await getSectorPerformance(["USA"])).items.map((item) => item.type),
+    ).toEqual(["Technology", "OTHER"]);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({
+      countries: ["USA"],
+    });
+    expect((await getMapPerformance()).map((item) => item.sector)).toEqual([
+      "Energy",
+      "OTHER",
+    ]);
   });
 
   it("uses the default portfolio and ETF page sizes", async () => {
-    const fetch = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
-        lazyPortfolios: { numberOfLazyPortfolios: 0, items: [] },
-      } }), { headers: { "content-type": "application/json" } }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ data: {
-        etfPage: { numberOfEtfThemes: 0, items: [] },
-      } }), { headers: { "content-type": "application/json" } }));
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              lazyPortfolios: { numberOfLazyPortfolios: 0, items: [] },
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              etfPage: { numberOfEtfThemes: 0, items: [] },
+            },
+          }),
+          { headers: { "content-type": "application/json" } },
+        ),
+      );
     vi.stubGlobal("fetch", fetch);
 
     await getLazyPortfolios();
     await getEtfPage();
-    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({ pageNumber: 1, pageSize: 5 });
-    expect(JSON.parse(fetch.mock.calls[1][1].body).variables).toEqual({ pageNumber: 1, pageSize: 10 });
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables).toEqual({
+      pageNumber: 1,
+      pageSize: 5,
+    });
+    expect(JSON.parse(fetch.mock.calls[1][1].body).variables).toEqual({
+      pageNumber: 1,
+      pageSize: 10,
+    });
   });
 });

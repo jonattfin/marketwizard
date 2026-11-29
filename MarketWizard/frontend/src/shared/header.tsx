@@ -1,29 +1,27 @@
 "use client";
 
 import {
-  useDisclosure,
-  Drawer,
-  Portal,
-  CloseButton,
-  Icon,
   Box,
-  Flex,
-  Switch,
-  HStack,
-  VStack,
   Button,
+  CloseButton,
+  Drawer,
+  Flex,
+  HStack,
+  Icon,
+  Portal,
+  Switch,
+  useDisclosure,
+  VStack,
 } from "@chakra-ui/react";
-
-import { LuMenu } from "react-icons/lu";
-import { FaMoon, FaSun } from "react-icons/fa";
-import { Logo } from "@/shared/logo";
-import Link from "next/link";
-import type { ThemeContextType } from "@/shared/context/theme-context";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/shared/api";
-import { queryClient } from "@/shared/queryClient";
+import Link from "next/link";
+import { FaMoon, FaSun, FaUserCircle } from "react-icons/fa";
+import { LuMenu } from "react-icons/lu";
 import { toaster } from "@/components/ui/toaster";
-import type { SessionType } from "@/shared/types";
+import type { ThemeContextType } from "@/shared/context/theme-context";
+import { getSession, logoutAccount } from "@/shared/graphql";
+import { Logo } from "@/shared/logo";
+import { queryClient } from "@/shared/queryClient";
 
 const links = [
   { name: "Home", href: "/" },
@@ -52,12 +50,12 @@ const MenuLinks = ({ isMobile = false }) => {
 const AuthControl = () => {
   const session = useQuery({
     queryKey: ["session"],
-    queryFn: () => apiRequest<SessionType>("/api/auth/me"),
+    queryFn: getSession,
   });
 
   const signOut = async () => {
     try {
-      await apiRequest("/api/auth/logout", { method: "POST" });
+      await logoutAccount();
       queryClient.removeQueries({ queryKey: ["watchlists"] });
       await queryClient.invalidateQueries({ queryKey: ["session"] });
     } catch (error) {
@@ -69,14 +67,35 @@ const AuthControl = () => {
   };
 
   if (session.data?.authenticated) {
+    const email = session.data.email ?? "Profile";
+
     return (
-      <Button size="sm" variant="outline" onClick={signOut}>
-        Sign out
-      </Button>
+      <Flex align="flex-end" direction="column" gap={1} minW={0}>
+        <Button size="xs" variant="outline" onClick={signOut}>
+          Sign out
+        </Button>
+        <Flex align="center" gap={2} minW={0}>
+          <Icon as={FaUserCircle} role="img" aria-label={email} />
+          <Box
+            display={{ base: "none", md: "block" }}
+            maxW="160px"
+            overflow="hidden"
+            textOverflow="ellipsis"
+            title={email}
+            whiteSpace="nowrap"
+          >
+            {email}
+          </Box>
+        </Flex>
+      </Flex>
     );
   }
 
-  return <Link href="/account">Sign in</Link>;
+  return (
+    <Button asChild size="xs" variant="outline">
+      <Link href="/account">Sign in</Link>
+    </Button>
+  );
 };
 
 const MobileDrawer = () => {
@@ -141,23 +160,11 @@ function HamburgerMenu({ theme, setTheme }: Readonly<HamburgerMenuType>) {
 
   return (
     <div>
-      <Flex
-        as="nav"
-        align="center"
-        justify="space-between"
-        wrap="wrap"
-        gap={{ base: 8, lg: 16 }}
-        mx="auto"
-      >
-        {/* Desktop Menu */}
-        <Box display={{ base: "none", md: "block" }}>
-          <MenuLinks />
-        </Box>
-
+      <Flex align="center" gap={4}>
         {renderThemeSwitch()}
 
         {/* Mobile Drawer */}
-        <Box display={{ base: "block", md: "none" }}>
+        <Box display={{ base: "block", xl: "none" }}>
           <MobileDrawer />
         </Box>
       </Flex>
@@ -172,11 +179,22 @@ export type HeaderMenuType = {
 
 export default function Header({ theme, setTheme }: Readonly<HeaderMenuType>) {
   return (
-    <Flex justify="space-between">
-      <Logo />
-      <Flex gap="4" align="center">
-        <AuthControl />
+    <Flex
+      as="nav"
+      align="center"
+      display="grid"
+      gridTemplateColumns={{ base: "1fr auto", xl: "1fr auto 1fr" }}
+      gap={4}
+    >
+      <Box>
+        <Logo />
+      </Box>
+      <Box display={{ base: "none", xl: "block" }}>
+        <MenuLinks />
+      </Box>
+      <Flex gap={4} align="center" justify="flex-end">
         <HamburgerMenu theme={theme} setTheme={setTheme} />
+        <AuthControl />
       </Flex>
     </Flex>
   );

@@ -15,10 +15,6 @@ const nextConfig: NextConfig = {
 
     return [
       {
-        source: "/api/:path*",
-        destination: `${apiTarget}/api/:path*`,
-      },
-      {
         source: "/graphql",
         destination: `${apiTarget}/graphql`,
       },

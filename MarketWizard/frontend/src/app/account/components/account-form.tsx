@@ -4,9 +4,8 @@ import { Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { apiRequest } from "@/shared/api";
+import { loginAccount, registerAccount } from "@/shared/graphql";
 import { queryClient } from "@/shared/queryClient";
-import type { SessionType } from "@/shared/types";
 
 type AccountFormProps = {
   returnTo: string;
@@ -26,13 +25,7 @@ export default function AccountForm({ returnTo }: Readonly<AccountFormProps>) {
     setIsSubmitting(true);
 
     try {
-      await apiRequest<SessionType>(
-        isRegistering ? "/api/auth/register" : "/api/auth/login",
-        {
-          method: "POST",
-          body: JSON.stringify({ email, password }),
-        },
-      );
+      await (isRegistering ? registerAccount : loginAccount)(email, password);
       queryClient.removeQueries({ queryKey: ["watchlists"] });
       await queryClient.invalidateQueries({ queryKey: ["session"] });
       router.replace(returnTo);

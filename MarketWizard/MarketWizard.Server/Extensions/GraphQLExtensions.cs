@@ -9,7 +9,11 @@ public static class GraphQLExtensions
     public static IServiceCollection AddGraphQLServices(this IServiceCollection services)
     {
         services.AddTransient<INotificationHandler<MarketDataUpdatedNotification>, MarketDataUpdatedHandler>();
-        services.AddGraphQLServer().AddQueryType<Query>().AddSubscriptionType<Subscription>().AddInMemorySubscriptions();
+        services.AddGraphQLServer()
+            .AddQueryType<Query>()
+            .AddMutationType<Mutation>()
+            .AddSubscriptionType<Subscription>()
+            .AddInMemorySubscriptions();
 
         return services;
     }

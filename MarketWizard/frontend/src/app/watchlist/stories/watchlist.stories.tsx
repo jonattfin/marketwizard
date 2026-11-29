@@ -2,28 +2,32 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay } from "es-toolkit";
 import { HttpResponse, http } from "msw";
 import { expect, within } from "storybook/test";
-import { unitOfWork } from "@/app/database/unit-of-work";
-import Watchlist from "@/app/watchlist/components/watchlist";
+import WatchlistPage from "@/app/watchlist/components/watchlist-page";
 
 const meta = {
   title: "MarketWizard/Watchlist/Watchlist",
-  component: Watchlist,
+  component: WatchlistPage,
   tags: ["autodocs"],
   parameters: {
     // More on how to position stories at: https://storybook.js.org/docs/configure/story-layout
     layout: "fullscreen",
     msw: {
       handlers: [
-        http.get("/api/watchlist", async ({ request }) => {
-          const cursor = new URL(request.url).searchParams.get("cursor") ?? "0";
-          const watchlists =
-            await unitOfWork.watchlistRepository.fetchWatchlist(cursor);
-          return HttpResponse.json(watchlists);
+        http.post("/graphql", async ({ request }) => {
+          const { query } = (await request.json()) as { query: string };
+          if (query.includes("query Session")) {
+            return HttpResponse.json({
+              data: {
+                session: { authenticated: true, email: "test@example.com" },
+              },
+            });
+          }
+          return HttpResponse.json({ data: { watchlists: [] } });
         }),
       ],
     },
   },
-} satisfies Meta<typeof Watchlist>;
+} satisfies Meta<typeof WatchlistPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

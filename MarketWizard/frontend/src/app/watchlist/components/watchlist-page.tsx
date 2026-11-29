@@ -6,28 +6,30 @@ import Link from "next/link";
 import { useState } from "react";
 import { AccordionWatchlist } from "@/app/watchlist/components/accordion-watchlist";
 import { toaster } from "@/components/ui/toaster";
-import { apiRequest } from "@/shared/api";
+import {
+  createWatchlist as createWatchlistRequest,
+  deleteWatchlist as deleteWatchlistRequest,
+  getSession,
+  getWatchlists,
+  updateWatchlist as updateWatchlistRequest,
+} from "@/shared/graphql";
 import Loading from "@/shared/loading";
 import { queryClient } from "@/shared/queryClient";
-import type { SessionType, WatchListType } from "@/shared/types";
 
 const WatchlistPage = () => {
   const [name, setName] = useState("");
   const session = useQuery({
     queryKey: ["session"],
-    queryFn: () => apiRequest<SessionType>("/api/auth/me"),
+    queryFn: getSession,
   });
   const watchlists = useQuery({
     queryKey: ["watchlists"],
-    queryFn: () => apiRequest<WatchListType[]>("/api/watchlists"),
+    queryFn: getWatchlists,
     enabled: session.data?.authenticated === true,
   });
   const createWatchlist = useMutation({
     mutationFn: (watchlistName: string) =>
-      apiRequest<WatchListType>("/api/watchlists", {
-        method: "POST",
-        body: JSON.stringify({ name: watchlistName }),
-      }),
+      createWatchlistRequest(watchlistName),
     onSuccess: async () => {
       setName("");
       await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
@@ -37,17 +39,13 @@ const WatchlistPage = () => {
   });
   const updateWatchlist = useMutation({
     mutationFn: ({ id, name: watchlistName }: { id: string; name: string }) =>
-      apiRequest<WatchListType>(`/api/watchlists/${id}`, {
-        method: "PUT",
-        body: JSON.stringify({ name: watchlistName }),
-      }),
+      updateWatchlistRequest(id, watchlistName),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["watchlists"] }),
     onError: (error) => toaster.create({ title: error.message, type: "error" }),
   });
   const deleteWatchlist = useMutation({
-    mutationFn: (id: string) =>
-      apiRequest(`/api/watchlists/${id}`, { method: "DELETE" }),
+    mutationFn: (id: string) => deleteWatchlistRequest(id),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["watchlists"] }),
     onError: (error) => toaster.create({ title: error.message, type: "error" }),
