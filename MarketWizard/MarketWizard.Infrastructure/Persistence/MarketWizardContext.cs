@@ -10,6 +10,9 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
     public DbSet<LazyPortfolioHolding> LazyPortfolioHoldings => Set<LazyPortfolioHolding>();
     public DbSet<EtfTheme> EtfThemes => Set<EtfTheme>();
     public DbSet<EtfFund> EtfFunds => Set<EtfFund>();
+    public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+    public DbSet<Watchlist> Watchlists => Set<Watchlist>();
+    public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,5 +28,13 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
         modelBuilder.Entity<EtfFund>()
             .HasOne(x => x.EtfTheme).WithMany(x => x.Items)
             .HasForeignKey(x => x.EtfThemeId);
+        modelBuilder.Entity<UserAccount>().HasIndex(x => x.NormalizedEmail).IsUnique();
+        modelBuilder.Entity<Watchlist>().HasOne(x => x.User).WithMany(x => x.Watchlists)
+            .HasForeignKey(x => x.UserId);
+        modelBuilder.Entity<WatchlistItem>().HasIndex(x => new { x.WatchlistId, x.EtfThemeId, x.Isin }).IsUnique();
+        modelBuilder.Entity<WatchlistItem>().HasOne(x => x.Watchlist).WithMany(x => x.Items)
+            .HasForeignKey(x => x.WatchlistId);
+        modelBuilder.Entity<WatchlistItem>().HasOne(x => x.EtfFund).WithMany()
+            .HasForeignKey(x => new { x.EtfThemeId, x.Isin });
     }
 }

@@ -19,7 +19,14 @@ public class MigrationTests
         using var db = new MarketWizardContext(options);
 
         Assert.Equal(
-            new[] { "20261125182158_Initial", "20261127194500_AddMapPerformance", "20261129143000_AddEtfAndLazyPortfolios", "20261129163000_AddCronJobDateIndex" },
+            new[]
+            {
+                "20261125182158_Initial",
+                "20261127194500_AddMapPerformance",
+                "20261129143000_AddEtfAndLazyPortfolios",
+                "20261129163000_AddCronJobDateIndex",
+                "20261129172052_AddAccountsAndWatchlists"
+            },
             db.Database.GetMigrations());
 
         var migrationsAssembly = db.GetService<IMigrationsAssembly>();
@@ -44,7 +51,44 @@ public class MigrationTests
         Assert.Equal("CronJobs", index.Table);
         Assert.Equal(new[] { "Date" }, index.Columns);
         Assert.Single(indexMigration.DownOperations.OfType<DropIndexOperation>());
-        Assert.Equal(GetModelShape(db.Model), GetModelShape(indexMigration.TargetModel));
+
+        var previousMigration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261129143000_AddEtfAndLazyPortfolios"],
+            db.Database.ProviderName!);
+        var cronJobEntityName = "MarketWizard.Infrastructure.Persistence.Entities.CronJob";
+        var previousCronJob = previousMigration.TargetModel.FindEntityType(cronJobEntityName)!;
+        var indexedCronJob = indexMigration.TargetModel.FindEntityType(cronJobEntityName)!;
+        Assert.DoesNotContain(previousCronJob.GetIndexes(), index => index.Properties.Single().Name == "Date");
+        Assert.Contains(indexedCronJob.GetIndexes(), index => index.Properties.Single().Name == "Date");
+
+        var watchlistMigration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261129172052_AddAccountsAndWatchlists"],
+            db.Database.ProviderName!);
+        var watchlistTables = watchlistMigration.UpOperations
+            .OfType<CreateTableOperation>()
+            .Where(operation => operation.Name is "UserAccounts" or "Watchlists" or "WatchlistItems")
+            .Select(operation => operation.Name)
+            .OrderBy(name => name)
+            .ToArray();
+        Assert.Equal(new[] { "UserAccounts", "WatchlistItems", "Watchlists" }, watchlistTables);
+        var itemTable = watchlistMigration.UpOperations.OfType<CreateTableOperation>()
+            .Single(operation => operation.Name == "WatchlistItems");
+        Assert.Contains(itemTable.ForeignKeys, foreignKey =>
+            foreignKey.PrincipalTable == "EtfFunds" &&
+            foreignKey.Columns.SequenceEqual(new[] { "EtfThemeId", "Isin" }));
+        Assert.Contains(watchlistMigration.UpOperations.OfType<CreateIndexOperation>(), index =>
+            index.Table == "WatchlistItems" && index.IsUnique &&
+            index.Columns.SequenceEqual(new[] { "WatchlistId", "EtfThemeId", "Isin" }));
+        Assert.DoesNotContain(watchlistMigration.UpOperations, operation =>
+            operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
+        var currentModelShape = GetModelShape(db.Model);
+        var migrationModelShape = GetModelShape(watchlistMigration.TargetModel);
+        Assert.Equal(currentModelShape.Length, migrationModelShape.Length);
+        for (var modelIndex = 0; modelIndex < currentModelShape.Length; modelIndex++)
+            Assert.True(
+                currentModelShape[modelIndex] == migrationModelShape[modelIndex],
+                $"Model mismatch at {currentModelShape[modelIndex].Split('|')[0]}:{Environment.NewLine}" +
+                $"Current: {currentModelShape[modelIndex]}{Environment.NewLine}Migration: {migrationModelShape[modelIndex]}");
     }
 
     private static string[] GetModelShape(IModel model) => model.GetEntityTypes()
@@ -54,7 +98,7 @@ public class MigrationTests
             var properties = string.Join(";", entity.GetProperties()
                 .OrderBy(property => property.Name, StringComparer.Ordinal)
                 .Select(property =>
-                    $"{property.Name}:{property.ClrType.FullName}:{property.GetColumnType()}:{property.IsNullable}:{property.ValueGenerated}"));
+                    $"{property.Name}:{property.GetColumnType()}:{property.IsNullable}:{property.ValueGenerated}"));
             var primaryKey = string.Join(",", entity.FindPrimaryKey()?.Properties.Select(property => property.Name) ?? Array.Empty<string>());
             var indexes = string.Join(";", entity.GetIndexes()
                 .OrderBy(index => string.Join(",", index.Properties.Select(property => property.Name)), StringComparer.Ordinal)

@@ -1,4 +1,4 @@
-import Watchlist from "@/app/watchlist/components/watchlist";
+import WatchlistContent from "@/app/watchlist/components/watchlist-page";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function WatchlistPage() {
-  return <Watchlist />;
+  return <WatchlistContent />;
 }

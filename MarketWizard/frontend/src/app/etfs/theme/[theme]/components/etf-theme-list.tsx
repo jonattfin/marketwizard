@@ -14,7 +14,7 @@ import {
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { EtfThemeByIdType } from "@/shared/types";
+import type { EtfThemeByIdType } from "@/shared/types";
 import Loading from "@/shared/loading";
 import { getEtfById } from "@/shared/graphql";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
@@ -91,7 +91,9 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
           {items.map((item) => (
             <Table.Row key={item.isin}>
               <Table.Cell>
-                <Link href={`/etfs/isin/${item.isin}`}>{item.name}</Link>
+                <Link href={`/etfs/isin/${item.isin}?theme=${encodeURIComponent(theme)}`}>
+                  {item.name}
+                </Link>
               </Table.Cell>
               <Table.Cell>{item.fundSize}</Table.Cell>
               <Table.Cell>{item.ter}</Table.Cell>

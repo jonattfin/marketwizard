@@ -1,36 +1,18 @@
-import { Breadcrumb, Button, Flex, Group } from "@chakra-ui/react";
-import { EtfTable, item } from "@/app/etfs/isin/[isin]/components/etf-table";
-import { EtfTabs } from "@/app/etfs/isin/[isin]/components/etf-tabs";
+import { EtfDetails } from "@/app/etfs/isin/[isin]/components/etf-details";
 
-export default function EtfDetailsPage() {
+export default async function EtfDetailsPage({
+  params,
+  searchParams,
+}: Readonly<{
+  params: Promise<{ isin: string }>;
+  searchParams: Promise<{ theme?: string | string[] }>;
+}>) {
+  const { isin } = await params;
+  const { theme } = await searchParams;
   return (
-    <>
-      <Breadcrumb.Root>
-        <Breadcrumb.List>
-          <Breadcrumb.Item>
-            <Breadcrumb.Link href="/">Home</Breadcrumb.Link>
-          </Breadcrumb.Item>
-          <Breadcrumb.Separator />
-          <Breadcrumb.Link href="/etfs">ETFs</Breadcrumb.Link>
-          <Breadcrumb.Separator />
-          <Breadcrumb.Item>
-            <Breadcrumb.CurrentLink>{item.name}</Breadcrumb.CurrentLink>
-          </Breadcrumb.Item>
-        </Breadcrumb.List>
-      </Breadcrumb.Root>
-
-      <div>&nbsp;</div>
-
-      <Flex justify="flex-end">
-        <Group>
-          <Button disabled>Watchlist</Button>
-          <Button disabled>Add to portfolio</Button>
-        </Group>
-      </Flex>
-      <div>&nbsp;</div>
-      <EtfTable />
-      <div>&nbsp;</div>
-      <EtfTabs />
-    </>
+    <EtfDetails
+      isin={isin}
+      theme={typeof theme === "string" ? theme : undefined}
+    />
   );
 }

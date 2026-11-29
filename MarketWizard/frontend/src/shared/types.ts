@@ -86,8 +86,10 @@ export type PortfolioAssetType = {
 export type WatchlistItemType = {
   id: string;
   name: string;
-  description: string;
+  description?: string;
   ticker: string;
+  isin?: number;
+  themeId?: number;
 };
 
 export type WatchListType = {
@@ -99,6 +101,11 @@ export type WatchListType = {
 export type WatchListPageType = {
   items: WatchListType[];
   nextCursor: string | null;
+};
+
+export type SessionType = {
+  authenticated: boolean;
+  email: string | null;
 };
 
 // Others

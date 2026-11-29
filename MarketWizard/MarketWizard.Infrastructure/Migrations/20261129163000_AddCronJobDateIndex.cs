@@ -7,7 +7,7 @@ namespace MarketWizard.Infrastructure.Migrations;
 
 [DbContext(typeof(MarketWizardContext))]
 [Migration("20261129163000_AddCronJobDateIndex")]
-public class AddCronJobDateIndex : AddEtfAndLazyPortfolios
+public class AddCronJobDateIndex : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
@@ -21,7 +21,7 @@ public class AddCronJobDateIndex : AddEtfAndLazyPortfolios
 
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
-        base.BuildTargetModel(modelBuilder);
+        new AddEtfAndLazyPortfolios().ApplyTargetModel(modelBuilder);
         modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.CronJob", b => b.HasIndex("Date"));
     }
 }

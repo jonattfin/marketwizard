@@ -12,6 +12,7 @@ builder.Services.AddProblemDetails();
 
 builder.AddApplicationServices();
 builder.AddInfrastructureServices();
+builder.Services.AddAccountAuthentication(builder.Environment);
 
 builder.Services.AddGraphQLServices();
 
@@ -25,6 +26,8 @@ app.Services.UseMarketSyncScheduler();
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
 app.UseWebSockets();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -33,6 +36,8 @@ if (app.Environment.IsDevelopment())
 
 var api = app.MapGroup("/api");
 api.MapRestEndpoints();
+api.MapAccountEndpoints();
+api.MapWatchlistEndpoints();
 
 app.MapDefaultEndpoints();
 app.MapGraphQL();

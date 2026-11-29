@@ -18,7 +18,12 @@ import { LuMenu } from "react-icons/lu";
 import { FaMoon, FaSun } from "react-icons/fa";
 import { Logo } from "@/shared/logo";
 import Link from "next/link";
-import {ThemeContextType} from "@/shared/context/theme-context";
+import type { ThemeContextType } from "@/shared/context/theme-context";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/shared/api";
+import { queryClient } from "@/shared/queryClient";
+import { toaster } from "@/components/ui/toaster";
+import type { SessionType } from "@/shared/types";
 
 const links = [
   { name: "Home", href: "/" },
@@ -27,7 +32,7 @@ const links = [
   { name: "Lazy Portfolios", href: "/lazy-portfolios" },
   // {name: "User Portfolios", href: "/portfolios"},
   { name: "ETFs", href: "/etfs" },
-  // { name: "Watchlist", href: "/watchlist" },
+  { name: "Watchlist", href: "/watchlist" },
 ];
 
 const MenuLinks = ({ isMobile = false }) => {
@@ -42,6 +47,36 @@ const MenuLinks = ({ isMobile = false }) => {
       ))}
     </LinkComponent>
   );
+};
+
+const AuthControl = () => {
+  const session = useQuery({
+    queryKey: ["session"],
+    queryFn: () => apiRequest<SessionType>("/api/auth/me"),
+  });
+
+  const signOut = async () => {
+    try {
+      await apiRequest("/api/auth/logout", { method: "POST" });
+      queryClient.removeQueries({ queryKey: ["watchlists"] });
+      await queryClient.invalidateQueries({ queryKey: ["session"] });
+    } catch (error) {
+      toaster.create({
+        title: error instanceof Error ? error.message : "Unable to sign out.",
+        type: "error",
+      });
+    }
+  };
+
+  if (session.data?.authenticated) {
+    return (
+      <Button size="sm" variant="outline" onClick={signOut}>
+        Sign out
+      </Button>
+    );
+  }
+
+  return <Link href="/account">Sign in</Link>;
 };
 
 const MobileDrawer = () => {
@@ -139,7 +174,10 @@ export default function Header({ theme, setTheme }: Readonly<HeaderMenuType>) {
   return (
     <Flex justify="space-between">
       <Logo />
-      <HamburgerMenu theme={theme} setTheme={setTheme} />
+      <Flex gap="4" align="center">
+        <AuthControl />
+        <HamburgerMenu theme={theme} setTheme={setTheme} />
+      </Flex>
     </Flex>
   );
 }
