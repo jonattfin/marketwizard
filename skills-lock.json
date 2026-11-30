@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "skills": {
+    "bdd-best-practices": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/bdd-best-practices/SKILL.md",
+      "computedHash": "66907ab46b68549ee4343b0f7e70e7a0d9569ce52bceac289651633b2d8b8b34"
+    },
+    "graphql-schema-design": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/graphql-schema-design/SKILL.md",
+      "computedHash": "9ab23df4fbce5c7d5f35e5b8521318863912e5da93a57e9cd940e0c4e9d17f25"
+    },
+    "hotchocolate-best-practices": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/hotchocolate-best-practices/SKILL.md",
+      "computedHash": "66f33afa9111679a233702d391b259d5ba2f91da6341ff8a6c38a9b730ff294a"
+    },
+    "hotchocolate-fix-bug": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/hotchocolate-fix-bug/SKILL.md",
+      "computedHash": "761377afe6d3be64a941f946e91178eab966f64d443cb89871ef81b9414e9ed0"
+    },
+    "mocha-best-practices": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/mocha-best-practices/SKILL.md",
+      "computedHash": "693098a77f269052ce7c29cb99eb825eeac31e1d7b20a87d3dd940721444b3d6"
+    },
+    "nitro-mail": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nitro-mail/SKILL.md",
+      "computedHash": "ee870c1d5c1aefe04fd5c86be364134bdd17bc07cc610d02517f3c43a873a076"
+    },
+    "nitro-memory": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nitro-memory/SKILL.md",
+      "computedHash": "5777679cb812f4a3af84850b62c3d1b32bd1f54b7a256383fb3a87e5dfaf6ae9"
+    },
+    "nitro-research": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nitro-research/SKILL.md",
+      "computedHash": "842db792f00b1262a6b93aa905d0dd414a75b6e9303f2b487050ada5daec734f"
+    },
+    "nitro-task": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nitro-task/SKILL.md",
+      "computedHash": "07e1d80a2b55a8a326928f09f0f17dca505ac602d3be924d25fcd77c7b37c7ad"
+    },
+    "nitro-task-orchestrator": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nitro-task-orchestrator/SKILL.md",
+      "computedHash": "f34482106ee9abbcda3bb8ca00b0125e97eb595b86f6ee3b361ac6b61cc69af0"
+    },
+    "nitro-task-planner": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nitro-task-planner/SKILL.md",
+      "computedHash": "90401919860084b202ef02f558c8a636b63cd25535a8dd14e75367bf77f44ef0"
+    },
+    "nitro-wayfinder": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/nitro-wayfinder/SKILL.md",
+      "computedHash": "044ea53a39fe76d3203369700f1b2cd9279812d337d3a752a572823701c23fa4"
+    },
+    "prototype-feature": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/prototype-feature/SKILL.md",
+      "computedHash": "fc5f31885863e711ef1092cb950819dafc19e54ee0d92c93f83af58b3e8d4d4d"
+    },
+    "prototype-to-contract": {
+      "source": "chillicream/agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/prototype-to-contract/SKILL.md",
+      "computedHash": "f75d93ea636a39e4d199a37922d88d4dde931a6a3a6b2cd134bab8f03cca2f4a"
+    }
+  }
+}
