@@ -2,7 +2,7 @@ using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Notifications;
+namespace MarketWizard.Modules.MarketData.Application.Notifications;
 
 public record MarketSyncNotification : INotification;
 

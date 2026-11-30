@@ -1,7 +1,8 @@
 using Coravel;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Infrastructure.BackgroundServices;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.MarketData.Infrastructure.BackgroundServices;
+using MarketWizard.Modules.MarketData.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 

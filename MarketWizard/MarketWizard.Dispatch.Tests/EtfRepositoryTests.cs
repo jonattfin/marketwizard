@@ -1,7 +1,8 @@
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.Catalog.Infrastructure.Persistence;
+using MarketWizard.Modules.Catalog.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

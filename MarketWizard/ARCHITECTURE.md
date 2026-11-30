@@ -18,6 +18,7 @@ MarketWizard is a modular monolith: `MarketWizard.Server` is still the single de
 - Each feature module depends on `MarketWizard.Contracts` and shared `MarketWizard.Infrastructure`; modules do not reference one another.
 - `MarketWizard.Infrastructure` owns the shared EF Core context and migrations. It applies migrations first, then invokes registered `IDatabaseSeeder` implementations from the catalog module.
 - `MarketWizard.Contracts` contains the interfaces and DTOs crossing module boundaries, plus the shared database-seeding contract. It does not contain module implementation details.
+- Feature namespaces follow their project and folder ownership, for example `MarketWizard.Modules.Catalog.Application.Queries`; shared application errors use `MarketWizard.Contracts.Exceptions`.
 
 ## Current shared-data limitation
 

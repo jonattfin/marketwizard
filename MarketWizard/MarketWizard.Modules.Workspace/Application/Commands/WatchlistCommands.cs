@@ -1,9 +1,9 @@
-using MarketWizard.Application.Exceptions;
+using MarketWizard.Contracts.Exceptions;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Commands;
+namespace MarketWizard.Modules.Workspace.Application.Commands;
 
 public record CreateWatchlistCommand(Guid UserId, string? Name) : IRequest<WatchListDto>;
 public record UpdateWatchlistCommand(Guid UserId, Guid Id, string? Name) : IRequest<WatchListDto>;

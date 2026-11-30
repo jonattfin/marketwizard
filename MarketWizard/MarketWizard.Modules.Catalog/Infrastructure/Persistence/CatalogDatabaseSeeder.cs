@@ -1,7 +1,7 @@
 using MarketWizard.Contracts.Initialization;
 using MarketWizard.Infrastructure.Persistence;
 
-namespace MarketWizard.Modules.Catalog;
+namespace MarketWizard.Modules.Catalog.Infrastructure.Persistence;
 
 public sealed class CatalogDatabaseSeeder(MarketWizardContext context) : IDatabaseSeeder
 {

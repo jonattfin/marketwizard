@@ -4,7 +4,7 @@ using System.Text.Json;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 
-namespace MarketWizard.Infrastructure.Sentiment;
+namespace MarketWizard.Modules.Sentiment.Infrastructure.Sentiment;
 
 public sealed class CnnFearAndGreedSource(HttpClient httpClient) : IFearAndGreedSource
 {

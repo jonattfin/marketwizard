@@ -1,9 +1,9 @@
 using Coravel.Invocable;
-using MarketWizard.Application.Notifications;
+using MarketWizard.Modules.Sentiment.Application.Notifications;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
-namespace MarketWizard.Infrastructure.BackgroundServices;
+namespace MarketWizard.Modules.Sentiment.Infrastructure.BackgroundServices;
 
 public sealed class DailyFearAndGreedJob(IPublisher publisher, ILogger<DailyFearAndGreedJob> logger)
     : IInvocable, ICancellableInvocable

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.MarketData.Infrastructure.Repositories;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

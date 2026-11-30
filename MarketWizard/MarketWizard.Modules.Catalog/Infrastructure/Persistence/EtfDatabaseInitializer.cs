@@ -1,7 +1,8 @@
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Infrastructure.Persistence;
+using MarketWizard.Modules.Catalog.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 
-namespace MarketWizard.Infrastructure.Persistence;
+namespace MarketWizard.Modules.Catalog.Infrastructure.Persistence;
 
 public static class EtfDatabaseInitializer
 {

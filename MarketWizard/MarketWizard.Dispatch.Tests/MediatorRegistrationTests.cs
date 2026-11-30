@@ -1,9 +1,11 @@
 using MarketWizard.Application;
 using System.Reflection;
-using MarketWizard.Application.Commands;
-using MarketWizard.Application.Queries;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
+using MarketWizard.Modules.Catalog.Application.Queries;
+using MarketWizard.Modules.MarketData.Application.Queries;
+using MarketWizard.Modules.Workspace.Application.Commands;
+using MarketWizard.Modules.Workspace.Application.Queries;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

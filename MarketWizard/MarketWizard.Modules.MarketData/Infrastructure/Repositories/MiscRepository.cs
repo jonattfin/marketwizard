@@ -1,7 +1,7 @@
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 
-namespace MarketWizard.Infrastructure.Repositories;
+namespace MarketWizard.Modules.MarketData.Infrastructure.Repositories;
 
 public interface IMapPerformanceBuilder
 {

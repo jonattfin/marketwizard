@@ -2,7 +2,7 @@ using System.Text.Json;
 using MarketWizard.Contracts.Models;
 using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.MarketData.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

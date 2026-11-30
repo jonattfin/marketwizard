@@ -1,8 +1,10 @@
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
-using MarketWizard.Application.Queries;
 using MarketWizard.Contracts.Models;
+using MarketWizard.Modules.Catalog.Application.Queries;
+using MarketWizard.Modules.MarketData.Application.Queries;
+using MarketWizard.Modules.Sentiment.Application.Queries;
 using MarketWizard.Server.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;

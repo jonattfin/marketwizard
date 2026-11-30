@@ -1,5 +1,5 @@
+using MarketWizard.Modules.MarketData.Application.Notifications;
 using MarketWizard.Server.Models;
-using MarketWizard.Application.Notifications;
 using MediatR;
 
 namespace MarketWizard.Server.Extensions;

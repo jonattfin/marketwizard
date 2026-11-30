@@ -1,13 +1,14 @@
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
-using MarketWizard.Application.Notifications;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MarketWizard.Infrastructure.BackgroundServices;
 using MarketWizard.Infrastructure.Persistence;
-using MarketWizard.Infrastructure.Repositories;
-using MarketWizard.Infrastructure.Sentiment;
+using MarketWizard.Modules.Sentiment.Application.Notifications;
+using MarketWizard.Modules.Sentiment.Infrastructure.BackgroundServices;
+using MarketWizard.Modules.Sentiment.Infrastructure.Repositories;
+using MarketWizard.Modules.Sentiment.Infrastructure.Sentiment;
 using MediatR;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

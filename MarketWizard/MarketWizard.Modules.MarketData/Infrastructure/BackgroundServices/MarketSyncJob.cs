@@ -1,9 +1,9 @@
 using Coravel.Invocable;
-using MarketWizard.Application.Notifications;
+using MarketWizard.Modules.MarketData.Application.Notifications;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
-namespace MarketWizard.Infrastructure.BackgroundServices;
+namespace MarketWizard.Modules.MarketData.Infrastructure.BackgroundServices;
 
 public sealed class MarketSyncJob(IPublisher publisher, ILogger<MarketSyncJob> logger) : IInvocable, ICancellableInvocable
 {

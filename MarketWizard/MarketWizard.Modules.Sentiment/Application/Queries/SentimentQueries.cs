@@ -2,7 +2,7 @@ using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Queries;
+namespace MarketWizard.Modules.Sentiment.Application.Queries;
 
 public record GetSentimentQuery : IRequest<SentimentSnapshotDto?>;
 

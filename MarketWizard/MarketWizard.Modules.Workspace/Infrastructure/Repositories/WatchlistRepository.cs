@@ -5,7 +5,7 @@ using MarketWizard.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace MarketWizard.Infrastructure.Repositories;
+namespace MarketWizard.Modules.Workspace.Infrastructure.Repositories;
 
 public sealed class WatchlistRepository(MarketWizardContext db) : IWatchlistRepository
 {

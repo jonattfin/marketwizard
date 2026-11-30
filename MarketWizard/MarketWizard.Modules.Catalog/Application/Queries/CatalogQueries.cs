@@ -2,7 +2,7 @@ using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Queries;
+namespace MarketWizard.Modules.Catalog.Application.Queries;
 
 public record GetLazyPortfoliosQuery(int PageNumber = 1, int PageSize = 5) : IRequest<LazyPortfolioDtoItems>;
 public record GetLazyPortfolioByIdQuery(int Id) : IRequest<LazyPortfolioDto?>;

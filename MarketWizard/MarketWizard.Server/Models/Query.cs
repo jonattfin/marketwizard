@@ -1,6 +1,9 @@
-using MarketWizard.Application.Queries;
 using MarketWizard.Contracts.Models;
 using HotChocolate;
+using MarketWizard.Modules.Catalog.Application.Queries;
+using MarketWizard.Modules.MarketData.Application.Queries;
+using MarketWizard.Modules.Sentiment.Application.Queries;
+using MarketWizard.Modules.Workspace.Application.Queries;
 using MediatR;
 
 namespace MarketWizard.Server.Models;

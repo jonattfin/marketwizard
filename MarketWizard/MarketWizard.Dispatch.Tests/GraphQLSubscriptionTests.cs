@@ -1,7 +1,7 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using MarketWizard.Application.Notifications;
+using MarketWizard.Modules.MarketData.Application.Notifications;
 using MarketWizard.Server.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Builder;

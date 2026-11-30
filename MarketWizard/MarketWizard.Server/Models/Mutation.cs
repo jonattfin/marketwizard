@@ -1,5 +1,5 @@
 using HotChocolate;
-using MarketWizard.Application.Commands;
+using MarketWizard.Modules.Workspace.Application.Commands;
 using MarketWizard.Server.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authentication;

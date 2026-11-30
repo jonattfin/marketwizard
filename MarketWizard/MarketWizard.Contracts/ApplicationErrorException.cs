@@ -1,4 +1,4 @@
-namespace MarketWizard.Application.Exceptions;
+namespace MarketWizard.Contracts.Exceptions;
 
 public sealed class ApplicationErrorException(string message, string code) : Exception(message)
 {

@@ -1,8 +1,9 @@
 using Coravel;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Infrastructure.BackgroundServices;
-using MarketWizard.Infrastructure.Repositories;
-using MarketWizard.Infrastructure.Sentiment;
+using MarketWizard.Modules.Sentiment.Infrastructure.BackgroundServices;
+using MarketWizard.Modules.Sentiment.Infrastructure.Repositories;
+using MarketWizard.Modules.Sentiment.Infrastructure.Sentiment;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 

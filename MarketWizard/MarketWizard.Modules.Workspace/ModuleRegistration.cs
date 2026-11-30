@@ -1,5 +1,5 @@
 using MarketWizard.Contracts.Interfaces;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.Workspace.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 

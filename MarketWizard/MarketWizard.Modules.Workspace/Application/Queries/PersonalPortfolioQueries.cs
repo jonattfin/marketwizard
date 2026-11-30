@@ -2,7 +2,7 @@ using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Queries;
+namespace MarketWizard.Modules.Workspace.Application.Queries;
 
 public record GetPortfoliosQuery(Guid UserId) : IRequest<IReadOnlyList<PersonalPortfolioDto>>;
 public record GetPortfolioQuery(Guid UserId, Guid Id) : IRequest<PersonalPortfolioDto?>;

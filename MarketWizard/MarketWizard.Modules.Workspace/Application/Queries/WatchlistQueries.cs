@@ -2,7 +2,7 @@ using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Queries;
+namespace MarketWizard.Modules.Workspace.Application.Queries;
 
 public record GetWatchlistsQuery(Guid UserId) : IRequest<IReadOnlyList<WatchListDto>>;
 public record GetWatchlistQuery(Guid UserId, Guid Id) : IRequest<WatchListDto?>;

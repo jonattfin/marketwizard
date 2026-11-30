@@ -5,7 +5,7 @@ using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace MarketWizard.Infrastructure.Repositories;
+namespace MarketWizard.Modules.MarketData.Infrastructure.Repositories;
 
 public class CronJobRepository(MarketWizardContext context) : ICronJobRepository
 {

@@ -1,7 +1,7 @@
 using System.Reflection;
 using MarketWizard.Contracts.Initialization;
 using MarketWizard.Contracts.Interfaces;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.MarketData.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

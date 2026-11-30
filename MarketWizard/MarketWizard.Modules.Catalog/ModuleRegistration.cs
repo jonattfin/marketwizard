@@ -1,6 +1,7 @@
 using MarketWizard.Contracts.Initialization;
 using MarketWizard.Contracts.Interfaces;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.Catalog.Infrastructure.Persistence;
+using MarketWizard.Modules.Catalog.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 

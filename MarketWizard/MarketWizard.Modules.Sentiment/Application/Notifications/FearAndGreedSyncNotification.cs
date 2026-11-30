@@ -1,7 +1,7 @@
 using MarketWizard.Contracts.Interfaces;
 using MediatR;
 
-namespace MarketWizard.Application.Notifications;
+namespace MarketWizard.Modules.Sentiment.Application.Notifications;
 
 public record FearAndGreedSyncNotification : INotification;
 

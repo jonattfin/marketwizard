@@ -6,7 +6,7 @@ using MarketWizard.Contracts.Models;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 
-namespace MarketWizard.Infrastructure.Repositories;
+namespace MarketWizard.Modules.MarketData.Infrastructure.Repositories;
 
 public sealed class CachedCronJobRepository(
     ICronJobRepository inner,

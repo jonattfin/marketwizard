@@ -5,7 +5,7 @@ using MarketWizard.Application;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
-using MarketWizard.Infrastructure.Repositories;
+using MarketWizard.Modules.Workspace.Infrastructure.Repositories;
 using MarketWizard.Server.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;

@@ -1,13 +1,17 @@
 using MarketWizard.Application;
-using MarketWizard.Application.Queries;
 using MarketWizard.Contracts.Initialization;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
+using MarketWizard.Contracts.Exceptions;
 using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Modules.Catalog;
+using MarketWizard.Modules.Catalog.Application.Queries;
 using MarketWizard.Modules.MarketData;
+using MarketWizard.Modules.MarketData.Application.Queries;
 using MarketWizard.Modules.Sentiment;
+using MarketWizard.Modules.Sentiment.Application.Queries;
 using MarketWizard.Modules.Workspace;
+using MarketWizard.Modules.Workspace.Application.Queries;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -32,6 +36,12 @@ public class ModuleArchitectureTests
         Assert.Equal(4, moduleNames.Distinct().Count());
         foreach (var module in modules)
         {
+            var moduleNamespace = module.GetName().Name!;
+            Assert.All(module.GetExportedTypes(), type =>
+                Assert.True(type.Namespace == moduleNamespace ||
+                            type.Namespace?.StartsWith($"{moduleNamespace}.", StringComparison.Ordinal) == true,
+                    $"{type.FullName} is outside the {moduleNamespace} namespace."));
+
             var dependencies = module.GetReferencedAssemblies().Select(assembly => assembly.Name!).ToArray();
             Assert.Contains(typeof(MarketWizard.Contracts.Interfaces.ICronJobRepository).Assembly.GetName().Name!, dependencies);
             Assert.Contains(typeof(MarketWizardContext).Assembly.GetName().Name!, dependencies);
@@ -50,6 +60,8 @@ public class ModuleArchitectureTests
         Assert.DoesNotContain("MarketWizard.Application", infrastructureDependencies);
         Assert.DoesNotContain(infrastructureDependencies, dependency =>
             dependency?.StartsWith("MarketWizard.Modules.", StringComparison.Ordinal) == true);
+
+        Assert.Equal("MarketWizard.Contracts.Exceptions", typeof(ApplicationErrorException).Namespace);
     }
 
     [Fact]

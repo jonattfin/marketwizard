@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using MarketWizard.Application.Exceptions;
 using MarketWizard.Contracts.Models;
 using HotChocolate;
+using MarketWizard.Contracts.Exceptions;
 using MediatR;
 
 namespace MarketWizard.Server.Models;

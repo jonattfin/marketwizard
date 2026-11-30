@@ -2,7 +2,7 @@ using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Queries;
+namespace MarketWizard.Modules.MarketData.Application.Queries;
 
 public record GetIndicesQuery : IRequest<IndicePerformanceDataDto>;
 public record GetTopNewsQuery(string[] Countries) : IRequest<TopNewsDataDto>;

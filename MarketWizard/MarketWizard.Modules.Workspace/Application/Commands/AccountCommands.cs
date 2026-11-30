@@ -1,10 +1,10 @@
 using System.ComponentModel.DataAnnotations;
-using MarketWizard.Application.Exceptions;
+using MarketWizard.Contracts.Exceptions;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MediatR;
 
-namespace MarketWizard.Application.Commands;
+namespace MarketWizard.Modules.Workspace.Application.Commands;
 
 public record RegisterAccountCommand(string? Email, string? Password) : IRequest<AccountDto>;
 public record LoginAccountCommand(string? Email, string? Password) : IRequest<AccountDto>;

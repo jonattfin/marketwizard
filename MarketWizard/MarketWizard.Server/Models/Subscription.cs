@@ -1,5 +1,5 @@
 using HotChocolate.Subscriptions;
-using MarketWizard.Application.Notifications;
+using MarketWizard.Modules.MarketData.Application.Notifications;
 using MediatR;
 
 namespace MarketWizard.Server.Models;

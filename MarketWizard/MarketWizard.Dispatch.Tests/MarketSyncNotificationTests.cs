@@ -1,11 +1,12 @@
 using System.Text.Json;
 using System.Reflection;
 using Coravel;
-using MarketWizard.Application.Notifications;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MarketWizard.Infrastructure.BackgroundServices;
 using MarketWizard.Modules.MarketData;
+using MarketWizard.Modules.MarketData.Application.Notifications;
+using MarketWizard.Modules.MarketData.Infrastructure.BackgroundServices;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

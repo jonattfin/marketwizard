@@ -4,7 +4,7 @@ using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace MarketWizard.Infrastructure.Repositories;
+namespace MarketWizard.Modules.Catalog.Infrastructure.Repositories;
 
 public sealed class PortfolioRepository : IPortfolioRepository
 {
