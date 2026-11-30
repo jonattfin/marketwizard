@@ -10,15 +10,15 @@ builder.AddServiceDefaults();
 // Add services to the container.
 builder.Services.AddProblemDetails();
 
-builder.AddApplicationServices();
 builder.AddInfrastructureServices();
+builder.AddApplicationServices();
 builder.Services.AddAccountAuthentication(builder.Environment);
 
 builder.Services.AddGraphQLServices();
 
 var app = builder.Build();
 
-app.Services.UseMarketSyncScheduler();
+app.Services.UseModuleSchedulers();
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();

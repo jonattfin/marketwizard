@@ -1,6 +1,9 @@
 using System.Reflection;
+using MarketWizard.Contracts.Initialization;
 using MarketWizard.Contracts.Interfaces;
+using MarketWizard.Infrastructure.Repositories;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace MarketWizard.Dispatch.Tests;
 
@@ -8,6 +11,18 @@ internal static class TestRepositoryRegistration
 {
     public static void AddRepositories(IServiceCollection services)
     {
+        services.RemoveAll<ICronJobRepository>();
+        services.RemoveAll<CronJobRepository>();
+        services.RemoveAll<IPortfolioRepository>();
+        services.RemoveAll<IEtfRepository>();
+        services.RemoveAll<IAccountRepository>();
+        services.RemoveAll<IWatchlistRepository>();
+        services.RemoveAll<IPersonalPortfolioRepository>();
+        services.RemoveAll<IMiscRepository>();
+        services.RemoveAll<ISentimentRepository>();
+        services.RemoveAll<IFearAndGreedSource>();
+        services.RemoveAll<IDatabaseSeeder>();
+
         services.AddSingleton(DispatchProxy.Create<ICronJobRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IPortfolioRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IEtfRepository, UnusedRepository>());

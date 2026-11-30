@@ -12,13 +12,6 @@ public record GetTopIndustriesQuery(string[] Countries, string Period) : IReques
 public record GetWorstIndustriesQuery(string[] Countries, string Period) : IRequest<WorstIndustriesDataDto>;
 public record GetSectorPerformanceQuery(string[] Countries) : IRequest<SectorPerformanceDataDto>;
 public record GetMapPerformanceQuery : IRequest<IReadOnlyList<TreeMapDto>>;
-public record GetLazyPortfoliosQuery(int PageNumber = 1, int PageSize = 5) : IRequest<LazyPortfolioDtoItems>;
-public record GetLazyPortfolioByIdQuery(int Id) : IRequest<LazyPortfolioDto?>;
-public record GetEtfsQuery : IRequest<IReadOnlyList<EtfThemeDto>>;
-public record GetEtfPageQuery(int PageNumber = 1, int PageSize = 10) : IRequest<EtfThemeDtoItems>;
-public record GetEtfByIdQuery(string Id) : IRequest<EtfThemeByIdDto?>;
-public record GetWatchlistsQuery(Guid UserId) : IRequest<IReadOnlyList<WatchListDto>>;
-public record GetWatchlistQuery(Guid UserId, Guid Id) : IRequest<WatchListDto?>;
 
 public class GetIndicesHandler(ICronJobRepository repository) : IRequestHandler<GetIndicesQuery, IndicePerformanceDataDto>
 {
@@ -58,43 +51,4 @@ public class GetSectorPerformanceHandler(ICronJobRepository repository) : IReque
 public class GetMapPerformanceHandler(ICronJobRepository repository) : IRequestHandler<GetMapPerformanceQuery, IReadOnlyList<TreeMapDto>>
 {
     public Task<IReadOnlyList<TreeMapDto>> Handle(GetMapPerformanceQuery request, CancellationToken cancellationToken) => repository.FetchMapPerformance(cancellationToken);
-}
-
-public class GetLazyPortfoliosHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfoliosQuery, LazyPortfolioDtoItems>
-{
-    public Task<LazyPortfolioDtoItems> Handle(GetLazyPortfoliosQuery request, CancellationToken cancellationToken) =>
-        repository.FetchLazyPortfolios(request.PageNumber, request.PageSize, cancellationToken);
-}
-
-public class GetLazyPortfolioByIdHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfolioByIdQuery, LazyPortfolioDto?>
-{
-    public Task<LazyPortfolioDto?> Handle(GetLazyPortfolioByIdQuery request, CancellationToken cancellationToken) => repository.FetchLazyPortfolioById(request.Id, cancellationToken);
-}
-
-public class GetEtfsHandler(IEtfRepository repository) : IRequestHandler<GetEtfsQuery, IReadOnlyList<EtfThemeDto>>
-{
-    public Task<IReadOnlyList<EtfThemeDto>> Handle(GetEtfsQuery request, CancellationToken cancellationToken) => repository.FetchEtfs(cancellationToken);
-}
-
-public class GetEtfPageHandler(IEtfRepository repository) : IRequestHandler<GetEtfPageQuery, EtfThemeDtoItems>
-{
-    public Task<EtfThemeDtoItems> Handle(GetEtfPageQuery request, CancellationToken cancellationToken) =>
-        repository.FetchEtfs(request.PageNumber, request.PageSize, cancellationToken);
-}
-
-public class GetEtfByIdHandler(IEtfRepository repository) : IRequestHandler<GetEtfByIdQuery, EtfThemeByIdDto?>
-{
-    public Task<EtfThemeByIdDto?> Handle(GetEtfByIdQuery request, CancellationToken cancellationToken) => repository.FetchEtfById(request.Id, cancellationToken);
-}
-
-public class GetWatchlistsHandler(IWatchlistRepository repository) : IRequestHandler<GetWatchlistsQuery, IReadOnlyList<WatchListDto>>
-{
-    public Task<IReadOnlyList<WatchListDto>> Handle(GetWatchlistsQuery request, CancellationToken cancellationToken) =>
-        repository.FetchWatchlists(request.UserId, cancellationToken);
-}
-
-public class GetWatchlistHandler(IWatchlistRepository repository) : IRequestHandler<GetWatchlistQuery, WatchListDto?>
-{
-    public Task<WatchListDto?> Handle(GetWatchlistQuery request, CancellationToken cancellationToken) =>
-        repository.FetchWatchlist(request.UserId, request.Id, cancellationToken);
 }

@@ -1,4 +1,5 @@
 using MarketWizard.Infrastructure.Persistence;
+using MarketWizard.Contracts.Initialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -12,8 +13,8 @@ public sealed class DatabaseInitializationService(IServiceScopeFactory scopeFact
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<MarketWizardContext>();
         await db.Database.MigrateAsync(cancellationToken);
-        await PortfolioDatabaseInitializer.InitializeAsync(db, cancellationToken);
-        await EtfDatabaseInitializer.InitializeAsync(db, cancellationToken);
+        foreach (var seeder in scope.ServiceProvider.GetServices<IDatabaseSeeder>())
+            await seeder.SeedAsync(cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

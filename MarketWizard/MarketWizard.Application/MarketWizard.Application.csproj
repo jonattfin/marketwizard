@@ -8,12 +8,10 @@
 
     <ItemGroup>
       <ProjectReference Include="..\MarketWizard.Contracts\MarketWizard.Contracts.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Reference Include="Microsoft.Extensions.Hosting.Abstractions">
-        <HintPath>..\..\..\..\..\..\Program Files\dotnet\shared\Microsoft.AspNetCore.App\10.0.12\Microsoft.Extensions.Hosting.Abstractions.dll</HintPath>
-      </Reference>
+      <ProjectReference Include="..\MarketWizard.Modules.Catalog\MarketWizard.Modules.Catalog.csproj" />
+      <ProjectReference Include="..\MarketWizard.Modules.MarketData\MarketWizard.Modules.MarketData.csproj" />
+      <ProjectReference Include="..\MarketWizard.Modules.Sentiment\MarketWizard.Modules.Sentiment.csproj" />
+      <ProjectReference Include="..\MarketWizard.Modules.Workspace\MarketWizard.Modules.Workspace.csproj" />
     </ItemGroup>
 
     <ItemGroup>

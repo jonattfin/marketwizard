@@ -4,8 +4,8 @@ using Coravel;
 using MarketWizard.Application.Notifications;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
-using MarketWizard.Infrastructure;
 using MarketWizard.Infrastructure.BackgroundServices;
+using MarketWizard.Modules.MarketData;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -31,7 +31,7 @@ public class MarketSyncNotificationTests
             })
             .UseDefaultServiceProvider(options => options.ValidateScopes = true)
             .Build();
-        host.Services.UseMarketSyncScheduler();
+        host.Services.UseMarketDataScheduler();
 
         await host.StartAsync();
         try
