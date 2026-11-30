@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using MarketWizard.Contracts.Exceptions;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
@@ -14,17 +13,13 @@ public sealed class RegisterAccountHandler(IAccountRepository repository, IAccou
 {
     public async Task<AccountDto> Handle(RegisterAccountCommand request, CancellationToken cancellationToken)
     {
-        var email = request.Email?.Trim();
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 254 || !new EmailAddressAttribute().IsValid(email))
-            throw new ApplicationErrorException("Enter a valid email address.", "BAD_USER_INPUT");
-        if (string.IsNullOrEmpty(request.Password) || request.Password.Length < 12)
-            throw new ApplicationErrorException("Password must be at least 12 characters.", "BAD_USER_INPUT");
+        var email = request.Email!.Trim();
 
         var normalizedEmail = email.ToUpperInvariant();
         if (await repository.FindByNormalizedEmail(normalizedEmail, cancellationToken) is not null)
             throw AccountExists();
 
-        var passwordHash = passwordHasher.Hash(email, request.Password);
+        var passwordHash = passwordHasher.Hash(email, request.Password!);
         var account = await repository.Create(email, normalizedEmail, passwordHash, cancellationToken);
         if (account is null)
             throw AccountExists();

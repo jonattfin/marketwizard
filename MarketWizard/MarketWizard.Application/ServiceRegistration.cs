@@ -1,5 +1,7 @@
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MarketWizard.Application.Behaviors;
 using MarketWizard.Modules.Catalog;
 using MarketWizard.Modules.MarketData;
 using MarketWizard.Modules.Sentiment;
@@ -15,7 +17,9 @@ public static class ServiceRegistration
             typeof(MarketDataModule).Assembly,
             typeof(CatalogModule).Assembly,
             typeof(WorkspaceModule).Assembly,
-            typeof(SentimentModule).Assembly));
+            typeof(SentimentModule).Assembly)
+            .AddOpenBehavior(typeof(ValidationBehavior<,>)));
+        builder.Services.AddValidatorsFromAssembly(typeof(WorkspaceModule).Assembly);
 
         builder.AddMarketDataModuleServices();
         builder.AddCatalogModuleServices();

@@ -1,5 +1,7 @@
-using MarketWizard.Application;
 using System.Reflection;
+using FluentValidation;
+using MarketWizard.Application;
+using MarketWizard.Contracts.Exceptions;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MarketWizard.Modules.Catalog.Application.Queries;
@@ -15,6 +17,47 @@ namespace MarketWizard.Dispatch.Tests;
 
 public class MediatorRegistrationTests
 {
+    [Fact]
+    public async Task Invalid_workspace_command_fails_before_repository_dispatch()
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
+        builder.AddApplicationServices();
+        TestRepositoryRegistration.AddRepositories(builder.Services);
+        var repository = new RecordingWatchlistRepository();
+        builder.Services.AddSingleton<IWatchlistRepository>(repository);
+        using var host = builder.Build();
+        using var scope = host.Services.CreateScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+
+        var exception = await Assert.ThrowsAsync<ApplicationErrorException>(() =>
+            sender.Send(new CreateWatchlistCommand(Guid.NewGuid(), "  ")));
+
+        Assert.Equal("Watchlist name must contain 1 to 100 characters.", exception.Message);
+        Assert.Equal("BAD_USER_INPUT", exception.Code);
+        Assert.Empty(repository.Calls);
+    }
+
+    [Fact]
+    public async Task Validation_pipeline_passes_cancellation_to_async_validators()
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
+        builder.AddApplicationServices();
+        TestRepositoryRegistration.AddRepositories(builder.Services);
+        var repository = new RecordingWatchlistRepository();
+        builder.Services.AddSingleton<IWatchlistRepository>(repository);
+        builder.Services.AddSingleton<IValidator<CreateWatchlistCommand>, BlockingCreateWatchlistValidator>();
+        using var host = builder.Build();
+        using var scope = host.Services.CreateScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        using var cancellation = new CancellationTokenSource();
+
+        var dispatch = sender.Send(new CreateWatchlistCommand(Guid.NewGuid(), "Valid name"), cancellation.Token);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => dispatch);
+        Assert.Empty(repository.Calls);
+    }
+
     [Fact]
     public async Task Market_queries_route_to_cron_repository_with_exact_arguments()
     {
@@ -113,7 +156,8 @@ public class MediatorRegistrationTests
         builder.Services.AddSingleton<IAccountPasswordHasher>(passwordHasher);
         builder.Services.AddSingleton<IWatchlistRepository>(watchlistRepository);
         using var host = builder.Build();
-        var sender = host.Services.GetRequiredService<ISender>();
+        using var scope = host.Services.CreateScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var userId = Guid.NewGuid();
         var watchlistId = Guid.NewGuid();
         var itemId = Guid.NewGuid();
@@ -303,6 +347,16 @@ public class MediatorRegistrationTests
             VerifyCall = (email, passwordHash, password);
             return true;
         }
+    }
+
+    private sealed class BlockingCreateWatchlistValidator : AbstractValidator<CreateWatchlistCommand>
+    {
+        public BlockingCreateWatchlistValidator() =>
+            RuleFor(command => command.Name).MustAsync(async (_, cancellationToken) =>
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return true;
+            });
     }
 }
 

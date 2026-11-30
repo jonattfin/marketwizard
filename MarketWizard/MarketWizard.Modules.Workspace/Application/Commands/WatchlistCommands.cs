@@ -47,11 +47,9 @@ public sealed class AddEtfToWatchlistHandler(IWatchlistRepository repository)
     {
         if (!await repository.WatchlistExists(request.UserId, request.WatchlistId, cancellationToken))
             throw WatchlistCommandValidation.WatchlistNotFound();
-        if (request.Isin <= 0 || string.IsNullOrWhiteSpace(request.Theme))
-            throw new ApplicationErrorException("A valid ETF theme and ISIN are required.", "BAD_USER_INPUT");
 
         var result = await repository.AddEtfToWatchlist(
-            request.UserId, request.WatchlistId, request.Theme, request.Isin, cancellationToken);
+            request.UserId, request.WatchlistId, request.Theme!, request.Isin, cancellationToken);
         return result.Status switch
         {
             AddWatchlistItemStatus.Added => result.Item!,
@@ -80,12 +78,7 @@ public sealed class RemoveWatchlistItemHandler(IWatchlistRepository repository)
 internal static class WatchlistCommandValidation
 {
     public static string NormalizeName(string? name)
-    {
-        name = name?.Trim();
-        if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
-            throw new ApplicationErrorException("Watchlist name must contain 1 to 100 characters.", "BAD_USER_INPUT");
-        return name;
-    }
+        => name?.Trim() ?? string.Empty;
 
     public static ApplicationErrorException WatchlistNotFound() =>
         new("The watchlist was not found.", "NOT_FOUND");

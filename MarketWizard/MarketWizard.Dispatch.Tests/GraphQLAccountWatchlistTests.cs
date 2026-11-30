@@ -104,6 +104,9 @@ public class GraphQLAccountWatchlistTests
         var forbiddenAdd = await ExecuteAsync(otherUser,
             $"mutation {{ addEtfToWatchlist(watchlistId: \"{watchlistId}\", theme: \"Defense-ETFs\", isin: 1) {{ id }} }}");
         Assert.Equal("NOT_FOUND", GetErrorCode(forbiddenAdd));
+        var invalidEtfForMissingWatchlist = await ExecuteAsync(owner,
+            $"mutation {{ addEtfToWatchlist(watchlistId: \"{Guid.NewGuid()}\", theme: \"  \", isin: 0) {{ id }} }}");
+        Assert.Equal("BAD_USER_INPUT", GetErrorCode(invalidEtfForMissingWatchlist));
         var forbiddenRename = await ExecuteAsync(otherUser,
             $"mutation {{ updateWatchlist(id: \"{watchlistId}\", name: \"Stolen\") {{ id }} }}");
         Assert.Equal("NOT_FOUND", GetErrorCode(forbiddenRename));

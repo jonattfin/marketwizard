@@ -51,19 +51,8 @@ public sealed class AddEtfPurchaseHandler(IPersonalPortfolioRepository repositor
 {
     public async Task<PortfolioEtfPurchaseDto> Handle(AddEtfPurchaseCommand request, CancellationToken cancellationToken)
     {
-        if (request.Isin <= 0 || string.IsNullOrWhiteSpace(request.Theme))
-            throw new ApplicationErrorException("A valid ETF theme and ISIN are required.", "BAD_USER_INPUT");
-        if (request.PricePerShare <= 0 || request.Shares <= 0 ||
-            request.PricePerShare > PersonalPortfolioCommandValidation.MaximumStoredValue ||
-            request.Shares > PersonalPortfolioCommandValidation.MaximumStoredValue ||
-            decimal.Round(request.PricePerShare, 6) != request.PricePerShare ||
-            decimal.Round(request.Shares, 6) != request.Shares)
-            throw new ApplicationErrorException(
-                "Price per share and number of shares must be positive and have at most 6 decimal places.",
-                "BAD_USER_INPUT");
-
         var result = await repository.AddEtfPurchase(
-            request.UserId, request.PortfolioId, request.Theme, request.Isin,
+            request.UserId, request.PortfolioId, request.Theme!, request.Isin,
             request.PricePerShare, request.Shares, cancellationToken);
         return result.Status switch
         {
@@ -93,12 +82,7 @@ internal static class PersonalPortfolioCommandValidation
     public const decimal MaximumStoredValue = 999999999999.999999m;
 
     public static string NormalizeName(string? name)
-    {
-        name = name?.Trim();
-        if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
-            throw new ApplicationErrorException("Portfolio name must contain 1 to 100 characters.", "BAD_USER_INPUT");
-        return name;
-    }
+        => name?.Trim() ?? string.Empty;
 
     public static ApplicationErrorException PortfolioNotFound() =>
         new("The portfolio was not found.", "NOT_FOUND");
