@@ -25,3 +25,7 @@ MarketWizard is a modular monolith: `MarketWizard.Server` is still the single de
 This structure creates code and registration boundaries, not independent data ownership. All modules still use one `MarketWizardContext`, PostgreSQL database, and migration history. In particular, watchlist items and portfolio purchases reference ETF catalogue rows through database foreign keys. Keep those relationships explicit until a separate data-boundary change defines stable ETF identifiers and migration behavior.
 
 The host remains responsible for authentication, GraphQL HTTP/WebSocket endpoints, and the in-memory market update subscription. The market refresh runs every five minutes and sentiment refresh runs daily at 03:00; both schedules remain in the same process.
+
+## Local observability
+
+The AppHost includes Seq for local development and sends the server's OpenTelemetry logs and traces to it alongside the Aspire dashboard; metrics continue to use the configured OTLP dashboard exporter. Seq data is stored in a Docker-managed volume, and the AppHost accepts Seq's EULA for local startup. Keep this resource local-only: do not expose it to untrusted networks or treat its default configuration as production-ready, and manage the persistent volume's retention and sensitive telemetry deliberately.

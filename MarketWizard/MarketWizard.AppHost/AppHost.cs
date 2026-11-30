@@ -7,12 +7,18 @@ var marketWizardDb = postgres.AddDatabase("MarketWizard");
 
 var marketWizardCache = builder.AddRedis("MarketWizardCache");
 
+var seq = builder.AddSeq("seq")
+    .WithDataVolume()
+    .WithEnvironment("ACCEPT_EULA", "Y")
+    .ExcludeFromManifest();
+
 var server = builder.AddDotnetProject("server", "../MarketWizard.Server/MarketWizard.Server.csproj")
     .WithHttpHealthCheck("/health")
     .WithExternalHttpEndpoints()
     .WithReference(marketWizardDb)
     .WaitFor(marketWizardDb)
-    .WithReference(marketWizardCache);
+    .WithReference(marketWizardCache)
+    .WithReference(seq);
 
 var webfrontend = builder.AddNextJsApp("webfrontend", "../frontend")
     .WithReference(server)
