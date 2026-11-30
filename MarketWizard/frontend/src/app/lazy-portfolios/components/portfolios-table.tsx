@@ -1,9 +1,8 @@
 import { Center, FormatNumber, Stack, Table, Tag } from "@chakra-ui/react";
-import { LazyPortfolioType } from "@/shared/types";
 import Link from "next/link";
-
 import { PortfoliosBarChart } from "@/app/lazy-portfolios/components/portfolios-bar-chart";
 import LineChart from "./lineChart";
+import type { LazyPortfolioType } from "@/shared/types";
 
 type PortfoliosTableType = {
   items: LazyPortfolioType[];
@@ -12,6 +11,10 @@ type PortfoliosTableType = {
 export const PortfoliosTable = ({ items }: PortfoliosTableType) => {
   return (
     <Stack>
+      <p>
+        Illustrative demo values only: the summary metrics below are seeded and
+        are not calculated from historical market data.
+      </p>
       <Stack width="full" gap="5">
         <Table.Root size="sm" variant="outline">
           <Table.Header>
@@ -39,7 +42,7 @@ export const PortfoliosTable = ({ items }: PortfoliosTableType) => {
             {items.map((item) => (
               <Table.Row key={item.id}>
                 <Table.Cell>
-                  <Link href={"/lazy-portfolios/" + item.id}>{item.name}</Link>
+                  <Link href={`/lazy-portfolios/${item.id}`}>{item.name}</Link>
                 </Table.Cell>
                 <Table.Cell textAlign="end">
                   <Tag.Root

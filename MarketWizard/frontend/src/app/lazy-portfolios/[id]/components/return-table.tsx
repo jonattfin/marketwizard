@@ -1,19 +1,26 @@
 "use client";
 
-import { FormatNumber, Stack, Table, Tag } from "@chakra-ui/react";
-import { random } from "es-toolkit";
-import { LazyPortfolioItemType } from "@/shared/types";
+import { FormatNumber, Stack, Table, Tag, Text } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
-import { paginate } from "@/shared/pagination";
 import { PageControls } from "@/shared/page-controls";
+import { paginate } from "@/shared/pagination";
+import {
+  calculateHoldingReturns,
+  type HistoricalPrice,
+} from "@/shared/portfolio-history";
+import type { LazyPortfolioItemType } from "@/shared/types";
 
 export type ReturnTableType = {
   items: LazyPortfolioItemType[];
+  pricesByTicker: Record<string, HistoricalPrice[]>;
 };
 
-export const ReturnTable = ({ items }: ReturnTableType) => {
+export const ReturnTable = ({ items, pricesByTicker }: ReturnTableType) => {
   const [page, setPage] = useState(1);
-  const tableData = useMemo(() => buildTableData(items), [items]);
+  const tableData = useMemo(
+    () => buildTableData(items, pricesByTicker),
+    [items, pricesByTicker],
+  );
   const pageSize = 10;
   const { currentPage, items: pageItems } = paginate(
     tableData.items,
@@ -21,7 +28,9 @@ export const ReturnTable = ({ items }: ReturnTableType) => {
     pageSize,
   );
 
-  const renderPercentage = (value: number) => {
+  const renderPercentage = (value: number | null) => {
+    if (value === null) return <Text>—</Text>;
+
     return (
       <Tag.Root
         size="md"
@@ -42,7 +51,6 @@ export const ReturnTable = ({ items }: ReturnTableType) => {
 
   return (
     <Stack>
-      <div>&nbsp;</div>
       <Table.Root size="sm">
         <Table.Header>
           <Table.Row>
@@ -77,21 +85,23 @@ export const ReturnTable = ({ items }: ReturnTableType) => {
   );
 };
 
-function buildTableData(items: LazyPortfolioItemType[]) {
-  const nextValue = () => random(-0.5, 0.5);
-
-  const tableItems = items.map((item) => ({
-    id: item.id,
-    ticker: item.ticker,
-    name: item.name,
-    ytd: nextValue(),
-    "1m": nextValue(),
-    "6m": nextValue(),
-    "1y": nextValue(),
-    "5y": nextValue(),
-  }));
+function buildTableData(
+  items: LazyPortfolioItemType[],
+  pricesByTicker: Record<string, HistoricalPrice[]>,
+) {
+  const returns = calculateHoldingReturns(items, pricesByTicker);
+  const returnsByTicker = new Map(
+    returns.map((itemReturn) => [itemReturn.ticker, itemReturn]),
+  );
 
   return {
-    items: tableItems,
+    items: items.map((item) => ({
+      ...item,
+      ytd: returnsByTicker.get(item.ticker)?.ytd ?? null,
+      "1m": returnsByTicker.get(item.ticker)?.["1m"] ?? null,
+      "6m": returnsByTicker.get(item.ticker)?.["6m"] ?? null,
+      "1y": returnsByTicker.get(item.ticker)?.["1y"] ?? null,
+      "5y": returnsByTicker.get(item.ticker)?.["5y"] ?? null,
+    })),
   };
 }

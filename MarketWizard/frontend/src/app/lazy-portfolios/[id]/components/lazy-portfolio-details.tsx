@@ -1,14 +1,15 @@
 "use client";
 
-import { AllocationTable } from "@/app/lazy-portfolios/[id]/components/allocation-table";
-import { PortfolioReturns } from "@/app/lazy-portfolios/[id]/components/portfolio-returns";
 import { Breadcrumb, Stack, Tabs } from "@chakra-ui/react";
-import { LuSquareCheck, LuUser } from "react-icons/lu";
-import { CorrelationTable } from "@/app/lazy-portfolios/[id]/components/correlation-table";
-import { LazyPortfolioType } from "@/shared/types";
 import { useQuery } from "@tanstack/react-query";
-import Loading from "@/shared/loading";
+import { LuSquareCheck, LuUser } from "react-icons/lu";
+import { AllocationTable } from "@/app/lazy-portfolios/[id]/components/allocation-table";
+import { CorrelationTable } from "@/app/lazy-portfolios/[id]/components/correlation-table";
+import { PortfolioReturns } from "@/app/lazy-portfolios/[id]/components/portfolio-returns";
 import { getLazyPortfolioById } from "@/shared/graphql";
+import Loading from "@/shared/loading";
+import type { HistoricalPrice } from "@/shared/portfolio-history";
+import type { LazyPortfolioType } from "@/shared/types";
 
 const useLazyPortfolioById = (id: string) => {
   return useQuery<LazyPortfolioType | null>({
@@ -25,6 +26,32 @@ export default function LazyPortfolioDetails({
   id,
 }: Readonly<LazyPortfolioDetailsType>) {
   const { isPending, error, data: portfolio } = useLazyPortfolioById(id);
+  const tickers = [
+    ...new Set((portfolio?.items ?? []).map((item) => item.ticker)),
+  ].sort();
+  const tickerParameter = tickers.join(",");
+  const {
+    data: history,
+    isPending: isHistoryPending,
+    error: historyError,
+  } = useQuery({
+    queryKey: ["portfolio-history", tickerParameter],
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/portfolio-history?tickers=${encodeURIComponent(tickerParameter)}`,
+      );
+      const result = (await response.json()) as {
+        error?: string;
+        pricesByTicker?: Record<string, HistoricalPrice[]>;
+      };
+      if (!response.ok) {
+        throw new Error(result.error ?? "Historical prices are unavailable.");
+      }
+      return result.pricesByTicker ?? {};
+    },
+    enabled: Boolean(portfolio && tickerParameter),
+    staleTime: 60 * 60 * 1000,
+  });
 
   if (isPending) return <Loading />;
   if (error || !portfolio) return `Page ${error}`;
@@ -68,11 +95,21 @@ export default function LazyPortfolioDetails({
           </Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="Performance">
-          <PortfolioReturns items={portfolio?.items} />
+          <PortfolioReturns
+            items={portfolio.items}
+            pricesByTicker={history}
+            isHistoryPending={isHistoryPending && Boolean(tickerParameter)}
+            historyError={historyError}
+          />
         </Tabs.Content>
         <Tabs.Content value="Correlations">
           <div style={{ width: "100%", height: "100%", overflow: "auto" }}>
-            <CorrelationTable items={portfolio?.items} />
+            <CorrelationTable
+              items={portfolio.items}
+              pricesByTicker={history}
+              isHistoryPending={isHistoryPending && Boolean(tickerParameter)}
+              historyError={historyError}
+            />
           </div>
         </Tabs.Content>
       </Tabs.Root>
