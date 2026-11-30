@@ -62,6 +62,20 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.ToTable("CronJobs");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.DailySentimentSnapshot", b =>
+                {
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Date");
+
+                    b.ToTable("FearAndGreedSnapshots");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", b =>
                 {
                     b.Property<int>("EtfThemeId")

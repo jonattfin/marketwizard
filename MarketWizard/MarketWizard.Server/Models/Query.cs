@@ -59,6 +59,9 @@ public class Query
     public Task<IndicePerformanceDataDto> GetIndices(ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetIndicesQuery(), cancellationToken);
 
+    public Task<SentimentSnapshotDto?> GetSentiment(ISender sender, CancellationToken cancellationToken) =>
+        sender.Send(new GetSentimentQuery(), cancellationToken);
+
     public Task<TopNewsDataDto> GetTopNews(string[] countries, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetTopNewsQuery(countries), cancellationToken);
 

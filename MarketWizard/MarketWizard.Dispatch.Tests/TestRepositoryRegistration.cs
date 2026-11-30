@@ -15,6 +15,8 @@ internal static class TestRepositoryRegistration
         services.AddSingleton(DispatchProxy.Create<IWatchlistRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IPersonalPortfolioRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IMiscRepository, UnusedRepository>());
+        services.AddSingleton(DispatchProxy.Create<ISentimentRepository, UnusedRepository>());
+        services.AddSingleton(DispatchProxy.Create<IFearAndGreedSource, UnusedRepository>());
         services.AddSingleton<IAccountPasswordHasher, UnusedAccountPasswordHasher>();
     }
 }

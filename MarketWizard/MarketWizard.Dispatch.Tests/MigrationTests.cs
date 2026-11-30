@@ -26,7 +26,8 @@ public class MigrationTests
                 "20261129143000_AddEtfAndLazyPortfolios",
                 "20261129163000_AddCronJobDateIndex",
                 "20261129172052_AddAccountsAndWatchlists",
-                "20261129195220_AddPersonalPortfolios"
+                "20261129195220_AddPersonalPortfolios",
+                "20261130111251_AddFearAndGreedSnapshots"
             },
             db.Database.GetMigrations());
 
@@ -102,8 +103,17 @@ public class MigrationTests
             index.Table == "PortfolioEtfPurchases" && index.IsUnique);
         Assert.DoesNotContain(portfolioMigration.UpOperations, operation =>
             operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
+        var sentimentMigration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261130111251_AddFearAndGreedSnapshots"],
+            db.Database.ProviderName!);
+        var sentimentTable = Assert.Single(sentimentMigration.UpOperations.OfType<CreateTableOperation>());
+        Assert.Equal("FearAndGreedSnapshots", sentimentTable.Name);
+        Assert.Equal(new[] { "Date" }, sentimentTable.PrimaryKey!.Columns);
+        Assert.Equal(new[] { "Date", "Data" }, sentimentTable.Columns.Select(column => column.Name));
+        Assert.DoesNotContain(sentimentMigration.UpOperations, operation =>
+            operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
         var currentModelShape = GetModelShape(db.Model);
-        var migrationModelShape = GetModelShape(portfolioMigration.TargetModel);
+        var migrationModelShape = GetModelShape(sentimentMigration.TargetModel);
         Assert.Equal(currentModelShape.Length, migrationModelShape.Length);
         for (var modelIndex = 0; modelIndex < currentModelShape.Length; modelIndex++)
             Assert.True(

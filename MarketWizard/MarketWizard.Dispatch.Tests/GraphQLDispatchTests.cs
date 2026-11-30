@@ -38,6 +38,28 @@ public class GraphQLDispatchTests
         }
     }
 
+    [Fact]
+    public async Task Sentiment_query_returns_the_persisted_snapshot_shape()
+    {
+        var (app, recorder) = await CreateApp();
+        await using (app)
+        {
+            using var response = await app.GetTestClient().PostAsJsonAsync("/graphql", new
+            {
+                query = "{ sentiment { score rating history { value } indicators { name rating } } }"
+            });
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Assert.True(response.IsSuccessStatusCode, result.ToString());
+            Assert.False(result.TryGetProperty("errors", out _), result.ToString());
+            var sentiment = result.GetProperty("data").GetProperty("sentiment");
+            Assert.Equal(61.5, sentiment.GetProperty("score").GetDouble());
+            Assert.Equal("greed", sentiment.GetProperty("rating").GetString());
+            Assert.Equal("Market momentum", sentiment.GetProperty("indicators")[0].GetProperty("name").GetString());
+            Assert.IsType<GetSentimentQuery>(Assert.Single(recorder.Requests));
+        }
+    }
+
     [Theory]
     [InlineData("{ lazyPortfolios(pageNumber: 2, pageSize: 7) { numberOfLazyPortfolios } }", 2, 7)]
     [InlineData("{ lazyPortfolios { numberOfLazyPortfolios } }", 1, 5)]
@@ -151,6 +173,9 @@ public class GraphQLRecordingMediator : DispatchProxy
         object? result = args[0] switch
         {
             GetGainersQuery => new GainersDataDto(new List<GainersDto> { new(SectorType.Technology, 2.5, "US") }),
+            GetSentimentQuery => new SentimentSnapshotDto(
+                new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 61.5, "greed", [],
+                [new SentimentIndicatorDto("market_momentum_sp500", "Market momentum", 42, "fear", [])]),
             GetLazyPortfoliosQuery => new LazyPortfolioDtoItems(0, []),
             GetEtfsQuery => Array.Empty<EtfThemeDto>(),
             GetEtfPageQuery => new EtfThemeDtoItems(0, []),

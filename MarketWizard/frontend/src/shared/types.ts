@@ -161,6 +161,28 @@ export type IndicePerformanceDataType = {
   date?: Date;
 };
 
+export type SentimentPointType = {
+  date: string;
+  value: number;
+  rating?: string | null;
+};
+
+export type SentimentIndicatorType = {
+  key: string;
+  name: string;
+  value: number;
+  rating: string;
+  history: SentimentPointType[];
+};
+
+export type SentimentSnapshotType = {
+  date: string;
+  score: number;
+  rating: string;
+  history: SentimentPointType[];
+  indicators: SentimentIndicatorType[];
+};
+
 export enum SectorType {
   BasicMaterials = "Basic Materials",
   Telecom = "Telecom",

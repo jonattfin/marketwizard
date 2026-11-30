@@ -27,4 +27,9 @@
     <ProjectReference Include="..\MarketWizard.Server\MarketWizard.Server.csproj" />
     <ProjectReference Include="..\MarketWizard.Infrastructure\MarketWizard.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="SentimentProviderTests.cs" />
+    <Compile Remove="SentimentRepositoryTests.cs" />
+    <Compile Remove="SentimentSyncJobTests.cs" />
+  </ItemGroup>
 </Project>

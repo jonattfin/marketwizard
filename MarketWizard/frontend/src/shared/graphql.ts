@@ -8,6 +8,7 @@ import {
   type PortfolioEtfPurchaseType,
   type SectorPerformanceDataType,
   SectorType,
+  type SentimentSnapshotType,
   type SessionType,
   type TopNewsDataType,
   type TreeMapType,
@@ -57,6 +58,7 @@ async function query<T>(
 }
 
 const indicesQuery = gql`query Indices { indices { date items { id name countryCode regularMarketChangePercent regularMarketPrice } } }`;
+const sentimentQuery = gql`query Sentiment { sentiment { date score rating history { date value rating } indicators { key name value rating history { date value rating } } } }`;
 const newsQuery = gql`query TopNews($countries: [String!]!) { topNews(countries: $countries) { date items { id text date sentiment country source description url } } }`;
 const gainersQuery = gql`query TopGainers($countries: [String!]!, $period: String!) { topGainers(countries: $countries, period: $period) { date items { type change country } } }`;
 const losersQuery = gql`query TopLosers($countries: [String!]!, $period: String!) { topLosers(countries: $countries, period: $period) { date items { type change country } } }`;
@@ -278,6 +280,10 @@ function normalizePortfolio(portfolio: GraphPortfolio): LazyPortfolioType {
 export async function getIndices() {
   return (await query<{ indices: IndicePerformanceDataType }>(indicesQuery))
     .indices;
+}
+export async function getSentiment() {
+  return (await query<{ sentiment: SentimentSnapshotType | null }>(sentimentQuery))
+    .sentiment;
 }
 export async function getTopNews(countries: string[]) {
   return (await query<{ topNews: TopNewsDataType }>(newsQuery, { countries }))

@@ -1,19 +1,6 @@
-import {
-  Link,
-  Stack,
-  Text,
-  Blockquote,
-  Grid,
-  GridItem,
-  Badge,
-  Flex,
-  StackSeparator,
-  Breadcrumb,
-} from "@chakra-ui/react";
-import LineChart3 from "@/app/sentiment/components/lineChart3";
-
-import {JSX, useMemo} from "react";
-import {Metadata} from "next";
+import { Blockquote, Breadcrumb, Link, Stack, Text } from "@chakra-ui/react";
+import type { Metadata } from "next";
+import SentimentContent from "@/app/sentiment/components/sentiment-content";
 
 export const metadata: Metadata = {
   title: "Investor Sentiment - Market Wizard",
@@ -21,8 +8,6 @@ export const metadata: Metadata = {
 };
 
 export default function Sentiment() {
-  const items = useMemo<ItemType[]>(() => createItems(), []);
-
   return (
     <>
       <Breadcrumb.Root>
@@ -30,7 +15,7 @@ export default function Sentiment() {
           <Breadcrumb.Item>
             <Breadcrumb.Link href="/">Home</Breadcrumb.Link>
           </Breadcrumb.Item>
-          <Breadcrumb.Separator/>
+          <Breadcrumb.Separator />
           <Breadcrumb.Item>
             <Breadcrumb.CurrentLink data-testid={"sentiment-link"}>
               Fear & Greed Index
@@ -39,57 +24,18 @@ export default function Sentiment() {
         </Breadcrumb.List>
       </Breadcrumb.Root>
 
-      <Stack separator={<>&nbsp;</>}>
+      <Stack gap="3">
         <div>&nbsp;</div>
         <Text textStyle="m">What emotion is driving the market now?</Text>
         <Link variant="underline" href={"#faq"}>
           Learn more about the index
         </Link>
-
-        <div>&nbsp;</div>
-        <Blockquote.Root>
-          <Blockquote.Content>7 FEAR & GREED INDICATORS</Blockquote.Content>
-        </Blockquote.Root>
       </Stack>
       <div>&nbsp;</div>
-      <Stack
-        separator={
-          <Stack>
-            <StackSeparator/>
-            <div>&nbsp;</div>
-          </Stack>
-        }
-      >
-        {items.map((item) => {
-          return (
-            <Grid
-              key={item.id}
-              templateColumns={{
-                base: "1fr",
-                md: "repeat(1, 1fr)",
-                lg: "repeat(3, 1fr)",
-              }}
-              gap="6"
-            >
-              <GridItem colSpan={2}>
-                <Flex gap="4" justify="space-between">
-                  <div>
-                    <div>{item.title}</div>
-                    <div>{item.subtitle}</div>
-                  </div>
-                  <div>
-                    <Badge colorPalette="red" size={"lg"}>
-                      {item.sentiment}
-                    </Badge>
-                  </div>
-                </Flex>
-                {item.chart}
-              </GridItem>
-              <GridItem>{item.text}</GridItem>
-            </Grid>
-          );
-        })}
-      </Stack>
+      <Blockquote.Root>
+        <Blockquote.Content>FEAR &amp; GREED INDEX</Blockquote.Content>
+      </Blockquote.Root>
+      <SentimentContent />
       <div>&nbsp;</div>
       <div id={"faq"}>
         <Blockquote.Root>
@@ -142,56 +88,4 @@ export default function Sentiment() {
       </div>
     </>
   );
-}
-
-type ItemType = {
-  id: number;
-  title: string;
-  subtitle: string;
-  sentiment: string;
-  chart: JSX.Element;
-  text: string;
-};
-
-function createItems(): ItemType[] {
-  return [
-    {
-      id: 1,
-      title: "Market Momentum",
-      subtitle: "S&P 500 and its 125-day moving average",
-      chart: <LineChart3/>,
-      sentiment: "Fear",
-      text: `
-    It’s useful to look at stock market levels compared to where they’ve been over the past few months. 
-    When the S&P 500 is above its moving or rolling average of the prior 125 trading days, that’s a sign of positive momentum. 
-    But if the index is below this average, it shows investors are getting skittish. 
-    The Fear & Greed Index uses slowing momentum as a signal for Fear and a growing momentum for Greed.
-    `,
-    },
-    {
-      id: 2,
-      title: "Stock price strength",
-      subtitle: "Net new 52-week highs and lows on the NYSE",
-      chart: <LineChart3/>,
-      sentiment: "Extreme fear",
-      text: `
-    A few big stocks can skew returns for the market. 
-    It’s important to also know how many stocks are doing well versus those that are struggling. 
-    This shows the number of stocks on the NYSE at 52-week highs compared to those at 52-week lows. 
-    When there are many more highs than lows, that’s a bullish sign and signals Greed.
-    `,
-    },
-    {
-      id: 3,
-      title: "Stock price breath",
-      subtitle: "McClellan Volume Summation Index",
-      chart: <LineChart3/>,
-      sentiment: "Extreme fear",
-      text: `
-    The market is made up of thousands of stocks. And on any given day, investors are actively buying and selling them. 
-    This measure looks at the amount, or volume, of shares on the NYSE that are rising compared to the number of shares that are falling. 
-    A low (or even negative) number is a bearish sign. The Fear & Greed Index uses decreasing trading volume as a signal for Fear.
-    `,
-    },
-  ];
 }

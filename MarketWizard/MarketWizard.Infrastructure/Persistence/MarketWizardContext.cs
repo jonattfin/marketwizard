@@ -15,10 +15,12 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
     public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
     public DbSet<PersonalPortfolio> PersonalPortfolios => Set<PersonalPortfolio>();
     public DbSet<PortfolioEtfPurchase> PortfolioEtfPurchases => Set<PortfolioEtfPurchase>();
+    public DbSet<DailySentimentSnapshot> FearAndGreedSnapshots => Set<DailySentimentSnapshot>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<CronJob>().HasIndex(x => x.Date);
+        modelBuilder.Entity<DailySentimentSnapshot>().HasKey(x => x.Date);
         modelBuilder.Entity<LazyPortfolio>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<LazyPortfolioHolding>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<LazyPortfolioHolding>()
