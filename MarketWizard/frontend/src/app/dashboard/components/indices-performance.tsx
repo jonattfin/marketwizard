@@ -2,7 +2,7 @@
 
 import Loading from "@/shared/loading";
 import { getIndices } from "@/shared/graphql";
-import { Grid, GridItem } from "@chakra-ui/react";
+import { Grid, GridItem, Text } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { IndicePerformanceDataType } from "@/shared/types";
 
@@ -30,7 +30,10 @@ const IndicesPerformance = ({ onCountryChanged }: IndicesPerformanceType) => {
   const countries = useContext(CountryContext);
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${error}`;
+  if (error && !data)
+    return (
+      <Text role="alert">Unable to load indices. Please try again later.</Text>
+    );
 
   const selectedIndices = data?.items
     ?.filter((item) => countries.includes(item.countryCode))
@@ -47,12 +50,21 @@ const IndicesPerformance = ({ onCountryChanged }: IndicesPerformanceType) => {
       }}
       gap="6"
     >
-      <GridItem colSpan={3}>
+      <GridItem colSpan={{ base: 1, lg: 3 }} minW={0}>
         <Suspense fallback={<Loading />}>
           <WorldMap data={selectedIndices}></WorldMap>
         </Suspense>
       </GridItem>
       <GridItem>
+        <Text fontSize="sm" color="fg.muted">
+          Market data source and price delay are not provided. Check the update
+          time before relying on these figures.
+        </Text>
+        {error && (
+          <Text role="status">
+            Could not refresh indices; showing the last available data.
+          </Text>
+        )}
         <IndicesTable {...{ data, countries, onCountryChanged }}></IndicesTable>
       </GridItem>
     </Grid>

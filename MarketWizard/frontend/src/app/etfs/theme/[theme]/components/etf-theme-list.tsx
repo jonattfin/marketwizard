@@ -2,14 +2,12 @@
 
 import {
   Breadcrumb,
-  ButtonGroup,
-  Center,
   Grid,
   GridItem,
-  IconButton,
   Image,
-  Pagination,
+  Input,
   Table,
+  Text,
 } from "@chakra-ui/react";
 
 import Link from "next/link";
@@ -17,9 +15,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { EtfThemeByIdType } from "@/shared/types";
 import Loading from "@/shared/loading";
 import { getEtfById } from "@/shared/graphql";
-import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { useState } from "react";
 import { paginate } from "@/shared/pagination";
+import { PageControls } from "@/shared/page-controls";
+import { filterFunds } from "@/app/etfs/discovery";
 
 export type EtfThemeListProps = {
   theme: string;
@@ -37,12 +36,15 @@ const useEtfTheme = (theme: string) => {
 export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
   const { isPending, error, data: etf } = useEtfTheme(theme);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
 
   if (isPending) return <Loading />;
-  if (error || !etf) return `Page ${error}`;
+  if (error) return <Text color="red.500">Unable to load ETF theme.</Text>;
+  if (!etf) return <Text>ETF theme not found.</Text>;
 
   const pageSize = 10;
-  const { currentPage, items } = paginate(etf.items, page, pageSize);
+  const filtered = filterFunds(etf.items, search);
+  const { currentPage, items } = paginate(filtered, page, pageSize);
 
   return (
     <>
@@ -76,10 +78,24 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
         <GridItem colSpan={2}></GridItem>
       </Grid>
 
+      <Input
+        my="4"
+        aria-label="Search ETFs in this theme"
+        placeholder="Search funds by name, identifier or attributes"
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+          setPage(1);
+        }}
+      />
+      <Text mb="4">{filtered.length} funds found</Text>
+      {filtered.length === 0 && (
+        <Text>No funds match your search in this theme.</Text>
+      )}
       <Table.Root size="sm">
         <Table.Header>
           <Table.Row>
-            <Table.ColumnHeader>ETF name / ISIN</Table.ColumnHeader>
+            <Table.ColumnHeader>ETF name / catalog ID</Table.ColumnHeader>
             <Table.ColumnHeader>Fund size</Table.ColumnHeader>
             <Table.ColumnHeader>TER</Table.ColumnHeader>
             <Table.ColumnHeader>Use of profits</Table.ColumnHeader>
@@ -91,9 +107,12 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
           {items.map((item) => (
             <Table.Row key={item.isin}>
               <Table.Cell>
-                <Link href={`/etfs/isin/${item.isin}?theme=${encodeURIComponent(theme)}`}>
+                <Link
+                  href={`/etfs/isin/${item.isin}?theme=${encodeURIComponent(theme)}`}
+                >
                   {item.name}
                 </Link>
+                <Text fontSize="sm">Catalog ID: {item.isin}</Text>
               </Table.Cell>
               <Table.Cell>{item.fundSize}</Table.Cell>
               <Table.Cell>{item.ter}</Table.Cell>
@@ -105,36 +124,7 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
         </Table.Body>
       </Table.Root>
 
-      <Center mt="4">
-        <Pagination.Root
-          count={etf.items.length}
-          pageSize={pageSize}
-          page={currentPage}
-          onPageChange={(details) => setPage(details.page)}
-        >
-          <ButtonGroup variant="ghost" size="xs" wrap="wrap" css={{ "& button": { minWidth: "24px", height: "24px", fontSize: "10px", paddingInline: "0" } }}>
-            <Pagination.PrevTrigger asChild>
-              <IconButton>
-                <LuChevronLeft />
-              </IconButton>
-            </Pagination.PrevTrigger>
-
-            <Pagination.Items
-              render={(page) => (
-                <IconButton fontSize="xs" variant={{ base: "ghost", _selected: "outline" }}>
-                  {page.value}
-                </IconButton>
-              )}
-            />
-
-            <Pagination.NextTrigger asChild>
-              <IconButton>
-                <LuChevronRight />
-              </IconButton>
-            </Pagination.NextTrigger>
-          </ButtonGroup>
-        </Pagination.Root>
-      </Center>
+      <PageControls count={filtered.length} pageSize={pageSize} page={currentPage} onPageChange={setPage} />
     </>
   );
 }

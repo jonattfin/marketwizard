@@ -1,6 +1,6 @@
 "use client";
 
-import { Breadcrumb, Flex, Group, Table, Text } from "@chakra-ui/react";
+import { Breadcrumb, Flex, Grid, Group, Heading, Text } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { AddToPortfolioButton } from "@/app/etfs/isin/[isin]/components/add-to-portfolio-button";
 import { AddToWatchlistButton } from "@/app/etfs/isin/[isin]/components/add-to-watchlist-button";
@@ -42,36 +42,52 @@ export const EtfDetails = ({
           </Breadcrumb.Item>
           <Breadcrumb.Separator />
           <Breadcrumb.Item>
+            <Breadcrumb.Link
+              href={`/etfs/theme/${encodeURIComponent(theme ?? "")}`}
+            >
+              {catalog.data?.name ?? "Theme"}
+            </Breadcrumb.Link>
+          </Breadcrumb.Item>
+          <Breadcrumb.Separator />
+          <Breadcrumb.Item>
             <Breadcrumb.CurrentLink>{fund.name}</Breadcrumb.CurrentLink>
           </Breadcrumb.Item>
         </Breadcrumb.List>
       </Breadcrumb.Root>
+      <Heading mt="6">{fund.name}</Heading>
+      <Text mt="2">Catalog ID: {fund.isin}</Text>
       <Flex justify="flex-end" my="4">
         <Group>
           <AddToWatchlistButton isin={isin} theme={theme} />
           <AddToPortfolioButton isin={isin} theme={theme} />
         </Group>
       </Flex>
-      <Table.Root size="sm">
-        <Table.Header>
-          <Table.Row>
-            <Table.ColumnHeader>TER</Table.ColumnHeader>
-            <Table.ColumnHeader>Distribution policy</Table.ColumnHeader>
-            <Table.ColumnHeader>Replication</Table.ColumnHeader>
-            <Table.ColumnHeader>Fund size</Table.ColumnHeader>
-            <Table.ColumnHeader>Fund domicile</Table.ColumnHeader>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          <Table.Row>
-            <Table.Cell>{fund.ter}</Table.Cell>
-            <Table.Cell>{fund.useOfProfits}</Table.Cell>
-            <Table.Cell>{fund.replicationMethod}</Table.Cell>
-            <Table.Cell>{fund.fundSize}</Table.Cell>
-            <Table.Cell>{fund.fundDomicile}</Table.Cell>
-          </Table.Row>
-        </Table.Body>
-      </Table.Root>
+      <Heading size="md" mb="4">
+        Fund details
+      </Heading>
+      <Grid
+        as="dl"
+        templateColumns={{ base: "1fr", md: "repeat(2, 1fr)" }}
+        gap="4"
+      >
+        {[
+          ["TER", fund.ter],
+          ["Distribution policy", fund.useOfProfits],
+          ["Replication", fund.replicationMethod],
+          ["Fund size", fund.fundSize],
+          ["Fund domicile", fund.fundDomicile],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <Text as="dt" fontWeight="bold">
+              {label}
+            </Text>
+            <Text as="dd">{value ?? "Not available"}</Text>
+          </div>
+        ))}
+      </Grid>
+      <Text mt="6">
+        Holdings, listings and performance are not available in the catalog.
+      </Text>
     </>
   );
 };

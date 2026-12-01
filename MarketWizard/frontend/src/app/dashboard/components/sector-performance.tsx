@@ -7,6 +7,7 @@ import {
   Splitter,
   Table,
   Tag,
+  Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
@@ -64,10 +65,20 @@ const SectorPerformanceTable = () => {
   };
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${error}`;
+  if (error && !data)
+    return (
+      <Text role="alert">
+        Unable to load sector performance. Please try again later.
+      </Text>
+    );
 
   return (
     <>
+      {error && (
+        <Text role="status">
+          Could not refresh sector performance; showing the last available data.
+        </Text>
+      )}
       <Flex gap="4" justify={"space-evenly"}>
         <Splitter.Root
           panels={[{ id: "a" }, { id: "b" }]}

@@ -6,44 +6,92 @@ import {
   CloseButton,
   Drawer,
   Flex,
-  HStack,
   Icon,
+  Menu,
   Portal,
   Switch,
+  Text,
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { FaMoon, FaSun, FaUserCircle } from "react-icons/fa";
-import { LuMenu } from "react-icons/lu";
+import { LuChevronDown, LuMenu } from "react-icons/lu";
 import { toaster } from "@/components/ui/toaster";
 import type { ThemeContextType } from "@/shared/context/theme-context";
 import { getSession, logoutAccount } from "@/shared/graphql";
 import { Logo } from "@/shared/logo";
 import { queryClient } from "@/shared/queryClient";
 
-const links = [
-  { name: "Home", href: "/" },
-  { name: "Investor sentiment", href: "/sentiment" },
-  { name: "Maps", href: "/maps" },
-  { name: "Lazy Portfolios", href: "/lazy-portfolios" },
-  { name: "My Portfolios", href: "/portfolios" },
-  { name: "ETFs", href: "/etfs" },
-  { name: "Watchlist", href: "/watchlist" },
+const navigationGroups = [
+  {
+    name: "Explore markets",
+    links: [
+      { name: "Investor sentiment", href: "/sentiment" },
+      { name: "Maps", href: "/maps" },
+      { name: "ETFs", href: "/etfs" },
+    ],
+  },
+  {
+    name: "Portfolios & watchlist",
+    links: [
+      { name: "Lazy Portfolios", href: "/lazy-portfolios" },
+      { name: "My Portfolios", href: "/portfolios" },
+      { name: "Watchlist", href: "/watchlist" },
+    ],
+  },
 ];
 
-const MenuLinks = ({ isMobile = false }) => {
-  const LinkComponent = isMobile ? VStack : HStack;
-
+const MenuLinks = ({
+  isMobile = false,
+  onNavigate,
+}: {
+  isMobile?: boolean;
+  onNavigate?: () => void;
+}) => {
   return (
-    <LinkComponent gap={isMobile ? 4 : 8} align="center">
-      {links.map((link) => (
-        <Link key={link.name} href={link.href}>
-          {link.name}
-        </Link>
-      ))}
-    </LinkComponent>
+    <Flex
+      direction={isMobile ? "column" : "row"}
+      gap={isMobile ? 6 : 4}
+      align={isMobile ? "stretch" : "center"}
+    >
+      <Link href="/" onClick={onNavigate}>
+        Home
+      </Link>
+      {navigationGroups.map((group) =>
+        isMobile ? (
+          <VStack key={group.name} align="stretch" gap={3}>
+            <Text fontWeight="bold">{group.name}</Text>
+            {group.links.map((link) => (
+              <Link key={link.href} href={link.href} onClick={onNavigate}>
+                {link.name}
+              </Link>
+            ))}
+          </VStack>
+        ) : (
+          <Menu.Root key={group.name}>
+            <Menu.Trigger asChild>
+              <Button variant="ghost">
+                {group.name}
+                <LuChevronDown />
+              </Button>
+            </Menu.Trigger>
+            <Portal>
+              <Menu.Positioner>
+                <Menu.Content>
+                  {group.links.map((link) => (
+                    <Menu.Item key={link.href} value={link.href} asChild>
+                      <Link href={link.href}>{link.name}</Link>
+                    </Menu.Item>
+                  ))}
+                </Menu.Content>
+              </Menu.Positioner>
+            </Portal>
+          </Menu.Root>
+        ),
+      )}
+    </Flex>
   );
 };
 
@@ -100,12 +148,16 @@ const AuthControl = () => {
 };
 
 const MobileDrawer = () => {
-  const { open, onToggle } = useDisclosure();
+  const { open, onOpen, onClose } = useDisclosure();
 
   return (
-    <Drawer.Root open={open} onOpenChange={onToggle} size="full">
+    <Drawer.Root
+      open={open}
+      onOpenChange={(details) => (details.open ? onOpen() : onClose())}
+      size="full"
+    >
       <Drawer.Trigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" aria-label="Open navigation menu">
           <Icon color="blue.600">
             <LuMenu />
           </Icon>
@@ -121,7 +173,7 @@ const MobileDrawer = () => {
               </Drawer.Title>
             </Drawer.Header>
             <Drawer.Body>
-              <MenuLinks isMobile />
+              <MenuLinks isMobile onNavigate={onClose} />
             </Drawer.Body>
             <Drawer.CloseTrigger asChild>
               <CloseButton size="md" />

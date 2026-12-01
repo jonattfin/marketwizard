@@ -1,18 +1,25 @@
 "use client";
 
-import { Accordion, Flex, Grid, GridItem, Icon } from "@chakra-ui/react";
+import { Accordion, Grid, GridItem, Icon } from "@chakra-ui/react";
 import MarketPerformance from "@/app/dashboard/components/market-performance";
 import IndicesPerformance from "@/app/dashboard/components/indices-performance";
+import PersonalOverview from "@/app/dashboard/components/personal-overview";
 import YoutubeVideo from "@/app/dashboard/components/youtube-video";
 import SectorPerformance from "@/app/dashboard/components/sector-performance";
-import { LuActivity, LuAxis3D, LuScale, LuNewspaper } from "react-icons/lu";
+import {
+  LuActivity,
+  LuAxis3D,
+  LuScale,
+  LuNewspaper,
+  LuBriefcase,
+} from "react-icons/lu";
 // import {MarketTreemap} from "@/shared/treemap";
 
 import News from "@/app/dashboard/components/news";
 import { CountryContext } from "@/shared/context/country-context";
 
 import { useCountries } from "@/shared/use-countries";
-import {ReactNode} from "react";
+import { ReactNode } from "react";
 
 export default function Dashboard() {
   const { countries, onCountryChanged } = useCountries();
@@ -34,7 +41,7 @@ export default function Dashboard() {
         }}
         gap="6"
       >
-        <GridItem colSpan={3}>
+        <GridItem colSpan={{ base: 1, lg: 3 }} minW={0}>
           <Accordion.Root
             multiple
             defaultValue={leftItems.map((item) => item.value)}
@@ -61,31 +68,29 @@ export default function Dashboard() {
         </GridItem>
 
         <GridItem>
-          <Flex gap="4" direction="column">
-            <Accordion.Root
-              multiple
-              defaultValue={rightItems.map((item) => item.value)}
-              size={"md"}
-            >
-              {rightItems.map((item) => (
-                <Accordion.Item key={item.value} value={item.value}>
-                  <Accordion.ItemTrigger>
-                    <Icon fontSize="lg" color="orange.300">
-                      {item.icon}
-                    </Icon>
-                    {item.title}
-                    <Accordion.ItemIndicator />
-                  </Accordion.ItemTrigger>
-                  <Accordion.ItemContent>
-                    <Accordion.ItemBody>
-                      {item.content}
-                      <div>&nbsp;</div>
-                    </Accordion.ItemBody>
-                  </Accordion.ItemContent>
-                </Accordion.Item>
-              ))}
-            </Accordion.Root>
-          </Flex>
+          <Accordion.Root
+            multiple
+            defaultValue={rightItems.map((item) => item.value)}
+            size={"md"}
+          >
+            {rightItems.map((item) => (
+              <Accordion.Item key={item.value} value={item.value}>
+                <Accordion.ItemTrigger>
+                  <Icon fontSize="lg" color="orange.300">
+                    {item.icon}
+                  </Icon>
+                  {item.title}
+                  <Accordion.ItemIndicator />
+                </Accordion.ItemTrigger>
+                <Accordion.ItemContent>
+                  <Accordion.ItemBody>
+                    {item.content}
+                    <div>&nbsp;</div>
+                  </Accordion.ItemBody>
+                </Accordion.ItemContent>
+              </Accordion.Item>
+            ))}
+          </Accordion.Root>
         </GridItem>
       </Grid>
     </CountryContext.Provider>
@@ -97,8 +102,7 @@ type ItemType = {
   icon: ReactNode;
   title: string;
   content: ReactNode;
-}
-
+};
 
 function getLeftItems(): ItemType[] {
   return [
@@ -125,6 +129,12 @@ function getLeftItems(): ItemType[] {
 
 function getRightItems(): ItemType[] {
   return [
+    {
+      value: "personal-overview",
+      icon: <LuBriefcase />,
+      title: "Watchlists and portfolios",
+      content: <PersonalOverview />,
+    },
     // {
     //   value: "tree-maps",
     //   icon: <LuFolderSearch/>,

@@ -7,7 +7,7 @@ import {
   getTopIndustries,
   getWorstIndustries,
 } from "@/shared/graphql";
-import { FormatNumber, Table, Tag } from "@chakra-ui/react";
+import { FormatNumber, Table, Tag, Text } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import {
   GainersDataType,
@@ -77,36 +77,92 @@ export const TopGainers = ({ period }: { period: number }) => {
   const { isPending, error, data } = useGainers(period);
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${error}`;
+  if (error && !data)
+    return (
+      <Text role="alert">
+        Unable to load market performance. Please try again later.
+      </Text>
+    );
 
-  return <SharedComponent {...data} />;
+  return (
+    <>
+      {error && (
+        <Text role="status">
+          Could not refresh market performance; showing the last available data.
+        </Text>
+      )}
+      <SharedComponent {...data} />
+    </>
+  );
 };
 
 export const TopLosers = ({ period }: { period: number }) => {
   const { isPending, error, data } = useLosers(period);
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${error}`;
+  if (error && !data)
+    return (
+      <Text role="alert">
+        Unable to load market performance. Please try again later.
+      </Text>
+    );
 
-  return <SharedComponent {...data} />;
+  return (
+    <>
+      {error && (
+        <Text role="status">
+          Could not refresh market performance; showing the last available data.
+        </Text>
+      )}
+      <SharedComponent {...data} />
+    </>
+  );
 };
 
 export const TopIndustries = ({ period }: { period: number }) => {
   const { isPending, error, data } = useTopIndustries(period);
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${error}`;
+  if (error && !data)
+    return (
+      <Text role="alert">
+        Unable to load market performance. Please try again later.
+      </Text>
+    );
 
-  return <SharedComponent {...data} />;
+  return (
+    <>
+      {error && (
+        <Text role="status">
+          Could not refresh market performance; showing the last available data.
+        </Text>
+      )}
+      <SharedComponent {...data} />
+    </>
+  );
 };
 
 export const WorstIndusties = ({ period }: { period: number }) => {
   const { isPending, error, data } = useWorstIndustries(period);
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${error}`;
+  if (error && !data)
+    return (
+      <Text role="alert">
+        Unable to load market performance. Please try again later.
+      </Text>
+    );
 
-  return <SharedComponent {...data} />;
+  return (
+    <>
+      {error && (
+        <Text role="status">
+          Could not refresh market performance; showing the last available data.
+        </Text>
+      )}
+      <SharedComponent {...data} />
+    </>
+  );
 };
 
 type SharedType = {
@@ -123,7 +179,10 @@ const SharedComponent = ({ items, date }: SharedType) => {
           {pagination.items.map((item) => (
             <Table.Row key={`${item.country}:${item.type}`}>
               <Table.Cell>
-                <div>{item.type}<CountryBadge country={item.country} /></div>
+                <div>
+                  {item.type}
+                  <CountryBadge country={item.country} />
+                </div>
               </Table.Cell>
               <Table.Cell textAlign="end">
                 <Tag.Root

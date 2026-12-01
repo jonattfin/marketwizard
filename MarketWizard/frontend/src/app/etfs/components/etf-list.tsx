@@ -1,33 +1,31 @@
 "use client";
 
 import { EtfThemeType } from "@/shared/types";
-import { Breadcrumb, Card, Grid, Image } from "@chakra-ui/react";
+import { Breadcrumb, Card, Grid, Image, Input, Text } from "@chakra-ui/react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import Loading from "@/shared/loading";
-import { getEtfPage } from "@/shared/graphql";
+import { getEtfs } from "@/shared/graphql";
 import { PageControls } from "@/shared/page-controls";
 import { useState } from "react";
-
-const useEtfThemes = (pageNumber: number, pageSize: number) => {
-  const { isPending, error, data } = useQuery<{
-    numberOfEtfThemes: number;
-    items: EtfThemeType[];
-  }>({
-    queryKey: ["etf", pageNumber, pageSize],
-    queryFn: () => getEtfPage(pageNumber, pageSize),
-  });
-
-  return { isPending, error, data: data ?? { numberOfEtfThemes: 0, items: [] } };
-};
+import { paginate } from "@/shared/pagination";
+import { filterThemes } from "../discovery";
 
 export function EtfList() {
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const pageSize = 10;
-  const { isPending, error, data } = useEtfThemes(page, pageSize);
+  const { isPending, error, data } = useQuery({
+    queryKey: ["etf-themes"],
+    queryFn: getEtfs,
+  });
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${JSON.stringify(error)}`;
+  if (error || !data)
+    return <Text color="red.500">Unable to load ETF themes.</Text>;
+
+  const filtered = filterThemes(data, search);
+  const { currentPage, items } = paginate(filtered, page, pageSize);
 
   return (
     <>
@@ -42,7 +40,21 @@ export function EtfList() {
           </Breadcrumb.Item>
         </Breadcrumb.List>
       </Breadcrumb.Root>
-      <div>&nbsp;</div>
+      <Text mt="4" fontSize="2xl" fontWeight="bold">
+        Discover ETFs by theme
+      </Text>
+      <Input
+        my="4"
+        aria-label="Search ETF themes"
+        placeholder="Search themes"
+        value={search}
+        onChange={(event) => {
+          setSearch(event.target.value);
+          setPage(1);
+        }}
+      />
+      <Text mb="4">{filtered.length} themes found</Text>
+      {filtered.length === 0 && <Text>No themes match your search.</Text>}
       <Grid
         templateColumns={{
           base: "1fr",
@@ -51,7 +63,7 @@ export function EtfList() {
         }}
         gap="6"
       >
-        {data.items.map((etf) => (
+        {items.map((etf) => (
           <div key={etf.id}>
             <EtfCard etf={etf} />
           </div>
@@ -59,8 +71,8 @@ export function EtfList() {
       </Grid>
       <br />
       <PageControls
-        count={data.numberOfEtfThemes}
-        page={page}
+        count={filtered.length}
+        page={currentPage}
         pageSize={pageSize}
         onPageChange={setPage}
       />
@@ -74,7 +86,7 @@ type EtfCardType = {
 
 function EtfCard({ etf }: EtfCardType) {
   return (
-    <Link href={`/etfs/theme/${etf.theme}`}>
+    <Link href={`/etfs/theme/${encodeURIComponent(etf.theme)}`}>
       <Card.Root overflow="hidden" variant={"subtle"}>
         <Image src={`${etf.imageUrl}`} height={250} alt=""></Image>
         <Card.Body gap="2">
