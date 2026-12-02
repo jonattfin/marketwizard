@@ -146,6 +146,7 @@ public sealed class WatchlistRepository(MarketWizardContext db) : IWatchlistRepo
         watchlist.Id,
         watchlist.Name,
         watchlist.Items.OrderBy(item => item.AddedAt)
+            .ThenBy(item => item.Id)
             .Select(item => new WatchlistItemDto(item.Id, item.Isin, item.EtfFund.Name, item.EtfThemeId))
             .ToArray());
 }

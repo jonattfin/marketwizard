@@ -10,10 +10,8 @@ import {
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
 import { SectorPerformanceDataType, SectorType } from "@/shared/types";
 import Loading from "@/shared/loading";
-import { getSectorPerformance } from "@/shared/graphql";
 import { drop, take } from "es-toolkit";
 import { useContext } from "react";
 import {
@@ -34,22 +32,23 @@ import { CountryContext } from "@/shared/context/country-context";
 import { lastUpdatedAt } from "@/shared/helpers";
 import { CountryBadge } from "@/shared/country-badge";
 import {
-  DashboardPagination,
-  useDashboardPagination,
+  DashboardCursorControls,
+  DashboardCursorError,
+  useDashboardCursor,
 } from "./table-pagination";
 
 const useSectorPerformance = () => {
   const countries = useContext(CountryContext);
 
-  return useQuery<SectorPerformanceDataType>({
-    queryKey: ["sector-performance", countries],
-    queryFn: () => getSectorPerformance(countries),
-  });
+  return useDashboardCursor<SectorPerformanceDataType["items"][number]>(
+    "sectorPerformance",
+    countries,
+  );
 };
 
 const SectorPerformanceTable = () => {
-  const { isPending, error, data } = useSectorPerformance();
-  const pagination = useDashboardPagination(data?.items ?? []);
+  const pagination = useSectorPerformance();
+  const { isPending, error, data } = pagination;
 
   const orientation = useBreakpointValue<"horizontal" | "vertical">({
     base: "vertical",
@@ -58,18 +57,20 @@ const SectorPerformanceTable = () => {
 
   const minH = orientation === "horizontal" ? 60 : 700;
 
-  const midpoint = Math.ceil(pagination.items.length / 2);
+  const items = data?.nodes ?? [];
+  const midpoint = Math.ceil(items.length / 2);
   const arrays = {
-    leftArray: take(pagination.items, midpoint),
-    rightArray: drop(pagination.items, midpoint),
+    leftArray: take(items, midpoint),
+    rightArray: drop(items, midpoint),
   };
 
   if (isPending) return <Loading />;
   if (error && !data)
     return (
-      <Text role="alert">
-        Unable to load sector performance. Please try again later.
-      </Text>
+      <DashboardCursorError
+        {...pagination}
+        message="Unable to load sector performance. Please try again later."
+      />
     );
 
   return (
@@ -95,7 +96,10 @@ const SectorPerformanceTable = () => {
         </Splitter.Root>
       </Flex>
       {lastUpdatedAt(data?.date)}
-      <DashboardPagination {...pagination} />
+      <DashboardCursorControls
+        {...pagination}
+        hasNextPage={data?.pageInfo.hasNextPage ?? false}
+      />
     </>
   );
 };

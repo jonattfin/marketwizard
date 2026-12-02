@@ -7,6 +7,7 @@ using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Infrastructure.Persistence.Entities;
 using MarketWizard.Modules.Workspace.Infrastructure.Repositories;
 using MarketWizard.Server.Extensions;
+using MarketWizard.Server.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -20,6 +21,33 @@ namespace MarketWizard.Dispatch.Tests;
 
 public class GraphQLAccountWatchlistTests
 {
+    [Fact]
+    public async Task Watchlist_items_connection_pages_and_respects_ownership()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        using var owner = await RegisterAsync(fixture, "items-owner@example.com");
+        using var other = await RegisterAsync(fixture, "items-other@example.com");
+        using var anonymous = fixture.App.GetTestClient();
+        var created = await ExecuteAsync(owner, "mutation { createWatchlist(name: \"Items\") { id } }");
+        var id = created.GetProperty("data").GetProperty("createWatchlist").GetProperty("id").GetString();
+        foreach (var theme in new[] { "Defense-ETFs", "AI-ETFs" })
+            await ExecuteAsync(owner, $"mutation {{ addEtfToWatchlist(watchlistId: \"{id}\", theme: \"{theme}\", isin: 1) {{ id }} }}");
+
+        var query = $"{{ watchlist(id: \"{id}\") {{ itemsConnection(first: 1) {{ totalCount nodes {{ id }} pageInfo {{ hasNextPage endCursor }} }} }} }}";
+        var result = await ExecuteAsync(owner, query);
+        Assert.False(result.TryGetProperty("errors", out _), result.ToString());
+        var first = result.GetProperty("data").GetProperty("watchlist").GetProperty("itemsConnection");
+        Assert.Equal(2, first.GetProperty("totalCount").GetInt32());
+        Assert.True(first.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+        var cursor = first.GetProperty("pageInfo").GetProperty("endCursor").GetString();
+        var next = await ExecuteAsync(owner, $"{{ watchlist(id: \"{id}\") {{ itemsConnection(first: 1, after: \"{cursor}\") {{ nodes {{ id }} pageInfo {{ hasNextPage }} }} }} }}");
+        Assert.False(next.TryGetProperty("errors", out _), next.ToString());
+        var second = next.GetProperty("data").GetProperty("watchlist").GetProperty("itemsConnection");
+        Assert.NotEqual(first.GetProperty("nodes")[0].GetProperty("id").GetString(), second.GetProperty("nodes")[0].GetProperty("id").GetString());
+        Assert.False(second.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, (await ExecuteAsync(other, query)).GetProperty("data").GetProperty("watchlist").ValueKind);
+        Assert.Equal("UNAUTHENTICATED", GetErrorCode(await ExecuteAsync(anonymous, query)));
+    }
     [Fact]
     public async Task GraphQL_session_is_available_anonymously_and_rest_routes_are_absent()
     {
@@ -352,6 +380,7 @@ public class GraphQLAccountWatchlistTests
             builder.Services.AddScoped<IPersonalPortfolioRepository, PersonalPortfolioRepository>();
             builder.Services.AddAccountAuthentication(builder.Environment);
             builder.Services.AddGraphQLServices();
+            builder.Services.AddGraphQLServer().AddTypeExtension<WatchlistItemsTypeExtension>();
 
             var app = builder.Build();
             app.UseAuthentication();

@@ -1,9 +1,8 @@
 "use client";
 
 import { FormatNumber, Stack, Table, Tag, Text } from "@chakra-ui/react";
-import { useMemo, useState } from "react";
-import { PageControls } from "@/shared/page-controls";
-import { paginate } from "@/shared/pagination";
+import { useMemo } from "react";
+import { HoldingsPageControls, useHoldingsPage } from "./holdings-page";
 import {
   calculateHoldingReturns,
   type HistoricalPrice,
@@ -11,22 +10,19 @@ import {
 import type { LazyPortfolioItemType } from "@/shared/types";
 
 export type ReturnTableType = {
+  portfolioId: number;
   items: LazyPortfolioItemType[];
   pricesByTicker: Record<string, HistoricalPrice[]>;
 };
 
-export const ReturnTable = ({ items, pricesByTicker }: ReturnTableType) => {
-  const [page, setPage] = useState(1);
+export const ReturnTable = ({ portfolioId, items, pricesByTicker }: ReturnTableType) => {
+  const page = useHoldingsPage(portfolioId);
   const tableData = useMemo(
     () => buildTableData(items, pricesByTicker),
     [items, pricesByTicker],
   );
-  const pageSize = 10;
-  const { currentPage, items: pageItems } = paginate(
-    tableData.items,
-    page,
-    pageSize,
-  );
+  const returnsById = new Map(tableData.items.map((item) => [item.id, item]));
+  const pageItems = (page.data?.nodes ?? []).map((item) => returnsById.get(item.id)).filter((item) => item !== undefined);
 
   const renderPercentage = (value: number | null) => {
     if (value === null) return <Text>—</Text>;
@@ -51,6 +47,8 @@ export const ReturnTable = ({ items, pricesByTicker }: ReturnTableType) => {
 
   return (
     <Stack>
+      {page.isPending && <Text>Loading holdings…</Text>}
+      {page.error && <Text>Unable to load holdings.</Text>}
       <Table.Root size="sm">
         <Table.Header>
           <Table.Row>
@@ -75,12 +73,7 @@ export const ReturnTable = ({ items, pricesByTicker }: ReturnTableType) => {
           ))}
         </Table.Body>
       </Table.Root>
-      <PageControls
-        count={tableData.items.length}
-        page={currentPage}
-        pageSize={pageSize}
-        onPageChange={setPage}
-      />
+      <HoldingsPageControls page={page} />
     </Stack>
   );
 };

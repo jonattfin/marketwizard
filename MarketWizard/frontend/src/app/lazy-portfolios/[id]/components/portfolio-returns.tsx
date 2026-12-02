@@ -18,6 +18,7 @@ import {
 } from "@/shared/portfolio-history";
 
 export type PortfolioReturnsType = {
+    portfolioId: number;
     items: LazyPortfolioItemType[];
     pricesByTicker?: Record<string, HistoricalPrice[]>;
     isHistoryPending: boolean;
@@ -25,6 +26,7 @@ export type PortfolioReturnsType = {
 };
 
 export const PortfolioReturns = ({
+                                     portfolioId,
                                      items,
                                      pricesByTicker,
                                      isHistoryPending,
@@ -91,7 +93,7 @@ export const PortfolioReturns = ({
                     />
                 </LineChart>
             </Chart.Root>
-            <ReturnTable items={items} pricesByTicker={pricesByTicker ?? {}}/>
+            <ReturnTable portfolioId={portfolioId} items={items} pricesByTicker={pricesByTicker ?? {}}/>
         </>
     );
 };

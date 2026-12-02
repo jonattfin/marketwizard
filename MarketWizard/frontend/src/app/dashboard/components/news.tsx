@@ -2,9 +2,7 @@
 
 import { Box, Icon, Table, Text } from "@chakra-ui/react";
 import Loading from "@/shared/loading";
-import { getTopNews } from "@/shared/graphql";
 import { TopNewsDataType } from "@/shared/types";
-import { useQuery } from "@tanstack/react-query";
 import { useContext } from "react";
 import { CountryContext } from "@/shared/context/country-context";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -12,28 +10,32 @@ import { LuInfo } from "react-icons/lu";
 import { lastUpdatedAt } from "@/shared/helpers";
 import { CountryBadge } from "@/shared/country-badge";
 import {
-  DashboardPagination,
+  DashboardCursorControls,
+  DashboardCursorError,
   dashboardPageSize,
-  useDashboardPagination,
+  useDashboardCursor,
 } from "./table-pagination";
 
 const useTopNews = () => {
   const countries = useContext(CountryContext);
 
-  return useQuery<TopNewsDataType>({
-    queryKey: ["top-news", countries],
-    queryFn: () => getTopNews(countries),
-  });
+  return useDashboardCursor<TopNewsDataType["items"][number]>(
+    "topNews",
+    countries,
+  );
 };
 
 const News = () => {
-  const { isPending, error, data } = useTopNews();
-  const pagination = useDashboardPagination(data?.items ?? []);
+  const pagination = useTopNews();
+  const { isPending, error, data } = pagination;
 
   if (isPending) return <Loading />;
   if (error && !data)
     return (
-      <Text role="alert">Unable to load news. Please try again later.</Text>
+      <DashboardCursorError
+        {...pagination}
+        message="Unable to load news. Please try again later."
+      />
     );
 
   return (
@@ -53,7 +55,7 @@ const News = () => {
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {pagination.items.map((item, index) => (
+            {(data?.nodes ?? []).map((item, index) => (
               <Table.Row key={`${item.country}:${item.id}`}>
                 <Table.Cell>
                   {`${(pagination.currentPage - 1) * dashboardPageSize + index + 1}. ${item.text}`}{" "}
@@ -71,7 +73,10 @@ const News = () => {
         </Table.Root>
       </Box>
       {lastUpdatedAt(data?.date)}
-      <DashboardPagination {...pagination} />
+      <DashboardCursorControls
+        {...pagination}
+        hasNextPage={data?.pageInfo.hasNextPage ?? false}
+      />
     </>
   );
 };

@@ -1,29 +1,43 @@
 "use client";
 
-import { Box, FormatNumber, Switch, Table, Tag } from "@chakra-ui/react";
+import { Box, FormatNumber, Switch, Table, Tag, Text } from "@chakra-ui/react";
 import { IndicePerformanceDataType } from "@/shared/types";
 import { HiCheck, HiX } from "react-icons/hi";
 import { lastUpdatedAt } from "@/shared/helpers";
 import { CountryBadge } from "@/shared/country-badge";
 import {
-  DashboardPagination,
-  useDashboardPagination,
+  DashboardCursorControls,
+  DashboardCursorError,
+  useDashboardCursor,
 } from "@/app/dashboard/components/table-pagination";
 
 export type IndiceTableType = {
-  data: IndicePerformanceDataType | undefined;
   countries: string[];
   onCountryChanged: (countryCode: string, checked: boolean) => void;
 };
 
 export const IndicesTable = ({
-  data,
   countries,
   onCountryChanged,
 }: Readonly<IndiceTableType>) => {
-  const pagination = useDashboardPagination(data?.items ?? []);
+  const pagination =
+    useDashboardCursor<IndicePerformanceDataType["items"][number]>("indices");
+  const { data, isPending, error } = pagination;
+  if (isPending) return <Text>Loading indices...</Text>;
+  if (error && !data)
+    return (
+      <DashboardCursorError
+        {...pagination}
+        message="Unable to load indices. Please try again later."
+      />
+    );
   return (
     <>
+      {error && (
+        <Text role="status">
+          Could not refresh indices; showing the last available data.
+        </Text>
+      )}
       <Box overflowX="auto">
         <Table.Root size="sm" interactive>
           <Table.Header>
@@ -35,7 +49,7 @@ export const IndicesTable = ({
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {pagination.items.map((item) => (
+            {(data?.nodes ?? []).map((item) => (
               <Table.Row key={item.id}>
                 <Table.Cell>
                   {item.name}
@@ -92,7 +106,10 @@ export const IndicesTable = ({
         </Table.Root>
       </Box>
       {lastUpdatedAt(data?.date)}
-      <DashboardPagination {...pagination} />
+      <DashboardCursorControls
+        {...pagination}
+        hasNextPage={data?.pageInfo.hasNextPage ?? false}
+      />
     </>
   );
 };

@@ -65,7 +65,7 @@ const IndicesPerformance = ({ onCountryChanged }: IndicesPerformanceType) => {
             Could not refresh indices; showing the last available data.
           </Text>
         )}
-        <IndicesTable {...{ data, countries, onCountryChanged }}></IndicesTable>
+        <IndicesTable {...{ countries, onCountryChanged }}></IndicesTable>
       </GridItem>
     </Grid>
   );

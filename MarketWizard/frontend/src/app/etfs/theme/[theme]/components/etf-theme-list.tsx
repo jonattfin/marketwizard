@@ -2,8 +2,10 @@
 
 import {
   Breadcrumb,
+  Button,
   Grid,
   GridItem,
+  HStack,
   Image,
   Input,
   Table,
@@ -11,40 +13,36 @@ import {
 } from "@chakra-ui/react";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import type { EtfThemeByIdType } from "@/shared/types";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Loading from "@/shared/loading";
-import { getEtfById } from "@/shared/graphql";
+import { getThemeDetail, getThemeFunds } from "../funds-graphql";
 import { useState } from "react";
-import { paginate } from "@/shared/pagination";
-import { PageControls } from "@/shared/page-controls";
-import { filterFunds } from "@/app/etfs/discovery";
 
 export type EtfThemeListProps = {
   theme: string;
 };
 
-const useEtfTheme = (theme: string) => {
-  const { isPending, error, data } = useQuery<EtfThemeByIdType | null>({
-    queryKey: ["etf", theme],
-    queryFn: () => getEtfById(theme),
-  });
-
-  return { isPending, error, data: data };
-};
-
 export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
-  const { isPending, error, data: etf } = useEtfTheme(theme);
-  const [page, setPage] = useState(1);
+  return <ThemeDetail key={theme} theme={theme} />;
+}
+
+function ThemeDetail({ theme }: Readonly<EtfThemeListProps>) {
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [search, setSearch] = useState("");
+  const { isPending, error, data: etf } = useQuery({
+    queryKey: ["etf-theme-detail", theme],
+    queryFn: () => getThemeDetail(theme),
+  });
+  const funds = useQuery({
+    queryKey: ["etf-theme-funds", theme, search, cursors[cursors.length - 1]],
+    queryFn: () => getThemeFunds(theme, 10, cursors[cursors.length - 1], search),
+    enabled: !!etf,
+    placeholderData: keepPreviousData,
+  });
 
   if (isPending) return <Loading />;
   if (error) return <Text color="red.500">Unable to load ETF theme.</Text>;
   if (!etf) return <Text>ETF theme not found.</Text>;
-
-  const pageSize = 10;
-  const filtered = filterFunds(etf.items, search);
-  const { currentPage, items } = paginate(filtered, page, pageSize);
 
   return (
     <>
@@ -85,11 +83,13 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
         value={search}
         onChange={(event) => {
           setSearch(event.target.value);
-          setPage(1);
+          setCursors([null]);
         }}
       />
-      <Text mb="4">{filtered.length} funds found</Text>
-      {filtered.length === 0 && (
+      {funds.isPending && <Loading />}
+      {funds.error && <Text color="red.500">Unable to load ETF funds.</Text>}
+      {funds.data && <Text mb="4">{funds.data.totalCount} funds found</Text>}
+      {funds.data?.totalCount === 0 && (
         <Text>No funds match your search in this theme.</Text>
       )}
       <Table.Root size="sm">
@@ -104,7 +104,7 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {items.map((item) => (
+          {funds.data?.nodes.map((item) => (
             <Table.Row key={item.isin}>
               <Table.Cell>
                 <Link
@@ -124,7 +124,13 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
         </Table.Body>
       </Table.Root>
 
-      <PageControls count={filtered.length} pageSize={pageSize} page={currentPage} onPageChange={setPage} />
+      <HStack justify="center" aria-label="ETF funds pagination">
+        <Button disabled={funds.isPlaceholderData || cursors.length === 1 || !funds.data} onClick={() => setCursors((previous) => previous.slice(0, -1))}>Previous</Button>
+        <Button disabled={funds.isPlaceholderData || !funds.data?.pageInfo.hasNextPage || !funds.data.pageInfo.endCursor} onClick={() => {
+          const cursor = funds.data?.pageInfo.endCursor;
+          if (cursor) setCursors((previous) => [...previous, cursor]);
+        }}>Next</Button>
+      </HStack>
     </>
   );
 }

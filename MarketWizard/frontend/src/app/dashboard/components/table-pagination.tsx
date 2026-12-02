@@ -1,10 +1,88 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button, Center, Text } from "@chakra-ui/react";
+import { getDashboardPage, type DashboardList } from "../dashboard-connection";
 import { paginate } from "../../../shared/pagination";
 import { PageControls } from "../../../shared/page-controls";
 
 export const dashboardPageSize = 10;
+
+export function useDashboardCursor<T>(
+  list: DashboardList,
+  countries: string[] = [],
+  period?: string,
+) {
+  const identity = JSON.stringify([list, countries, period]);
+  const [state, setState] = useState<{
+    identity: string;
+    cursors: (string | null)[];
+  }>({ identity, cursors: [null] });
+  if (state.identity !== identity) setState({ identity, cursors: [null] });
+  const cursors = state.identity === identity ? state.cursors : [null];
+  const after = cursors[cursors.length - 1];
+  const query = useQuery({
+    queryKey: ["dashboard-connection", list, countries, period, after],
+    queryFn: () => getDashboardPage<T>(list, countries, period, after),
+  });
+  const next = () => {
+    const cursor = query.data?.pageInfo.endCursor;
+    if (query.data?.pageInfo.hasNextPage && cursor)
+      setState({ identity, cursors: [...cursors, cursor] });
+  };
+  const previous = () => {
+    if (cursors.length > 1)
+      setState({ identity, cursors: cursors.slice(0, -1) });
+  };
+  return { ...query, currentPage: cursors.length, next, previous };
+}
+
+export function DashboardCursorControls({
+  currentPage,
+  hasNextPage,
+  next,
+  previous,
+}: {
+  currentPage: number;
+  hasNextPage: boolean;
+  next: () => void;
+  previous: () => void;
+}) {
+  if (currentPage === 1 && !hasNextPage) return null;
+  return (
+    <Center mt="4" gap="2">
+      <Button size="xs" disabled={currentPage === 1} onClick={previous}>
+        Previous
+      </Button>
+      <Text fontSize="xs">Page {currentPage}</Text>
+      <Button size="xs" disabled={!hasNextPage} onClick={next}>
+        Next
+      </Button>
+    </Center>
+  );
+}
+
+export function DashboardCursorError({
+  currentPage,
+  previous,
+  message,
+}: {
+  currentPage: number;
+  previous: () => void;
+  message: string;
+}) {
+  return (
+    <>
+      <Text role="alert">{message}</Text>
+      {currentPage > 1 && (
+        <Button size="xs" onClick={previous}>
+          Previous page
+        </Button>
+      )}
+    </>
+  );
+}
 
 export function useDashboardPagination<T>(items: T[]) {
   const [page, setPage] = useState(1);

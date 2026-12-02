@@ -1,87 +1,69 @@
 "use client";
 
 import Loading from "@/shared/loading";
-import {
-  getTopGainers,
-  getTopLosers,
-  getTopIndustries,
-  getWorstIndustries,
-} from "@/shared/graphql";
 import { FormatNumber, Table, Tag, Text } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
-import {
-  GainersDataType,
-  LosersDataType,
-  SectorType,
-  TopIndustriesDataType,
-  WorstIndustriesDataType,
-} from "@/shared/types";
+import { SectorType } from "@/shared/types";
 import { useContext } from "react";
 import { CountryContext } from "@/shared/context/country-context";
 import { lastUpdatedAt } from "@/shared/helpers";
 import { CountryBadge } from "@/shared/country-badge";
 import {
-  DashboardPagination,
-  useDashboardPagination,
+  DashboardCursorControls,
+  DashboardCursorError,
+  useDashboardCursor,
 } from "./table-pagination";
 
 const useGainers = (period: number) => {
   const countries = useContext(CountryContext);
 
-  return useQuery<GainersDataType>({
-    queryKey: ["top-gainers", period, countries],
-    queryFn: () => getTopGainers(countries, String(period)),
-  });
+  return useDashboardCursor<{
+    type: SectorType;
+    change: number;
+    country: string;
+  }>("topGainers", countries, String(period));
 };
 
 const useLosers = (period: number) => {
   const countries = useContext(CountryContext);
 
-  return useQuery<LosersDataType>({
-    queryKey: ["top-losers", period, countries],
-    queryFn: () => getTopLosers(countries, String(period)),
-  });
+  return useDashboardCursor<{
+    type: SectorType;
+    change: number;
+    country: string;
+  }>("topLosers", countries, String(period));
 };
 
 const useTopIndustries = (period: number) => {
   const countries = useContext(CountryContext);
 
-  const { isPending, error, data } = useQuery<TopIndustriesDataType>({
-    queryKey: ["top-industries", period, countries],
-    queryFn: () => getTopIndustries(countries, String(period)),
-  });
-
-  return {
-    isPending,
-    error,
-    data: data,
-  };
+  return useDashboardCursor<{
+    type: SectorType;
+    change: number;
+    country: string;
+  }>("topIndustries", countries, String(period));
 };
 
 const useWorstIndustries = (period: number) => {
   const countries = useContext(CountryContext);
 
-  const { isPending, error, data } = useQuery<WorstIndustriesDataType>({
-    queryKey: ["worst-industries", period, countries],
-    queryFn: () => getWorstIndustries(countries, String(period)),
-  });
-
-  return {
-    isPending,
-    error,
-    data: data,
-  };
+  return useDashboardCursor<{
+    type: SectorType;
+    change: number;
+    country: string;
+  }>("worstIndustries", countries, String(period));
 };
 
 export const TopGainers = ({ period }: { period: number }) => {
-  const { isPending, error, data } = useGainers(period);
+  const pagination = useGainers(period);
+  const { isPending, error, data } = pagination;
 
   if (isPending) return <Loading />;
   if (error && !data)
     return (
-      <Text role="alert">
-        Unable to load market performance. Please try again later.
-      </Text>
+      <DashboardCursorError
+        {...pagination}
+        message="Unable to load market performance. Please try again later."
+      />
     );
 
   return (
@@ -91,20 +73,26 @@ export const TopGainers = ({ period }: { period: number }) => {
           Could not refresh market performance; showing the last available data.
         </Text>
       )}
-      <SharedComponent {...data} />
+      <SharedComponent items={data?.nodes} date={data?.date} />
+      <DashboardCursorControls
+        {...pagination}
+        hasNextPage={data?.pageInfo.hasNextPage ?? false}
+      />
     </>
   );
 };
 
 export const TopLosers = ({ period }: { period: number }) => {
-  const { isPending, error, data } = useLosers(period);
+  const pagination = useLosers(period);
+  const { isPending, error, data } = pagination;
 
   if (isPending) return <Loading />;
   if (error && !data)
     return (
-      <Text role="alert">
-        Unable to load market performance. Please try again later.
-      </Text>
+      <DashboardCursorError
+        {...pagination}
+        message="Unable to load market performance. Please try again later."
+      />
     );
 
   return (
@@ -114,20 +102,26 @@ export const TopLosers = ({ period }: { period: number }) => {
           Could not refresh market performance; showing the last available data.
         </Text>
       )}
-      <SharedComponent {...data} />
+      <SharedComponent items={data?.nodes} date={data?.date} />
+      <DashboardCursorControls
+        {...pagination}
+        hasNextPage={data?.pageInfo.hasNextPage ?? false}
+      />
     </>
   );
 };
 
 export const TopIndustries = ({ period }: { period: number }) => {
-  const { isPending, error, data } = useTopIndustries(period);
+  const pagination = useTopIndustries(period);
+  const { isPending, error, data } = pagination;
 
   if (isPending) return <Loading />;
   if (error && !data)
     return (
-      <Text role="alert">
-        Unable to load market performance. Please try again later.
-      </Text>
+      <DashboardCursorError
+        {...pagination}
+        message="Unable to load market performance. Please try again later."
+      />
     );
 
   return (
@@ -137,20 +131,26 @@ export const TopIndustries = ({ period }: { period: number }) => {
           Could not refresh market performance; showing the last available data.
         </Text>
       )}
-      <SharedComponent {...data} />
+      <SharedComponent items={data?.nodes} date={data?.date} />
+      <DashboardCursorControls
+        {...pagination}
+        hasNextPage={data?.pageInfo.hasNextPage ?? false}
+      />
     </>
   );
 };
 
 export const WorstIndusties = ({ period }: { period: number }) => {
-  const { isPending, error, data } = useWorstIndustries(period);
+  const pagination = useWorstIndustries(period);
+  const { isPending, error, data } = pagination;
 
   if (isPending) return <Loading />;
   if (error && !data)
     return (
-      <Text role="alert">
-        Unable to load market performance. Please try again later.
-      </Text>
+      <DashboardCursorError
+        {...pagination}
+        message="Unable to load market performance. Please try again later."
+      />
     );
 
   return (
@@ -160,7 +160,11 @@ export const WorstIndusties = ({ period }: { period: number }) => {
           Could not refresh market performance; showing the last available data.
         </Text>
       )}
-      <SharedComponent {...data} />
+      <SharedComponent items={data?.nodes} date={data?.date} />
+      <DashboardCursorControls
+        {...pagination}
+        hasNextPage={data?.pageInfo.hasNextPage ?? false}
+      />
     </>
   );
 };
@@ -171,12 +175,11 @@ type SharedType = {
 };
 
 const SharedComponent = ({ items, date }: SharedType) => {
-  const pagination = useDashboardPagination(items ?? []);
   return (
     <>
       <Table.Root size="sm" interactive>
         <Table.Body>
-          {pagination.items.map((item) => (
+          {(items ?? []).map((item) => (
             <Table.Row key={`${item.country}:${item.type}`}>
               <Table.Cell>
                 <div>
@@ -205,7 +208,6 @@ const SharedComponent = ({ items, date }: SharedType) => {
         </Table.Body>
       </Table.Root>
       {lastUpdatedAt(date)}
-      <DashboardPagination {...pagination} />
     </>
   );
 };

@@ -1,27 +1,26 @@
 "use client";
 
-import { Stack, Table } from "@chakra-ui/react";
+import { Stack, Table, Text } from "@chakra-ui/react";
 import { AllocationSunburst } from "@/app/lazy-portfolios/[id]/components/allocation-sunburst";
 import { LazyPortfolioItemType } from "@/shared/types";
 import Link from "next/link";
-import { useState } from "react";
-import { paginate } from "@/shared/pagination";
-import { PageControls } from "@/shared/page-controls";
+import { HoldingsPageControls, useHoldingsPage } from "./holdings-page";
 
 type AllocationTableType = {
   items: LazyPortfolioItemType[];
+  portfolioId: number;
 };
 
-export const AllocationTable = ({ items = [] }: AllocationTableType) => {
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
-  const { currentPage, items: pageItems } = paginate(items, page, pageSize);
+export const AllocationTable = ({ items = [], portfolioId }: AllocationTableType) => {
+  const page = useHoldingsPage(portfolioId);
   return (
     <Stack>
       <>{`Asset Allocation and ETFs`}</>
       <div>&nbsp;</div>
       <div>&nbsp;</div>
       <AllocationSunburst items={items} />
+      {page.isPending && <Text>Loading holdings…</Text>}
+      {page.error && <Text>Unable to load holdings.</Text>}
       <Table.Root size="sm">
         <Table.Header>
           <Table.Row>
@@ -32,7 +31,7 @@ export const AllocationTable = ({ items = [] }: AllocationTableType) => {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {pageItems.map((item) => (
+          {(page.data?.nodes ?? []).map((item) => (
             <Table.Row key={item.id}>
               <Table.Cell>{item.weight}</Table.Cell>
               <Table.Cell>
@@ -44,12 +43,7 @@ export const AllocationTable = ({ items = [] }: AllocationTableType) => {
           ))}
         </Table.Body>
       </Table.Root>
-      <PageControls
-        count={items.length}
-        page={currentPage}
-        pageSize={pageSize}
-        onPageChange={setPage}
-      />
+      <HoldingsPageControls page={page} />
     </Stack>
   );
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { WatchListType } from "@/shared/types";
+import type { WatchlistSummary } from "@/app/watchlist/watchlist-connection";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   AbsoluteCenter,
@@ -21,7 +21,7 @@ import { LuBrush, LuPencilOff, LuAtom } from "react-icons/lu";
 import { WatchlistTable } from "@/app/watchlist/components/watchlist-table";
 
 export type AccordionWatchlistProps = {
-  watchlists: WatchListType[];
+  watchlists: WatchlistSummary[];
   handleUpdate: (id: string, watchlistName: string) => Promise<void>;
   handleDelete: (id: string) => Promise<void>;
 };
@@ -56,7 +56,7 @@ export const AccordionWatchlist = ({
                   <Icon fontSize="lg" color={"orange.200"}>
                     <LuAtom />
                   </Icon>
-                  {`${watchlist.name} | items: [${watchlist.items.length}]`}
+                  {`${watchlist.name} | items: [${watchlist.itemsConnection.totalCount}]`}
                   <Accordion.ItemIndicator />
                 </Accordion.ItemTrigger>
                 <AbsoluteCenter axis="vertical" insetEnd="0">

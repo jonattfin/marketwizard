@@ -33,6 +33,20 @@ const meta = {
             });
           },
         ),
+        graphql.query<{ lazyPortfolioById: unknown }, { id: number; first: number; after: string | null }>(
+          "LazyPortfolioHoldings",
+          async ({ variables }) => {
+            const portfolio = await repository.fetchLazyPortfolioById(variables.id);
+            if (!portfolio) return HttpResponse.json({ data: { lazyPortfolioById: null } });
+            const start = variables.after ? Number(variables.after) : 0;
+            const end = Math.min(start + variables.first, portfolio.items.length);
+            return HttpResponse.json({ data: { lazyPortfolioById: { holdingsConnection: {
+              totalCount: portfolio.items.length,
+              nodes: portfolio.items.slice(start, end),
+              pageInfo: { hasNextPage: end < portfolio.items.length, endCursor: end ? String(end) : null },
+            } } } });
+          },
+        ),
       ],
     },
   },

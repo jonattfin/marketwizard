@@ -81,7 +81,7 @@ export default function LazyPortfolioDetails({
       <div>&nbsp;</div>
       <div>{portfolio?.description}</div>
       <div>&nbsp;</div>
-      <AllocationTable items={portfolio?.items} />
+      <AllocationTable key={portfolio.id} portfolioId={portfolio.id} items={portfolio?.items} />
       <div>&nbsp;</div>
       <Tabs.Root defaultValue="Performance">
         <Tabs.List>
@@ -96,6 +96,8 @@ export default function LazyPortfolioDetails({
         </Tabs.List>
         <Tabs.Content value="Performance">
           <PortfolioReturns
+            key={portfolio.id}
+            portfolioId={portfolio.id}
             items={portfolio.items}
             pricesByTicker={history}
             isHistoryPending={isHistoryPending && Boolean(tickerParameter)}
