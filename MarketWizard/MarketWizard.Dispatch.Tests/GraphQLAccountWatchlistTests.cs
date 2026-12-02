@@ -31,6 +31,8 @@ public class GraphQLAccountWatchlistTests
 
         var watchlists = await ExecuteAsync(client, "{ watchlists { id } }");
         Assert.Equal("UNAUTHENTICATED", GetErrorCode(watchlists));
+        var connection = await ExecuteAsync(client, "{ watchlistConnection(first: 1) { nodes { id } } }");
+        Assert.Equal("UNAUTHENTICATED", GetErrorCode(connection));
 
         using var response = await client.GetAsync("/api/auth/me");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -95,6 +97,16 @@ public class GraphQLAccountWatchlistTests
 
         var otherLists = await ExecuteAsync(otherUser, "{ watchlists { id } }");
         Assert.Empty(otherLists.GetProperty("data").GetProperty("watchlists").EnumerateArray());
+        var otherConnection = await ExecuteAsync(otherUser, "{ watchlistConnection(first: 1) { nodes { id } } }");
+        Assert.Empty(otherConnection.GetProperty("data").GetProperty("watchlistConnection").GetProperty("nodes").EnumerateArray());
+        var firstPage = await ExecuteAsync(owner, "{ watchlistConnection(first: 1) { nodes { id } pageInfo { endCursor hasNextPage } } }");
+        var firstConnection = firstPage.GetProperty("data").GetProperty("watchlistConnection");
+        Assert.True(firstConnection.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+        var cursor = firstConnection.GetProperty("pageInfo").GetProperty("endCursor").GetString();
+        var secondPage = await ExecuteAsync(owner, $"{{ watchlistConnection(first: 1, after: \"{cursor}\") {{ nodes {{ id }} pageInfo {{ hasNextPage }} }} }}");
+        var secondConnection = secondPage.GetProperty("data").GetProperty("watchlistConnection");
+        Assert.NotEqual(firstConnection.GetProperty("nodes")[0].GetProperty("id").GetString(), secondConnection.GetProperty("nodes")[0].GetProperty("id").GetString());
+        Assert.False(secondConnection.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
         var otherList = await ExecuteAsync(otherUser, $"{{ watchlist(id: \"{watchlistId}\") {{ id }} }}");
         Assert.Equal(JsonValueKind.Null, otherList.GetProperty("data").GetProperty("watchlist").ValueKind);
         var missingList = await ExecuteAsync(owner,

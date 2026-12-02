@@ -68,7 +68,7 @@ const sectorQuery = gql`query SectorPerformance($countries: [String!]!) { sector
 const mapQuery = gql`query MapPerformance { mapPerformance { sector companies { company change } } }`;
 const portfoliosQuery = gql`query LazyPortfolios($pageNumber: Int!, $pageSize: Int!) { lazyPortfolios(pageNumber: $pageNumber, pageSize: $pageSize) { numberOfLazyPortfolios items { id name description oneDay ytd dividendYield performanceRank maxDrawdown expenseRatio sharpeRatio items { id weight ticker name themes type } } } }`;
 const portfolioQuery = gql`query LazyPortfolioById($id: Int!) { lazyPortfolioById(id: $id) { id name description oneDay ytd dividendYield performanceRank maxDrawdown expenseRatio sharpeRatio items { id weight ticker name themes type } } }`;
-const etfsQuery = gql`query Etfs { etfs { id name theme description imageUrl } }`;
+const etfsQuery = gql`query Etfs($first: Int!, $after: String, $search: String) { etfThemes(first: $first, after: $after, search: $search) { totalCount nodes { id name theme description imageUrl } pageInfo { hasNextPage endCursor } } }`;
 const etfPageQuery = gql`query EtfPage($pageNumber: Int!, $pageSize: Int!) { etfPage(pageNumber: $pageNumber, pageSize: $pageSize) { numberOfEtfThemes items { id name theme description imageUrl } } }`;
 const etfQuery = gql`query EtfById($id: String!) { etfById(id: $id) { name imageUrl description items { isin name fundSize ter useOfProfits fundDomicile replicationMethod } } }`;
 const sessionQuery = `query Session { session { authenticated email } }`;
@@ -366,8 +366,8 @@ export async function getLazyPortfolioById(id: number) {
   ).lazyPortfolioById;
   return data ? normalizePortfolio(data) : null;
 }
-export async function getEtfs() {
-  return (await query<{ etfs: EtfThemeType[] }>(etfsQuery)).etfs;
+export async function getEtfs(first: number, after: string | null, search: string) {
+  return (await query<{ etfThemes: { totalCount: number; nodes: EtfThemeType[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } }>(etfsQuery, { first, after, search })).etfThemes;
 }
 export async function getEtfPage(pageNumber = 1, pageSize = 10) {
   return (

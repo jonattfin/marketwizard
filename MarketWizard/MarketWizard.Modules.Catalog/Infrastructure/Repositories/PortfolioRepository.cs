@@ -41,6 +41,15 @@ public sealed class PortfolioRepository : IPortfolioRepository
         return new LazyPortfolioDtoItems(count, portfolios.Select(ToDto).ToArray());
     }
 
+    public async Task<IReadOnlyList<LazyPortfolioDto>> FetchAllLazyPortfolios(CancellationToken cancellationToken = default)
+    {
+        var portfolios = await _db.LazyPortfolios.AsNoTracking()
+            .Include(portfolio => portfolio.Items)
+            .OrderBy(portfolio => portfolio.Id)
+            .ToListAsync(cancellationToken);
+        return portfolios.Select(ToDto).ToArray();
+    }
+
     private static LazyPortfolioDto ToDto(LazyPortfolio portfolio) => new(
         portfolio.Id,
         portfolio.Name,

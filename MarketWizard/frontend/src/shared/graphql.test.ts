@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addEtfPurchase,
   getEtfPage,
+  getEtfs,
   getLazyPortfolioById,
   getLazyPortfolios,
   getMapPerformance,
@@ -16,6 +17,16 @@ import {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("GraphQL requests", () => {
+  it("requests an ETF cursor and search term", async () => {
+    const connection = { totalCount: 1, nodes: [{ id: 1 }], pageInfo: { hasNextPage: false, endCursor: "end" } };
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { etfThemes: connection } })));
+    vi.stubGlobal("fetch", fetch);
+
+    expect(await getEtfs(10, "cursor", "energy")).toEqual(connection);
+    const request = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(request.query).toContain("etfThemes(first: $first, after: $after, search: $search)");
+    expect(request.variables).toEqual({ first: 10, after: "cursor", search: "energy" });
+  });
   it("sends same-origin authenticated GraphQL requests and returns response data", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(

@@ -2,52 +2,37 @@
 
 import {
   Text,
-  ButtonGroup,
+  Button,
   Center,
   Flex,
-  IconButton,
-  Pagination,
+  HStack,
   Separator,
   Switch,
   Breadcrumb,
 } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
-import { LazyPortfolioType } from "@/shared/types";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Loading from "@/shared/loading";
-import { getLazyPortfolios } from "@/shared/graphql";
-import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { getLazyPortfolioConnection } from "@/app/lazy-portfolios/portfolio-connection";
 import { useState } from "react";
 
 import LazyPortfoliosCards from "@/app/lazy-portfolios/components/lazy-portfolios-cards";
 import { PortfoliosTable } from "@/app/lazy-portfolios/components/portfolios-table";
 
-const useLazyPortfolios = (pageNumber: number, pageSize: number) => {
-  const { isPending, error, data } = useQuery<{
-    numberOfLazyPortfolios: number;
-    items: LazyPortfolioType[];
-  }>({
-    queryKey: ["lazy-portfolios", pageNumber, pageSize],
-    queryFn: () => getLazyPortfolios(pageNumber, pageSize),
-  });
-
-  return {
-    isPending,
-    error,
-    data: data ?? { numberOfLazyPortfolios: 0, items: [] },
-  };
-};
-
 export default function LazyPortfoliosList() {
-  const [pageNumber, setPageNumber] = useState(1);
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const pageSize = 10;
   const [view, setView] = useState(true);
 
-  const { isPending, error, data } = useLazyPortfolios(pageNumber, pageSize);
+  const { isPending, isPlaceholderData, error, data } = useQuery({
+    queryKey: ["lazy-portfolios-connection", pageSize, cursors[cursors.length - 1]],
+    queryFn: () => getLazyPortfolioConnection(pageSize, cursors[cursors.length - 1]),
+    placeholderData: keepPreviousData,
+  });
 
   if (isPending) return <Loading />;
-  if (error) return `Page ${JSON.stringify(error)}`;
+  if (error || !data) return <Text color="red.500">Unable to load lazy portfolios.</Text>;
 
-  const items = data.items;
+  const items = data.nodes;
 
   return (
     <>
@@ -95,34 +80,13 @@ export default function LazyPortfoliosList() {
       <div>&nbsp;</div>
       <Separator />
       <Center mt="4">
-        <Pagination.Root
-          count={data.numberOfLazyPortfolios}
-          pageSize={pageSize}
-          page={pageNumber}
-          onPageChange={(page) => setPageNumber(page.page)}
-        >
-          <ButtonGroup variant="ghost" size="xs" wrap="wrap" css={{ "& button": { minWidth: "24px", height: "24px", fontSize: "10px", paddingInline: "0" } }}>
-            <Pagination.PrevTrigger asChild>
-              <IconButton>
-                <LuChevronLeft />
-              </IconButton>
-            </Pagination.PrevTrigger>
-
-            <Pagination.Items
-              render={(page) => (
-                <IconButton fontSize="xs" variant={{ base: "ghost", _selected: "outline" }}>
-                  {page.value}
-                </IconButton>
-              )}
-            />
-
-            <Pagination.NextTrigger asChild>
-              <IconButton>
-                <LuChevronRight />
-              </IconButton>
-            </Pagination.NextTrigger>
-          </ButtonGroup>
-        </Pagination.Root>
+        <HStack aria-label="Lazy portfolios pagination">
+          <Button disabled={isPlaceholderData || cursors.length === 1} onClick={() => setCursors((previous) => previous.slice(0, -1))}>Previous</Button>
+          <Text>Page {cursors.length} · {data.totalCount} portfolios</Text>
+          <Button disabled={isPlaceholderData || !data.pageInfo.hasNextPage || !data.pageInfo.endCursor} onClick={() => {
+            if (data.pageInfo.endCursor) setCursors((previous) => [...previous, data.pageInfo.endCursor]);
+          }}>Next</Button>
+        </HStack>
       </Center>
     </>
   );

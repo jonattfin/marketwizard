@@ -27,6 +27,17 @@ public class Query
         return lists.Select(WatchlistResponse.From).ToArray();
     }
 
+    [UsePaging]
+    public async Task<IEnumerable<WatchlistResponse>> GetWatchlistConnection(
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var lists = await sender.Send(new GetWatchlistsQuery(userId), cancellationToken);
+        return lists.Select(WatchlistResponse.From).ToArray();
+    }
+
     public async Task<WatchlistResponse?> GetWatchlist(
         Guid id,
         [Service] IHttpContextAccessor httpContextAccessor,
@@ -89,11 +100,25 @@ public class Query
     public Task<LazyPortfolioDtoItems> GetLazyPortfolios(ISender sender, CancellationToken cancellationToken, int pageNumber = 1, int pageSize = 5) =>
         sender.Send(new GetLazyPortfoliosQuery(pageNumber, pageSize), cancellationToken);
 
+    [UsePaging(IncludeTotalCount = true)]
+    public async Task<IEnumerable<LazyPortfolioDto>> GetLazyPortfolioConnection(ISender sender, CancellationToken cancellationToken) =>
+        await sender.Send(new GetAllLazyPortfoliosQuery(), cancellationToken);
+
     public Task<LazyPortfolioDto?> GetLazyPortfolioById(int id, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetLazyPortfolioByIdQuery(id), cancellationToken);
 
     public Task<IReadOnlyList<EtfThemeDto>> GetEtfs(ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetEtfsQuery(), cancellationToken);
+
+    [UsePaging(IncludeTotalCount = true)]
+    public async Task<IEnumerable<EtfThemeDto>> GetEtfThemes(string? search, ISender sender, CancellationToken cancellationToken)
+    {
+        var themes = await sender.Send(new GetEtfsQuery(), cancellationToken);
+        var term = search?.Trim();
+        return string.IsNullOrEmpty(term) ? themes : themes.Where(theme =>
+            theme.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+            theme.Theme.Contains(term, StringComparison.OrdinalIgnoreCase));
+    }
 
     public Task<EtfThemeDtoItems> GetEtfPage(ISender sender, CancellationToken cancellationToken, int pageNumber = 1, int pageSize = 10) =>
         sender.Send(new GetEtfPageQuery(pageNumber, pageSize), cancellationToken);

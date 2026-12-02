@@ -13,6 +13,26 @@ namespace MarketWizard.Dispatch.Tests;
 public class PortfolioRepositoryTests
 {
     [Fact]
+    public async Task FetchAllLazyPortfolios_returns_ordered_mapped_items_and_observes_cancellation()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>().UseSqlite(connection).Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        db.LazyPortfolios.AddRange(CreatePortfolio(2, "Second"), CreatePortfolio(1, "First"));
+        await db.SaveChangesAsync();
+        var repository = new PortfolioRepository(db);
+
+        var items = await repository.FetchAllLazyPortfolios();
+        Assert.Equal(new[] { 1, 2 }, items.Select(item => item.Id));
+        Assert.Equal(2, items[0].Items.Count);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => repository.FetchAllLazyPortfolios(cancellation.Token));
+    }
+
+    [Fact]
     public async Task Fetch_methods_can_omit_optional_cancellation_token_through_concrete_and_interface_types()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");

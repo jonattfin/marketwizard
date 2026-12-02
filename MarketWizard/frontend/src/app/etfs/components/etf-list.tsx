@@ -1,31 +1,26 @@
 "use client";
 
 import { EtfThemeType } from "@/shared/types";
-import { Breadcrumb, Card, Grid, Image, Input, Text } from "@chakra-ui/react";
+import { Breadcrumb, Button, Card, Grid, HStack, Image, Input, Text } from "@chakra-ui/react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Loading from "@/shared/loading";
 import { getEtfs } from "@/shared/graphql";
-import { PageControls } from "@/shared/page-controls";
 import { useState } from "react";
-import { paginate } from "@/shared/pagination";
-import { filterThemes } from "../discovery";
 
 export function EtfList() {
-  const [page, setPage] = useState(1);
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [search, setSearch] = useState("");
   const pageSize = 10;
-  const { isPending, error, data } = useQuery({
-    queryKey: ["etf-themes"],
-    queryFn: getEtfs,
+  const { isPending, isPlaceholderData, error, data } = useQuery({
+    queryKey: ["etf-themes", search, cursors[cursors.length - 1]],
+    queryFn: () => getEtfs(pageSize, cursors[cursors.length - 1], search),
+    placeholderData: keepPreviousData,
   });
 
   if (isPending) return <Loading />;
   if (error || !data)
     return <Text color="red.500">Unable to load ETF themes.</Text>;
-
-  const filtered = filterThemes(data, search);
-  const { currentPage, items } = paginate(filtered, page, pageSize);
 
   return (
     <>
@@ -50,11 +45,11 @@ export function EtfList() {
         value={search}
         onChange={(event) => {
           setSearch(event.target.value);
-          setPage(1);
+          setCursors([null]);
         }}
       />
-      <Text mb="4">{filtered.length} themes found</Text>
-      {filtered.length === 0 && <Text>No themes match your search.</Text>}
+      <Text mb="4">{data.totalCount} themes found</Text>
+      {data.totalCount === 0 && <Text>No themes match your search.</Text>}
       <Grid
         templateColumns={{
           base: "1fr",
@@ -63,19 +58,19 @@ export function EtfList() {
         }}
         gap="6"
       >
-        {items.map((etf) => (
+        {data.nodes.map((etf) => (
           <div key={etf.id}>
             <EtfCard etf={etf} />
           </div>
         ))}
       </Grid>
       <br />
-      <PageControls
-        count={filtered.length}
-        page={currentPage}
-        pageSize={pageSize}
-        onPageChange={setPage}
-      />
+      <HStack justify="center" aria-label="ETF themes pagination">
+        <Button disabled={isPlaceholderData || cursors.length === 1} onClick={() => setCursors((previous) => previous.slice(0, -1))}>Previous</Button>
+        <Button disabled={isPlaceholderData || !data.pageInfo.hasNextPage || !data.pageInfo.endCursor} onClick={() => {
+          if (data.pageInfo.endCursor) setCursors((previous) => [...previous, data.pageInfo.endCursor]);
+        }}>Next</Button>
+      </HStack>
     </>
   );
 }

@@ -16,6 +16,7 @@ public sealed class WatchlistRepository(MarketWizardContext db) : IWatchlistRepo
             .Include(watchlist => watchlist.Items)
             .ThenInclude(item => item.EtfFund)
             .OrderBy(watchlist => watchlist.CreatedAt)
+            .ThenBy(watchlist => watchlist.Id)
             .ToListAsync(cancellationToken);
 
         return watchlists.Select(ToDto).ToArray();

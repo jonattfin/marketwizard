@@ -101,6 +101,48 @@ public class GraphQLDispatchTests
     }
 
     [Fact]
+    public async Task Lazy_portfolio_connection_returns_empty_connection()
+    {
+        var (app, recorder) = await CreateApp();
+        await using (app)
+        {
+            using var response = await app.GetTestClient().PostAsJsonAsync("/graphql", new { query = "{ lazyPortfolioConnection(first: 10) { totalCount nodes { id } pageInfo { hasNextPage } } }" });
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.False(result.TryGetProperty("errors", out _), result.ToString());
+            var connection = result.GetProperty("data").GetProperty("lazyPortfolioConnection");
+            Assert.Equal(0, connection.GetProperty("totalCount").GetInt32());
+            Assert.Empty(connection.GetProperty("nodes").EnumerateArray());
+            Assert.False(connection.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+            Assert.IsType<GetAllLazyPortfoliosQuery>(Assert.Single(recorder.Requests));
+        }
+    }
+
+    [Fact]
+    public async Task Etf_themes_connection_filters_and_traverses_cursors()
+    {
+        var (app, _) = await CreateApp();
+        await using (app)
+        {
+            var client = app.GetTestClient();
+            const string query = "query($after: String) { etfThemes(first: 1, after: $after, search: \" ETF \" ) { totalCount nodes { id } pageInfo { hasNextPage endCursor } } }";
+            using var firstResponse = await client.PostAsJsonAsync("/graphql", new { query });
+            var firstResult = await firstResponse.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.False(firstResult.TryGetProperty("errors", out _), firstResult.ToString());
+            var first = firstResult.GetProperty("data").GetProperty("etfThemes");
+            Assert.Equal(2, first.GetProperty("totalCount").GetInt32());
+            Assert.Equal(1, first.GetProperty("nodes")[0].GetProperty("id").GetInt32());
+            Assert.True(first.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+            var after = first.GetProperty("pageInfo").GetProperty("endCursor").GetString();
+            using var secondResponse = await client.PostAsJsonAsync("/graphql", new { query, variables = new { after } });
+            var secondResult = await secondResponse.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.False(secondResult.TryGetProperty("errors", out _), secondResult.ToString());
+            var second = secondResult.GetProperty("data").GetProperty("etfThemes");
+            Assert.Equal(2, second.GetProperty("nodes")[0].GetProperty("id").GetInt32());
+            Assert.False(second.GetProperty("pageInfo").GetProperty("hasNextPage").GetBoolean());
+        }
+    }
+
+    [Fact]
     public async Task Existing_etfs_graphql_field_keeps_its_list_shape()
     {
         var (app, recorder) = await CreateApp();
@@ -179,7 +221,8 @@ public class GraphQLRecordingMediator : DispatchProxy
                 new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 61.5, "greed", [],
                 [new SentimentIndicatorDto("market_momentum_sp500", "Market momentum", 42, "fear", [])]),
             GetLazyPortfoliosQuery => new LazyPortfolioDtoItems(0, []),
-            GetEtfsQuery => Array.Empty<EtfThemeDto>(),
+            GetAllLazyPortfoliosQuery => Array.Empty<LazyPortfolioDto>(),
+            GetEtfsQuery => new EtfThemeDto[] { new(1, "First ETF", "first", "", ""), new(2, "Second", "second-etf", "", ""), new(3, "Other", "other", "", "") },
             GetEtfPageQuery => new EtfThemeDtoItems(0, []),
             _ => null
         };

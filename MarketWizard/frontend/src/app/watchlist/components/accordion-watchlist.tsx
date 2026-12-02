@@ -19,8 +19,6 @@ import {
 import { useState } from "react";
 import { LuBrush, LuPencilOff, LuAtom } from "react-icons/lu";
 import { WatchlistTable } from "@/app/watchlist/components/watchlist-table";
-import { WATCHLIST_PAGE_SIZE, WatchlistPagination } from "@/app/watchlist/components/watchlist-pagination";
-import { paginate } from "@/shared/pagination";
 
 export type AccordionWatchlistProps = {
   watchlists: WatchListType[];
@@ -35,8 +33,6 @@ export const AccordionWatchlist = ({
 }: Readonly<AccordionWatchlistProps>) => {
   const [watchlistName, setWatchlistName] = useState<string>("");
   const [popovers, setPopovers] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
-  const { currentPage, items } = paginate(watchlists, page, WATCHLIST_PAGE_SIZE);
 
   const handleOpen = (id: string, isOpen: boolean) => {
     setPopovers(isOpen ? [id] : []);
@@ -53,7 +49,7 @@ export const AccordionWatchlist = ({
     >
       <GridItem colSpan={2}>
         <Accordion.Root multiple>
-          {items.map((watchlist) => (
+          {watchlists.map((watchlist) => (
             <Accordion.Item key={watchlist.id} value={watchlist.id.toString()}>
               <Box position="relative" m={"1"}>
                 <Accordion.ItemTrigger>
@@ -141,12 +137,6 @@ export const AccordionWatchlist = ({
             </Accordion.Item>
           ))}
         </Accordion.Root>
-        <WatchlistPagination
-          count={watchlists.length}
-          page={currentPage}
-          onPageChange={setPage}
-          label="Watchlists pagination"
-        />
       </GridItem>
     </Grid>
   );

@@ -227,6 +227,12 @@ public class MediatorRegistrationTests
         public List<CancellationToken> Tokens { get; } = [];
         public (int PageNumber, int PageSize) Page { get; private set; }
 
+        public Task<IReadOnlyList<LazyPortfolioDto>> FetchAllLazyPortfolios(CancellationToken cancellationToken = default)
+        {
+            Tokens.Add(cancellationToken);
+            return Task.FromResult<IReadOnlyList<LazyPortfolioDto>>([]);
+        }
+
         public Task<LazyPortfolioDto?> FetchLazyPortfolioById(int id, CancellationToken cancellationToken)
         {
             Tokens.Add(cancellationToken);
