@@ -19,6 +19,8 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 GraphQL queries and mutations use Apollo Client through the same-origin `/api/graphql` route. The route forwards requests and authentication cookies to the backend; set `SERVER_HTTPS` or `SERVER_HTTP` to the backend origin (for example, `http://localhost:5329`) when running the frontend separately. Aspire supplies the backend reference when running the full application. Endpoints without a corresponding GraphQL operation continue to use REST.
 
+GraphQL documents and operation types are generated from the backend schema with `pnpm codegen`. The command expects the backend at `http://localhost:5329/graphql` by default; set `GRAPHQL_SCHEMA_URL` to use another schema endpoint. Operations live under `src/gql/operations/`, and generated Apollo `TypedDocumentNode`s are written to `src/gql/generated.ts`.
+
 The UI also subscribes to market data refresh notifications over WebSockets. Set `NEXT_PUBLIC_GRAPHQL_WS_URL` to the backend's WebSocket URL (for example, `ws://localhost:5329/graphql`); use `wss://` for HTTPS pages. Without it, the client tries the same-origin `/graphql` rewrite. Notifications refresh indices and all country-filtered news queries; backend news caching can delay fresh news for up to five minutes. Reconnecting refreshes both datasets to catch up on missed notifications.
 
 ## Lazy portfolio historical MVP

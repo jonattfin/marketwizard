@@ -1,68 +1,60 @@
 "use client";
 
+import { useMutation, useQuery } from "@apollo/client/react";
 import { Breadcrumb, Button, Input, Stack, Text } from "@chakra-ui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { AccordionWatchlist } from "@/app/watchlist/components/accordion-watchlist";
 import { WATCHLIST_PAGE_SIZE } from "@/app/watchlist/components/watchlist-pagination";
-import { getWatchlistPage } from "@/app/watchlist/watchlist-connection";
 import { toaster } from "@/components/ui/toaster";
 import {
-  createWatchlist as createWatchlistRequest,
-  deleteWatchlist as deleteWatchlistRequest,
-  getSession,
-  updateWatchlist as updateWatchlistRequest,
-} from "@/shared/graphql";
+  CreateWatchlistDocument,
+  DeleteWatchlistDocument,
+  SessionDocument,
+  UpdateWatchlistDocument,
+  WatchlistConnectionDocument,
+  WatchlistsDocument,
+} from "@/gql/generated";
 import Loading from "@/shared/loading";
-import { queryClient } from "@/shared/queryClient";
 
 const WatchlistPage = () => {
   const [name, setName] = useState("");
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const after = cursors[cursors.length - 1];
-  const session = useQuery({
-    queryKey: ["session"],
-    queryFn: getSession,
+  const session = useQuery(SessionDocument);
+  const authenticated = session.data?.session.authenticated === true;
+  const watchlists = useQuery(WatchlistConnectionDocument, {
+    variables: { first: WATCHLIST_PAGE_SIZE, after },
+    skip: !authenticated,
   });
-  const watchlists = useQuery({
-    queryKey: ["watchlists", "page", after],
-    queryFn: () => getWatchlistPage(WATCHLIST_PAGE_SIZE, after),
-    enabled: session.data?.authenticated === true,
-  });
-  const createWatchlist = useMutation({
-    mutationFn: (watchlistName: string) =>
-      createWatchlistRequest(watchlistName),
-    onSuccess: async () => {
+  const refetchQueries = [WatchlistConnectionDocument, WatchlistsDocument];
+  const mutationOptions = {
+    refetchQueries,
+    awaitRefetchQueries: true,
+    onError: (error: Error) =>
+      toaster.create({ title: error.message, type: "error" as const }),
+  };
+  const [createWatchlist, createState] = useMutation(CreateWatchlistDocument, {
+    ...mutationOptions,
+    onCompleted: () => {
       setName("");
       setCursors([null]);
-      await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
       toaster.create({ title: "Watchlist created.", type: "success" });
     },
-    onError: (error) => toaster.create({ title: error.message, type: "error" }),
   });
-  const updateWatchlist = useMutation({
-    mutationFn: ({ id, name: watchlistName }: { id: string; name: string }) =>
-      updateWatchlistRequest(id, watchlistName),
-    onSuccess: () => {
-      setCursors([null]);
-      return queryClient.invalidateQueries({ queryKey: ["watchlists"] });
-    },
-    onError: (error) => toaster.create({ title: error.message, type: "error" }),
+  const [updateWatchlist] = useMutation(UpdateWatchlistDocument, {
+    ...mutationOptions,
+    onCompleted: () => setCursors([null]),
   });
-  const deleteWatchlist = useMutation({
-    mutationFn: (id: string) => deleteWatchlistRequest(id),
-    onSuccess: () => {
-      setCursors([null]);
-      return queryClient.invalidateQueries({ queryKey: ["watchlists"] });
-    },
-    onError: (error) => toaster.create({ title: error.message, type: "error" }),
+  const [deleteWatchlist] = useMutation(DeleteWatchlistDocument, {
+    ...mutationOptions,
+    onCompleted: () => setCursors([null]),
   });
 
-  if (session.isPending) return <Loading />;
+  if (session.loading) return <Loading />;
   if (session.error)
     return <Text color="red.500">{session.error.message}</Text>;
-  if (!session.data?.authenticated) {
+  if (!authenticated) {
     return (
       <Stack gap="4" py="8">
         <Text>Sign in to create and view your watchlists.</Text>
@@ -72,20 +64,30 @@ const WatchlistPage = () => {
       </Stack>
     );
   }
-  if (watchlists.isPending) return <Loading />;
+  if (watchlists.loading && !watchlists.data) return <Loading />;
   if (watchlists.error)
     return <Text color="red.500">{watchlists.error.message}</Text>;
 
+  const page = watchlists.data?.watchlistConnection;
+  if (!page) return <Text color="red.500">Unable to load watchlists.</Text>;
+
   const handleUpdate = async (id: string, watchlistName: string) => {
     try {
-      await updateWatchlist.mutateAsync({ id, name: watchlistName });
+      await updateWatchlist({ variables: { id, name: watchlistName } });
     } catch {
       // Mutation error notification is handled by the mutation.
     }
   };
   const handleDelete = async (id: string) => {
     try {
-      await deleteWatchlist.mutateAsync(id);
+      await deleteWatchlist({ variables: { id } });
+    } catch {
+      // Mutation error notification is handled by the mutation.
+    }
+  };
+  const handleCreate = async () => {
+    try {
+      await createWatchlist({ variables: { name: name.trim() } });
     } catch {
       // Mutation error notification is handled by the mutation.
     }
@@ -115,31 +117,49 @@ const WatchlistPage = () => {
           onChange={(event) => setName(event.target.value)}
         />
         <Button
-          disabled={!name.trim() || createWatchlist.isPending}
-          onClick={() => createWatchlist.mutate(name.trim())}
+          disabled={!name.trim() || createState.loading}
+          onClick={() => void handleCreate()}
         >
           Create watchlist
         </Button>
       </Stack>
-      {watchlists.data.nodes.length ? (
+      {(page.nodes ?? []).length ? (
         <AccordionWatchlist
-          watchlists={watchlists.data.nodes}
+          watchlists={(page.nodes ?? []).map((watchlist) => ({
+            ...watchlist,
+            itemsConnection: watchlist.itemsConnection ?? { totalCount: 0 },
+          }))}
           handleUpdate={handleUpdate}
           handleDelete={handleDelete}
         />
       ) : (
-        <Text>{cursors.length === 1 ? "Create your first watchlist to save ETFs." : "No watchlists on this page."}</Text>
+        <Text>
+          {cursors.length === 1
+            ? "Create your first watchlist to save ETFs."
+            : "No watchlists on this page."}
+        </Text>
       )}
-      {(cursors.length > 1 || watchlists.data.pageInfo.hasNextPage) && (
+      {(cursors.length > 1 || page.pageInfo.hasNextPage) && (
         <Stack direction="row" aria-label="Watchlists pagination" mt="4">
-          <Button disabled={cursors.length === 1} onClick={() => setCursors((pages) => pages.slice(0, -1))}>Previous page</Button>
           <Button
-            disabled={!watchlists.data.pageInfo.hasNextPage || !watchlists.data.pageInfo.endCursor}
+            disabled={cursors.length === 1 || watchlists.loading}
+            onClick={() => setCursors((pages) => pages.slice(0, -1))}
+          >
+            Previous page
+          </Button>
+          <Button
+            disabled={
+              !page.pageInfo.hasNextPage ||
+              !page.pageInfo.endCursor ||
+              watchlists.loading
+            }
             onClick={() => {
-              const cursor = watchlists.data.pageInfo.endCursor;
+              const cursor = page.pageInfo.endCursor;
               if (cursor) setCursors((pages) => [...pages, cursor]);
             }}
-          >Next page</Button>
+          >
+            Next page
+          </Button>
         </Stack>
       )}
     </>

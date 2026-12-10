@@ -1,43 +1,54 @@
 "use client";
 
-import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import type { ApolloClient } from "@apollo/client";
+import { useApolloClient } from "@apollo/client/react";
+import { print } from "graphql";
 import { createClient } from "graphql-ws";
 import { useEffect } from "react";
+import {
+  MarketDataUpdatedDocument,
+  type MarketDataUpdatedSubscription,
+} from "@/gql/generated";
 
-const queryKeys: Record<string, string> = {
-  indices: "indices",
-  topNews: "top-news",
-  sectorPerformance: "sector-performance",
-  mapPerformance: "tree-maps",
-  topIndustries: "top-industries",
-  worstIndustries: "worst-industries",
-  topGainers: "top-gainers",
-  topLosers: "top-losers",
+const queryOperationNames: Record<string, string[]> = {
+  indices: ["Indices", "DashboardPage"],
+  topNews: ["TopNews", "DashboardPage"],
+  sectorPerformance: ["SectorPerformance", "DashboardPage"],
+  mapPerformance: ["MapPerformance"],
+  topIndustries: ["TopIndustries", "DashboardPage"],
+  worstIndustries: ["WorstIndustries", "DashboardPage"],
+  topGainers: ["TopGainers", "DashboardPage"],
+  topLosers: ["TopLosers", "DashboardPage"],
 };
 
-export function subscribeToMarketData(queryClient: QueryClient, url: string) {
+export function subscribeToMarketData(apolloClient: ApolloClient, url: string) {
   const refresh = (fields: string[]) => {
-    for (const field of new Set(fields)) {
-      const key = Object.hasOwn(queryKeys, field)
-        ? queryKeys[field]
-        : undefined;
-      if (key) void queryClient.invalidateQueries({ queryKey: [key] });
-    }
+    const operationNames = new Set(
+      fields.flatMap((field) =>
+        Object.hasOwn(queryOperationNames, field)
+          ? queryOperationNames[field]
+          : [],
+      ),
+    );
+    if (operationNames.size === 0) return;
+
+    void apolloClient
+      .refetchQueries({ include: [...operationNames] })
+      .catch((error: unknown) =>
+        console.error("Market data refresh failed", error),
+      );
   };
 
   const client = createClient({
     url,
     retryAttempts: Infinity,
     on: {
-      connected: () => refresh(Object.keys(queryKeys)),
+      connected: () => refresh(Object.keys(queryOperationNames)),
     },
   });
-  const unsubscribe = client.subscribe<{
-    marketDataUpdated: { fields: string[] };
-  }>(
+  const unsubscribe = client.subscribe<MarketDataUpdatedSubscription>(
     {
-      query:
-        "subscription MarketDataUpdated { marketDataUpdated { updatedAt fields } }",
+      query: print(MarketDataUpdatedDocument),
     },
     {
       next: (result) => {
@@ -56,14 +67,14 @@ export function subscribeToMarketData(queryClient: QueryClient, url: string) {
 }
 
 export function MarketDataSubscription() {
-  const queryClient = useQueryClient();
+  const apolloClient = useApolloClient();
 
   useEffect(() => {
     const url =
       process.env.NEXT_PUBLIC_GRAPHQL_WS_URL ||
       `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/graphql`;
-    return subscribeToMarketData(queryClient, url);
-  }, [queryClient]);
+    return subscribeToMarketData(apolloClient, url);
+  }, [apolloClient]);
 
   return null;
 }

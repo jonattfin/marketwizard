@@ -2,12 +2,12 @@
 
 import { FormatNumber, Stack, Table, Tag, Text } from "@chakra-ui/react";
 import { useMemo } from "react";
-import { HoldingsPageControls, useHoldingsPage } from "./holdings-page";
 import {
   calculateHoldingReturns,
   type HistoricalPrice,
 } from "@/shared/portfolio-history";
 import type { LazyPortfolioItemType } from "@/shared/types";
+import { HoldingsPageControls, useHoldingsPage } from "./holdings-page";
 
 export type ReturnTableType = {
   portfolioId: number;
@@ -15,14 +15,20 @@ export type ReturnTableType = {
   pricesByTicker: Record<string, HistoricalPrice[]>;
 };
 
-export const ReturnTable = ({ portfolioId, items, pricesByTicker }: ReturnTableType) => {
+export const ReturnTable = ({
+  portfolioId,
+  items,
+  pricesByTicker,
+}: ReturnTableType) => {
   const page = useHoldingsPage(portfolioId);
   const tableData = useMemo(
     () => buildTableData(items, pricesByTicker),
     [items, pricesByTicker],
   );
   const returnsById = new Map(tableData.items.map((item) => [item.id, item]));
-  const pageItems = (page.data?.nodes ?? []).map((item) => returnsById.get(item.id)).filter((item) => item !== undefined);
+  const pageItems = (page.data?.nodes ?? [])
+    .map((item) => returnsById.get(item.id))
+    .filter((item) => item !== undefined);
 
   const renderPercentage = (value: number | null) => {
     if (value === null) return <Text>—</Text>;
@@ -47,7 +53,7 @@ export const ReturnTable = ({ portfolioId, items, pricesByTicker }: ReturnTableT
 
   return (
     <Stack>
-      {page.isPending && <Text>Loading holdings…</Text>}
+      {page.loading && <Text>Loading holdings…</Text>}
       {page.error && <Text>Unable to load holdings.</Text>}
       <Table.Root size="sm">
         <Table.Header>

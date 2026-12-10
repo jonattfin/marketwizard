@@ -1,11 +1,15 @@
 "use client";
 
+import { useApolloClient, useMutation } from "@apollo/client/react";
 import { Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { loginAccount, registerAccount } from "@/shared/graphql";
-import { queryClient } from "@/shared/queryClient";
+import {
+  LoginDocument,
+  RegisterDocument,
+  SessionDocument,
+} from "@/gql/generated";
 
 type AccountFormProps = {
   returnTo: string;
@@ -18,6 +22,9 @@ export default function AccountForm({ returnTo }: Readonly<AccountFormProps>) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const apolloClient = useApolloClient();
+  const [login] = useMutation(LoginDocument);
+  const [register] = useMutation(RegisterDocument);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -25,10 +32,11 @@ export default function AccountForm({ returnTo }: Readonly<AccountFormProps>) {
     setIsSubmitting(true);
 
     try {
-      await (isRegistering ? registerAccount : loginAccount)(email, password);
-      queryClient.removeQueries({ queryKey: ["watchlists"] });
-      queryClient.removeQueries({ queryKey: ["portfolios"] });
-      await queryClient.invalidateQueries({ queryKey: ["session"] });
+      await (isRegistering ? register : login)({
+        variables: { email, password },
+      });
+      await apolloClient.clearStore();
+      await apolloClient.refetchQueries({ include: [SessionDocument] });
       router.replace(returnTo);
     } catch (requestError) {
       setError(

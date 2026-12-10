@@ -1,9 +1,9 @@
 "use client";
 
 import { Stack, Table, Text } from "@chakra-ui/react";
-import { AllocationSunburst } from "@/app/lazy-portfolios/[id]/components/allocation-sunburst";
-import { LazyPortfolioItemType } from "@/shared/types";
 import Link from "next/link";
+import { AllocationSunburst } from "@/app/lazy-portfolios/[id]/components/allocation-sunburst";
+import type { LazyPortfolioItemType } from "@/shared/types";
 import { HoldingsPageControls, useHoldingsPage } from "./holdings-page";
 
 type AllocationTableType = {
@@ -11,7 +11,10 @@ type AllocationTableType = {
   portfolioId: number;
 };
 
-export const AllocationTable = ({ items = [], portfolioId }: AllocationTableType) => {
+export const AllocationTable = ({
+  items = [],
+  portfolioId,
+}: AllocationTableType) => {
   const page = useHoldingsPage(portfolioId);
   return (
     <Stack>
@@ -19,7 +22,7 @@ export const AllocationTable = ({ items = [], portfolioId }: AllocationTableType
       <div>&nbsp;</div>
       <div>&nbsp;</div>
       <AllocationSunburst items={items} />
-      {page.isPending && <Text>Loading holdings…</Text>}
+      {page.loading && <Text>Loading holdings…</Text>}
       {page.error && <Text>Unable to load holdings.</Text>}
       <Table.Root size="sm">
         <Table.Header>

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { SectorType } from "../../shared/types";
-import { getDashboardPage, type DashboardList } from "./dashboard-connection";
+import { type DashboardList, getDashboardPage } from "./dashboard-connection";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,17 +20,15 @@ it.each([
         ? [{ id: "1" }]
         : [{ type: "BASIC_MATERIALS", country: "US", change: 1 }];
     const pageInfo = { hasNextPage: true, endCursor: "next" };
-    const fetch = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            data: {
-              [list]: { date: "2026-01-01", [field]: { nodes, pageInfo } },
-            },
-          }),
-        ),
-      );
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: {
+            [list]: { date: "2026-01-01", [field]: { nodes, pageInfo } },
+          },
+        }),
+      ),
+    );
     vi.stubGlobal("fetch", fetch);
     const result = await getDashboardPage<{ id?: string; type?: SectorType }>(
       list,
@@ -43,8 +41,15 @@ it.each([
     expect(body.variables).toEqual({
       first: 10,
       after: "cursor",
-      ...(list === "indices" ? {} : { countries: ["US"] }),
-      ...(period ? { period } : {}),
+      countries: ["US"],
+      period: period ?? "",
+      indices: list === "indices",
+      news: list === "topNews",
+      sectors: list === "sectorPerformance",
+      gainers: list === "topGainers",
+      losers: list === "topLosers",
+      topIndustries: list === "topIndustries",
+      worstIndustries: list === "worstIndustries",
     });
     expect(result.pageInfo).toEqual(pageInfo);
     expect(result.date).toBe("2026-01-01");

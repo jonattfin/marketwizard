@@ -1,4 +1,8 @@
-import { graphqlRequest } from "../../shared/graphql";
+import {
+  WatchlistConnectionDocument,
+  WatchlistItemsDocument,
+} from "@/gql/generated";
+import { apolloClient } from "@/shared/apollo-client";
 import type { WatchlistItemType } from "../../shared/types";
 
 export type WatchlistSummary = {
@@ -19,30 +23,37 @@ export type WatchlistConnection = {
 };
 
 export async function getWatchlistPage(first: number, after: string | null) {
-  const result = await graphqlRequest<{ watchlistConnection: WatchlistConnection }>(
-    `query WatchlistConnection($first: Int!, $after: String) {
-      watchlistConnection(first: $first, after: $after) {
-        nodes { id name itemsConnection(first: 1) { totalCount } }
-        pageInfo { hasNextPage endCursor }
-      }
-    }`,
-    { first, after },
-  );
-  return result.watchlistConnection;
+  const { data } = await apolloClient.query({
+    query: WatchlistConnectionDocument,
+    variables: { first, after },
+    fetchPolicy: "no-cache",
+  });
+  if (!data) throw new Error("GraphQL response contained no data.");
+  const connection = data.watchlistConnection;
+  if (!connection) throw new Error("Unable to load watchlists.");
+  return {
+    nodes: (connection.nodes ?? []).map((watchlist) => ({
+      ...watchlist,
+      itemsConnection: watchlist.itemsConnection ?? { totalCount: 0 },
+    })),
+    pageInfo: connection.pageInfo,
+  };
 }
 
-export async function getWatchlistItemsPage(id: string, first: number, after: string | null) {
-  const result = await graphqlRequest<{ watchlist: { itemsConnection: WatchlistItemsConnection } | null }>(
-    `query WatchlistItems($id: UUID!, $first: Int!, $after: String) {
-      watchlist(id: $id) {
-        itemsConnection(first: $first, after: $after) {
-          totalCount nodes { id isin name ticker themeId }
-          pageInfo { hasNextPage endCursor }
-        }
-      }
-    }`,
-    { id, first, after },
-  );
-  if (!result.watchlist) throw new Error("Watchlist not found.");
-  return result.watchlist.itemsConnection;
+export async function getWatchlistItemsPage(
+  id: string,
+  first: number,
+  after: string | null,
+) {
+  const { data } = await apolloClient.query({
+    query: WatchlistItemsDocument,
+    variables: { id, first, after },
+    fetchPolicy: "no-cache",
+  });
+  if (!data) throw new Error("GraphQL response contained no data.");
+  if (!data.watchlist?.itemsConnection) throw new Error("Watchlist not found.");
+  return {
+    ...data.watchlist.itemsConnection,
+    nodes: data.watchlist.itemsConnection.nodes ?? [],
+  };
 }

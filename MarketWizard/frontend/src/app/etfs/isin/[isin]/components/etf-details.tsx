@@ -1,10 +1,10 @@
 "use client";
 
+import { useQuery } from "@apollo/client/react";
 import { Breadcrumb, Flex, Grid, Group, Heading, Text } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
 import { AddToPortfolioButton } from "@/app/etfs/isin/[isin]/components/add-to-portfolio-button";
 import { AddToWatchlistButton } from "@/app/etfs/isin/[isin]/components/add-to-watchlist-button";
-import { getEtfById } from "@/shared/graphql";
+import { EtfByIdDocument } from "@/gql/generated";
 import Loading from "@/shared/loading";
 
 export const EtfDetails = ({
@@ -14,19 +14,20 @@ export const EtfDetails = ({
   const validIdentity = Boolean(
     theme && /^[1-9]\d*$/.test(isin) && Number.isSafeInteger(Number(isin)),
   );
-  const catalog = useQuery({
-    queryKey: ["etf", theme],
-    queryFn: () => getEtfById(theme ?? ""),
-    enabled: validIdentity,
+  const catalog = useQuery(EtfByIdDocument, {
+    variables: { id: theme ?? "" },
+    skip: !validIdentity,
   });
 
   if (!validIdentity)
     return <Text>Select an ETF from a theme to view its details.</Text>;
-  if (catalog.isPending) return <Loading />;
+  if (catalog.loading) return <Loading />;
   if (catalog.error)
     return <Text color="red.500">Unable to load ETF details.</Text>;
 
-  const fund = catalog.data?.items.find((item) => item.isin === Number(isin));
+  const fund = catalog.data?.etfById?.items.find(
+    (item) => item.isin === Number(isin),
+  );
   if (!fund) return <Text>ETF not found in this theme.</Text>;
 
   return (
@@ -45,7 +46,7 @@ export const EtfDetails = ({
             <Breadcrumb.Link
               href={`/etfs/theme/${encodeURIComponent(theme ?? "")}`}
             >
-              {catalog.data?.name ?? "Theme"}
+              {catalog.data?.etfById?.name ?? "Theme"}
             </Breadcrumb.Link>
           </Breadcrumb.Item>
           <Breadcrumb.Separator />

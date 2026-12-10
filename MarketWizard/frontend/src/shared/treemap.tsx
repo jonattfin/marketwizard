@@ -1,26 +1,29 @@
+import { useQuery } from "@apollo/client/react";
 import { ResponsiveTreeMap } from "@nivo/treemap";
-import { useNivoTheme } from "@/shared/nivoTheme";
-import { useQuery } from "@tanstack/react-query";
-import { TreeMapType } from "@/shared/types";
-import Loading from "@/shared/loading";
-import { getMapPerformance } from "@/shared/graphql";
 import { useContext, useMemo } from "react";
+import { MapPerformanceDocument } from "@/gql/generated";
+import { normalizeSector } from "@/shared/api-data";
 import { CountryContext } from "@/shared/context/country-context";
+import Loading from "@/shared/loading";
+import { useNivoTheme } from "@/shared/nivoTheme";
+import type { TreeMapType } from "@/shared/types";
 
 export type MarketTreemapType = {
   height?: number;
 };
 
 const useTreeMap = () => {
-  return useQuery<TreeMapType[]>({
-    queryKey: ["tree-maps"],
-    queryFn: getMapPerformance,
-  });
+  const query = useQuery(MapPerformanceDocument);
+  const data = query.data?.mapPerformance.map((item) => ({
+    ...item,
+    sector: normalizeSector(item.sector),
+  }));
+  return { ...query, data };
 };
 
 export const MarketTreemap = ({ height = 800 }: MarketTreemapType) => {
   const nivoTheme = useNivoTheme();
-  const { isPending, error, data } = useTreeMap();
+  const { loading, error, data } = useTreeMap();
   const countries = useContext(CountryContext);
 
   const mapData = useMemo(
@@ -28,7 +31,7 @@ export const MarketTreemap = ({ height = 800 }: MarketTreemapType) => {
     [data, countries],
   );
 
-  if (isPending) return <Loading />;
+  if (loading) return <Loading />;
   if (error) return `Page ${error}`;
 
   return (

@@ -1,7 +1,7 @@
+import { Badge, Flex, Text } from "@chakra-ui/react";
 import dayjs from "dayjs";
-import { Text, Flex, Badge } from "@chakra-ui/react";
 
-export const lastUpdatedAt = (date?: Date) => {
+export const lastUpdatedAt = (date?: Date | string | null) => {
   const parsed = date == null ? null : dayjs(date);
   const updatedAt = parsed?.isValid()
     ? `Updated at: ${parsed.format("MMM D, YYYY h:mm A")}`

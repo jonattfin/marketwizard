@@ -1,24 +1,33 @@
 "use client";
 
-import { EtfThemeType } from "@/shared/types";
-import { Breadcrumb, Button, Card, Grid, HStack, Image, Input, Text } from "@chakra-ui/react";
+import { useQuery } from "@apollo/client/react";
+import {
+  Breadcrumb,
+  Button,
+  Card,
+  Grid,
+  HStack,
+  Image,
+  Input,
+  Text,
+} from "@chakra-ui/react";
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Loading from "@/shared/loading";
-import { getEtfs } from "@/shared/graphql";
 import { useState } from "react";
+import { EtfsDocument } from "@/gql/generated";
+import Loading from "@/shared/loading";
+import type { EtfThemeType } from "@/shared/types";
 
 export function EtfList() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [search, setSearch] = useState("");
   const pageSize = 10;
-  const { isPending, isPlaceholderData, error, data } = useQuery({
-    queryKey: ["etf-themes", search, cursors[cursors.length - 1]],
-    queryFn: () => getEtfs(pageSize, cursors[cursors.length - 1], search),
-    placeholderData: keepPreviousData,
+  const query = useQuery(EtfsDocument, {
+    variables: { first: pageSize, after: cursors[cursors.length - 1], search },
   });
+  const { loading, error } = query;
+  const data = query.data?.etfThemes;
 
-  if (isPending) return <Loading />;
+  if (loading && !data) return <Loading />;
   if (error || !data)
     return <Text color="red.500">Unable to load ETF themes.</Text>;
 
@@ -58,18 +67,39 @@ export function EtfList() {
         }}
         gap="6"
       >
-        {data.nodes.map((etf) => (
+        {(data.nodes ?? []).map((etf) => (
           <div key={etf.id}>
-            <EtfCard etf={etf} />
+            <EtfCard
+              etf={{
+                id: etf.id,
+                name: etf.name,
+                theme: etf.theme,
+                description: etf.description ?? undefined,
+                imageUrl: etf.imageUrl ?? undefined,
+              }}
+            />
           </div>
         ))}
       </Grid>
       <br />
       <HStack justify="center" aria-label="ETF themes pagination">
-        <Button disabled={isPlaceholderData || cursors.length === 1} onClick={() => setCursors((previous) => previous.slice(0, -1))}>Previous</Button>
-        <Button disabled={isPlaceholderData || !data.pageInfo.hasNextPage || !data.pageInfo.endCursor} onClick={() => {
-          if (data.pageInfo.endCursor) setCursors((previous) => [...previous, data.pageInfo.endCursor]);
-        }}>Next</Button>
+        <Button
+          disabled={loading || cursors.length === 1}
+          onClick={() => setCursors((previous) => previous.slice(0, -1))}
+        >
+          Previous
+        </Button>
+        <Button
+          disabled={
+            loading || !data.pageInfo.hasNextPage || !data.pageInfo.endCursor
+          }
+          onClick={() => {
+            const cursor = data.pageInfo.endCursor;
+            if (cursor) setCursors((previous) => [...previous, cursor]);
+          }}
+        >
+          Next
+        </Button>
       </HStack>
     </>
   );

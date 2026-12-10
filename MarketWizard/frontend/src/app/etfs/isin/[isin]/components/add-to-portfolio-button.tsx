@@ -1,17 +1,16 @@
 "use client";
 
+import { useMutation, useQuery } from "@apollo/client/react";
 import { Button, Input, Popover, Portal, Stack, Text } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toaster } from "@/components/ui/toaster";
 import {
-  addEtfPurchase,
-  createPortfolio,
-  getPortfolios,
-  getSession,
-} from "@/shared/graphql";
-import { queryClient } from "@/shared/queryClient";
+  AddEtfPurchaseDocument,
+  CreatePortfolioDocument,
+  PortfoliosDocument,
+  SessionDocument,
+} from "@/gql/generated";
 
 type AddToPortfolioButtonProps = {
   isin: string;
@@ -28,14 +27,18 @@ export const AddToPortfolioButton = ({
   const [pricePerShare, setPricePerShare] = useState("");
   const [shares, setShares] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const session = useQuery({
-    queryKey: ["session"],
-    queryFn: getSession,
+  const session = useQuery(SessionDocument);
+  const authenticated = session.data?.session.authenticated === true;
+  const portfolios = useQuery(PortfoliosDocument, {
+    skip: !authenticated,
   });
-  const portfolios = useQuery({
-    queryKey: ["portfolios"],
-    queryFn: getPortfolios,
-    enabled: session.data?.authenticated === true,
+  const [addEtfPurchase] = useMutation(AddEtfPurchaseDocument, {
+    refetchQueries: [PortfoliosDocument],
+    awaitRefetchQueries: true,
+  });
+  const [createPortfolio] = useMutation(CreatePortfolioDocument, {
+    refetchQueries: [PortfoliosDocument],
+    awaitRefetchQueries: true,
   });
   const validEtf = Boolean(
     theme && /^[1-9]\d*$/.test(isin) && Number.isSafeInteger(Number(isin)),
@@ -53,14 +56,15 @@ export const AddToPortfolioButton = ({
 
     setIsSaving(true);
     try {
-      await addEtfPurchase(
-        portfolioId,
-        theme,
-        Number(isin),
-        parsedPrice,
-        parsedShares,
-      );
-      await queryClient.invalidateQueries({ queryKey: ["portfolios"] });
+      await addEtfPurchase({
+        variables: {
+          portfolioId,
+          theme,
+          isin: Number(isin),
+          pricePerShare: parsedPrice,
+          shares: parsedShares,
+        },
+      });
       setOpen(false);
       setPricePerShare("");
       setShares("");
@@ -84,16 +88,20 @@ export const AddToPortfolioButton = ({
 
     setIsSaving(true);
     try {
-      const portfolio = await createPortfolio(name.trim());
+      const { data } = await createPortfolio({
+        variables: { name: name.trim() },
+      });
+      if (!data) throw new Error("Unable to create the portfolio.");
       setName("");
-      await addEtfPurchase(
-        portfolio.id,
-        theme,
-        Number(isin),
-        parsedPrice,
-        parsedShares,
-      );
-      await queryClient.invalidateQueries({ queryKey: ["portfolios"] });
+      await addEtfPurchase({
+        variables: {
+          portfolioId: data.createPortfolio.id,
+          theme,
+          isin: Number(isin),
+          pricePerShare: parsedPrice,
+          shares: parsedShares,
+        },
+      });
       setOpen(false);
       setPricePerShare("");
       setShares("");
@@ -116,14 +124,14 @@ export const AddToPortfolioButton = ({
 
   return (
     <Popover.Root
-      open={open && session.data?.authenticated === true}
+      open={open && authenticated}
       onOpenChange={(event) => setOpen(event.open)}
     >
       <Popover.Trigger asChild>
         <Button
-          disabled={!validEtf || session.isPending}
+          disabled={!validEtf || session.loading}
           onClick={(event) => {
-            if (session.data?.authenticated !== true) {
+            if (!authenticated) {
               event.preventDefault();
               const returnTo = `/etfs/isin/${encodeURIComponent(isin)}${theme ? `?theme=${encodeURIComponent(theme)}` : ""}`;
               router.push(`/account?returnTo=${encodeURIComponent(returnTo)}`);
@@ -158,13 +166,11 @@ export const AddToPortfolioButton = ({
                   onChange={(event) => setShares(event.target.value)}
                   placeholder="Number of shares"
                 />
-                {portfolios.isPending ? (
-                  <Text>Loading portfolios...</Text>
-                ) : null}
+                {portfolios.loading ? <Text>Loading portfolios...</Text> : null}
                 {portfolios.error ? (
                   <Text color="red.500">{portfolios.error.message}</Text>
                 ) : null}
-                {portfolios.data?.map((portfolio) => (
+                {portfolios.data?.portfolios.map((portfolio) => (
                   <Button
                     key={portfolio.id}
                     variant="outline"

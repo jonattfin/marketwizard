@@ -1,22 +1,16 @@
 "use client";
 
+import { useQuery } from "@apollo/client/react";
 import { Breadcrumb, Stack, Tabs } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { LuSquareCheck, LuUser } from "react-icons/lu";
 import { AllocationTable } from "@/app/lazy-portfolios/[id]/components/allocation-table";
 import { CorrelationTable } from "@/app/lazy-portfolios/[id]/components/correlation-table";
 import { PortfolioReturns } from "@/app/lazy-portfolios/[id]/components/portfolio-returns";
-import { getLazyPortfolioById } from "@/shared/graphql";
+import { LazyPortfolioByIdDocument } from "@/gql/generated";
+import { normalizePortfolio } from "@/shared/api-data";
 import Loading from "@/shared/loading";
 import type { HistoricalPrice } from "@/shared/portfolio-history";
-import type { LazyPortfolioType } from "@/shared/types";
-
-const useLazyPortfolioById = (id: string) => {
-  return useQuery<LazyPortfolioType | null>({
-    queryKey: ["lazy-portfolio", id],
-    queryFn: () => getLazyPortfolioById(Number(id)),
-  });
-};
 
 export type LazyPortfolioDetailsType = {
   id: string;
@@ -25,36 +19,73 @@ export type LazyPortfolioDetailsType = {
 export default function LazyPortfolioDetails({
   id,
 }: Readonly<LazyPortfolioDetailsType>) {
-  const { isPending, error, data: portfolio } = useLazyPortfolioById(id);
+  const query = useQuery(LazyPortfolioByIdDocument, {
+    variables: { id: Number(id) },
+  });
+  const portfolioData = query.data?.lazyPortfolioById;
+  const portfolio = portfolioData ? normalizePortfolio(portfolioData) : null;
+  const hasPortfolioData = portfolioData !== null && portfolioData !== undefined;
   const tickers = [
     ...new Set((portfolio?.items ?? []).map((item) => item.ticker)),
   ].sort();
   const tickerParameter = tickers.join(",");
-  const {
-    data: history,
-    isPending: isHistoryPending,
-    error: historyError,
-  } = useQuery({
-    queryKey: ["portfolio-history", tickerParameter],
-    queryFn: async () => {
-      const response = await fetch(
-        `/api/portfolio-history?tickers=${encodeURIComponent(tickerParameter)}`,
-      );
-      const result = (await response.json()) as {
-        error?: string;
-        pricesByTicker?: Record<string, HistoricalPrice[]>;
-      };
-      if (!response.ok) {
-        throw new Error(result.error ?? "Historical prices are unavailable.");
-      }
-      return result.pricesByTicker ?? {};
-    },
-    enabled: Boolean(portfolio && tickerParameter),
-    staleTime: 60 * 60 * 1000,
-  });
+  const [historyState, setHistoryState] = useState<{
+    tickers: string;
+    loading: boolean;
+    data?: Record<string, HistoricalPrice[]>;
+    error?: Error;
+  }>({ tickers: "", loading: false });
 
-  if (isPending) return <Loading />;
-  if (error || !portfolio) return `Page ${error}`;
+  useEffect(() => {
+    if (!hasPortfolioData || !tickerParameter) {
+      setHistoryState({ tickers: tickerParameter, loading: false, data: {} });
+      return;
+    }
+
+    const controller = new AbortController();
+    setHistoryState({ tickers: tickerParameter, loading: true });
+    void fetch(
+      `/api/portfolio-history?tickers=${encodeURIComponent(tickerParameter)}`,
+      { signal: controller.signal },
+    )
+      .then(async (response) => {
+        const result = (await response.json()) as {
+          error?: string;
+          pricesByTicker?: Record<string, HistoricalPrice[]>;
+        };
+        if (!response.ok)
+          throw new Error(result.error ?? "Historical prices are unavailable.");
+        setHistoryState({
+          tickers: tickerParameter,
+          loading: false,
+          data: result.pricesByTicker ?? {},
+        });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setHistoryState({
+          tickers: tickerParameter,
+          loading: false,
+          error:
+            error instanceof Error
+              ? error
+              : new Error("Historical prices are unavailable."),
+        });
+      });
+
+    return () => controller.abort();
+  }, [hasPortfolioData, tickerParameter]);
+
+  const history =
+    historyState.tickers === tickerParameter ? historyState.data : undefined;
+  const isHistoryPending =
+    Boolean(tickerParameter) &&
+    (historyState.tickers !== tickerParameter || historyState.loading);
+  const historyError =
+    historyState.tickers === tickerParameter ? historyState.error : undefined;
+
+  if (query.loading) return <Loading />;
+  if (query.error || !portfolio) return `Page ${query.error}`;
 
   return (
     <Stack>
@@ -81,7 +112,11 @@ export default function LazyPortfolioDetails({
       <div>&nbsp;</div>
       <div>{portfolio?.description}</div>
       <div>&nbsp;</div>
-      <AllocationTable key={portfolio.id} portfolioId={portfolio.id} items={portfolio?.items} />
+      <AllocationTable
+        key={portfolio.id}
+        portfolioId={portfolio.id}
+        items={portfolio?.items}
+      />
       <div>&nbsp;</div>
       <Tabs.Root defaultValue="Performance">
         <Tabs.List>
@@ -100,8 +135,8 @@ export default function LazyPortfolioDetails({
             portfolioId={portfolio.id}
             items={portfolio.items}
             pricesByTicker={history}
-            isHistoryPending={isHistoryPending && Boolean(tickerParameter)}
-            historyError={historyError}
+            isHistoryPending={isHistoryPending}
+            historyError={historyError ?? null}
           />
         </Tabs.Content>
         <Tabs.Content value="Correlations">
@@ -109,8 +144,8 @@ export default function LazyPortfolioDetails({
             <CorrelationTable
               items={portfolio.items}
               pricesByTicker={history}
-              isHistoryPending={isHistoryPending && Boolean(tickerParameter)}
-              historyError={historyError}
+              isHistoryPending={isHistoryPending}
+              historyError={historyError ?? null}
             />
           </div>
         </Tabs.Content>

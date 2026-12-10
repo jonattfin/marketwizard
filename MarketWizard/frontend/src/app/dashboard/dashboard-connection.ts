@@ -1,76 +1,154 @@
-import { graphqlRequest } from "../../shared/graphql";
-import { SectorType } from "../../shared/types";
+import {
+  DashboardPageDocument,
+  type DashboardPageQuery,
+  SectorType as GraphSectorType,
+} from "@/gql/generated";
+import { normalizeSector } from "@/shared/api-data";
+import { apolloClient } from "@/shared/apollo-client";
 
 export type DashboardConnection<T> = {
   nodes: T[];
   pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  date?: string | null;
 };
 
-const fields = {
-  indices: [
-    "indicesConnection",
-    "id name countryCode regularMarketChangePercent regularMarketPrice",
-  ],
-  topNews: [
-    "newsConnection",
-    "id text date sentiment country source description url",
-  ],
-  sectorPerformance: ["sectorsConnection", "type change country"],
-  topGainers: ["gainersConnection", "type change country"],
-  topLosers: ["losersConnection", "type change country"],
-  topIndustries: ["topIndustriesConnection", "type change country"],
-  worstIndustries: ["worstIndustriesConnection", "type change country"],
-} as const;
+export type DashboardList =
+  | "indices"
+  | "topNews"
+  | "sectorPerformance"
+  | "topGainers"
+  | "topLosers"
+  | "topIndustries"
+  | "worstIndustries";
 
-export type DashboardList = keyof typeof fields;
-
-const sectors: Record<string, SectorType> = {
-  BASIC_MATERIALS: SectorType.BasicMaterials,
-  TELECOM: SectorType.Telecom,
-  CONSUMER_GOODS: SectorType.ConsumerGoods,
-  CUSTOMER_STAPLES: SectorType.CustomerStaples,
-  CONSUMER_SERVICES: SectorType.ConsumerServices,
-  ENERGY: SectorType.Energy,
-  FINANCIALS: SectorType.Financials,
-  HEALTH_CARE: SectorType.HealthCare,
-  INDUSTRIALS: SectorType.Industrials,
-  MATERIALS: SectorType.Materials,
-  UTILITIES: SectorType.Utilities,
-  TECHNOLOGY: SectorType.Technology,
+type DashboardPage = {
+  date?: string | null;
+  connection?: {
+    nodes?: unknown[] | null;
+    pageInfo: { hasNextPage: boolean; endCursor?: string | null };
+  } | null;
 };
+
+function isGraphSectorType(value: unknown): value is GraphSectorType {
+  return Object.values(GraphSectorType).some((sector) => sector === value);
+}
+
+export function getDashboardPageData<T>(
+  data: DashboardPageQuery | undefined,
+  list: DashboardList,
+): DashboardConnection<T> | undefined {
+  let page: DashboardPage | undefined;
+  switch (list) {
+    case "indices":
+      page = data?.indices
+        ? {
+            date: data.indices.date,
+            connection: data.indices.indicesConnection,
+          }
+        : undefined;
+      break;
+    case "topNews":
+      page = data?.topNews
+        ? { date: data.topNews.date, connection: data.topNews.newsConnection }
+        : undefined;
+      break;
+    case "sectorPerformance":
+      page = data?.sectorPerformance
+        ? {
+            date: data.sectorPerformance.date,
+            connection: data.sectorPerformance.sectorsConnection,
+          }
+        : undefined;
+      break;
+    case "topGainers":
+      page = data?.topGainers
+        ? {
+            date: data.topGainers.date,
+            connection: data.topGainers.gainersConnection,
+          }
+        : undefined;
+      break;
+    case "topLosers":
+      page = data?.topLosers
+        ? {
+            date: data.topLosers.date,
+            connection: data.topLosers.losersConnection,
+          }
+        : undefined;
+      break;
+    case "topIndustries":
+      page = data?.topIndustries
+        ? {
+            date: data.topIndustries.date,
+            connection: data.topIndustries.topIndustriesConnection,
+          }
+        : undefined;
+      break;
+    case "worstIndustries":
+      page = data?.worstIndustries
+        ? {
+            date: data.worstIndustries.date,
+            connection: data.worstIndustries.worstIndustriesConnection,
+          }
+        : undefined;
+      break;
+  }
+
+  const connection = page?.connection;
+  if (!connection) return undefined;
+  const nodes = connection.nodes ?? [];
+  const normalizedNodes =
+    list === "indices" || list === "topNews"
+      ? nodes
+      : nodes.map((node) => {
+          if (typeof node !== "object" || node === null || !("type" in node))
+            throw new Error(
+              "GraphQL response contained a sector without a type.",
+            );
+          if (!isGraphSectorType(node.type))
+            throw new Error(
+              "GraphQL response contained a sector with an invalid type.",
+            );
+          return {
+            ...node,
+            type: normalizeSector(node.type),
+          };
+        });
+
+  return {
+    date: page?.date,
+    nodes: normalizedNodes as T[],
+    pageInfo: {
+      hasNextPage: connection.pageInfo.hasNextPage,
+      endCursor: connection.pageInfo.endCursor ?? null,
+    },
+  };
+}
 
 export async function getDashboardPage<T>(
   list: DashboardList,
   countries: string[],
   period: string | undefined,
   after: string | null,
-) {
-  const [connection, selection] = fields[list];
-  const hasCountries = list !== "indices";
-  const hasPeriod = period !== undefined;
-  const query = `query DashboardPage($first: Int!, $after: String${hasCountries ? ", $countries: [String!]!" : ""}${hasPeriod ? ", $period: String!" : ""}) {
-    ${list}${hasCountries ? `(countries: $countries${hasPeriod ? ", period: $period" : ""})` : ""} {
-      date ${connection}(first: $first, after: $after) {
-        nodes { ${selection} } pageInfo { hasNextPage endCursor }
-      }
-    }
-  }`;
-  const result = await graphqlRequest<
-    Record<string, { date: Date; [key: string]: Date | DashboardConnection<T> }>
-  >(query, {
-    first: 10,
-    after,
-    ...(hasCountries ? { countries } : {}),
-    ...(hasPeriod ? { period } : {}),
+): Promise<DashboardConnection<T>> {
+  const { data } = await apolloClient.query({
+    query: DashboardPageDocument,
+    variables: {
+      first: 10,
+      after,
+      countries,
+      period: period ?? "",
+      indices: list === "indices",
+      news: list === "topNews",
+      sectors: list === "sectorPerformance",
+      gainers: list === "topGainers",
+      losers: list === "topLosers",
+      topIndustries: list === "topIndustries",
+      worstIndustries: list === "worstIndustries",
+    },
+    fetchPolicy: "no-cache",
   });
-  const snapshot = result[list];
-  const page = snapshot[connection] as DashboardConnection<T>;
-  const nodes =
-    list !== "indices" && list !== "topNews"
-      ? page.nodes.map((node) => {
-          const item = node as T & { type: string };
-          return { ...item, type: sectors[item.type] ?? item.type };
-        })
-      : page.nodes;
-  return { date: snapshot.date, ...page, nodes };
+  const page = getDashboardPageData<T>(data, list);
+  if (!page) throw new Error(`GraphQL response did not contain ${list}.`);
+  return page;
 }

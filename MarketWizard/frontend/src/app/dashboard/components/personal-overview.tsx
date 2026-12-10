@@ -1,29 +1,21 @@
 "use client";
 
+import { useQuery } from "@apollo/client/react";
 import { Heading, Stack, Text } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import {
-  getPortfolios,
-  getSession,
-  getWatchlists,
-} from "../../../shared/graphql";
+  PortfoliosDocument,
+  SessionDocument,
+  WatchlistsDocument,
+} from "@/gql/generated";
 
 export default function PersonalOverview() {
-  const session = useQuery({ queryKey: ["session"], queryFn: getSession });
-  const enabled = session.data?.authenticated === true;
-  const watchlists = useQuery({
-    queryKey: ["watchlists"],
-    queryFn: getWatchlists,
-    enabled,
-  });
-  const portfolios = useQuery({
-    queryKey: ["portfolios"],
-    queryFn: getPortfolios,
-    enabled,
-  });
+  const session = useQuery(SessionDocument);
+  const enabled = session.data?.session.authenticated === true;
+  const watchlists = useQuery(WatchlistsDocument, { skip: !enabled });
+  const portfolios = useQuery(PortfoliosDocument, { skip: !enabled });
 
-  if (session.isPending) return <Text>Loading personal overview...</Text>;
+  if (session.loading) return <Text>Loading personal overview...</Text>;
   if (session.error)
     return <Text color="red.500">Unable to load session.</Text>;
   if (!enabled) {
@@ -39,19 +31,19 @@ export default function PersonalOverview() {
     <Stack gap="4">
       <Stack gap="1">
         <Heading size="sm">Watchlists</Heading>
-        {watchlists.isPending ? (
+        {watchlists.loading ? (
           <Text>Loading watchlists...</Text>
         ) : watchlists.error ? (
           <Text color="red.500">Unable to load watchlists.</Text>
-        ) : watchlists.data.length === 0 ? (
+        ) : watchlists.data?.watchlists.length === 0 ? (
           <Text>No watchlists yet.</Text>
         ) : (
           <Text>
-            {watchlists.data.length} watchlists ·{" "}
-            {watchlists.data.reduce(
+            {watchlists.data?.watchlists.length} watchlists ·{" "}
+            {watchlists.data?.watchlists.reduce(
               (total, list) => total + list.items.length,
               0,
-            )}{" "}
+            ) ?? 0}{" "}
             saved items
           </Text>
         )}
@@ -59,19 +51,19 @@ export default function PersonalOverview() {
       </Stack>
       <Stack gap="1">
         <Heading size="sm">Portfolios</Heading>
-        {portfolios.isPending ? (
+        {portfolios.loading ? (
           <Text>Loading portfolios...</Text>
         ) : portfolios.error ? (
           <Text color="red.500">Unable to load portfolios.</Text>
-        ) : portfolios.data.length === 0 ? (
+        ) : portfolios.data?.portfolios.length === 0 ? (
           <Text>No portfolios yet.</Text>
         ) : (
           <Text>
-            {portfolios.data.length} portfolios ·{" "}
-            {portfolios.data.reduce(
+            {portfolios.data?.portfolios.length} portfolios ·{" "}
+            {portfolios.data?.portfolios.reduce(
               (total, portfolio) => total + portfolio.purchases.length,
               0,
-            )}{" "}
+            ) ?? 0}{" "}
             purchases
           </Text>
         )}

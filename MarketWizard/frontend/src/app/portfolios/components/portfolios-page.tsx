@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation, useQuery } from "@apollo/client/react";
 import {
   Breadcrumb,
   Button,
@@ -10,74 +11,61 @@ import {
   Table,
   Text,
 } from "@chakra-ui/react";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { toaster } from "@/components/ui/toaster";
 import {
-  createPortfolio as createPortfolioRequest,
-  deletePortfolio as deletePortfolioRequest,
-  getPortfolios,
-  getSession,
-  removePortfolioPurchase,
-  updatePortfolio as updatePortfolioRequest,
-} from "@/shared/graphql";
+  CreatePortfolioDocument,
+  DeletePortfolioDocument,
+  PortfoliosDocument,
+  RemovePortfolioPurchaseDocument,
+  SessionDocument,
+  UpdatePortfolioDocument,
+} from "@/gql/generated";
 import Loading from "@/shared/loading";
-import { queryClient } from "@/shared/queryClient";
 
 const PortfoliosPage = () => {
   const [name, setName] = useState("");
   const [portfolioNames, setPortfolioNames] = useState<Record<string, string>>(
     {},
   );
-  const session = useQuery({ queryKey: ["session"], queryFn: getSession });
-  const portfolios = useQuery({
-    queryKey: ["portfolios"],
-    queryFn: getPortfolios,
-    enabled: session.data?.authenticated === true,
+  const session = useQuery(SessionDocument);
+  const authenticated = session.data?.session.authenticated === true;
+  const portfolios = useQuery(PortfoliosDocument, {
+    skip: !authenticated,
   });
-  const createPortfolio = useMutation({
-    mutationFn: (portfolioName: string) =>
-      createPortfolioRequest(portfolioName),
-    onSuccess: async () => {
+  const refetchOptions = {
+    refetchQueries: [PortfoliosDocument],
+    awaitRefetchQueries: true,
+    onError: (error: Error) =>
+      toaster.create({ title: error.message, type: "error" as const }),
+  };
+  const [createPortfolio, createState] = useMutation(CreatePortfolioDocument, {
+    ...refetchOptions,
+    onCompleted: () => {
       setName("");
-      await queryClient.invalidateQueries({ queryKey: ["portfolios"] });
       toaster.create({ title: "Portfolio created.", type: "success" });
     },
-    onError: (error) => toaster.create({ title: error.message, type: "error" }),
   });
-  const updatePortfolio = useMutation({
-    mutationFn: ({ id, name: portfolioName }: { id: string; name: string }) =>
-      updatePortfolioRequest(id, portfolioName),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["portfolios"] });
+  const [updatePortfolio, updateState] = useMutation(UpdatePortfolioDocument, {
+    ...refetchOptions,
+    onCompleted: () => {
       toaster.create({ title: "Portfolio updated.", type: "success" });
     },
-    onError: (error) => toaster.create({ title: error.message, type: "error" }),
   });
-  const deletePortfolio = useMutation({
-    mutationFn: (id: string) => deletePortfolioRequest(id),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["portfolios"] }),
-    onError: (error) => toaster.create({ title: error.message, type: "error" }),
-  });
-  const removePurchase = useMutation({
-    mutationFn: ({
-      portfolioId,
-      purchaseId,
-    }: {
-      portfolioId: string;
-      purchaseId: string;
-    }) => removePortfolioPurchase(portfolioId, purchaseId),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["portfolios"] }),
-    onError: (error) => toaster.create({ title: error.message, type: "error" }),
-  });
+  const [deletePortfolio, deleteState] = useMutation(
+    DeletePortfolioDocument,
+    refetchOptions,
+  );
+  const [removePurchase, removeState] = useMutation(
+    RemovePortfolioPurchaseDocument,
+    refetchOptions,
+  );
 
-  if (session.isPending) return <Loading />;
+  if (session.loading) return <Loading />;
   if (session.error)
     return <Text color="red.500">{session.error.message}</Text>;
-  if (!session.data?.authenticated) {
+  if (!authenticated) {
     return (
       <Stack gap="4" py="8">
         <Text>Sign in to create and view your portfolios.</Text>
@@ -87,9 +75,10 @@ const PortfoliosPage = () => {
       </Stack>
     );
   }
-  if (portfolios.isPending) return <Loading />;
+  if (portfolios.loading && !portfolios.data) return <Loading />;
   if (portfolios.error)
     return <Text color="red.500">{portfolios.error.message}</Text>;
+  const portfolioList = portfolios.data?.portfolios ?? [];
 
   return (
     <Stack gap="5">
@@ -114,14 +103,18 @@ const PortfoliosPage = () => {
           onChange={(event) => setName(event.target.value)}
         />
         <Button
-          disabled={!name.trim() || createPortfolio.isPending}
-          onClick={() => createPortfolio.mutate(name.trim())}
+          disabled={!name.trim() || createState.loading}
+          onClick={() =>
+            void createPortfolio({ variables: { name: name.trim() } }).catch(
+              () => {},
+            )
+          }
         >
           Create portfolio
         </Button>
       </Stack>
-      {portfolios.data.length ? (
-        portfolios.data.map((portfolio) => {
+      {portfolioList.length ? (
+        portfolioList.map((portfolio) => {
           const portfolioName = portfolioNames[portfolio.id] ?? portfolio.name;
           return (
             <Stack
@@ -144,20 +137,26 @@ const PortfoliosPage = () => {
                   }
                 />
                 <Button
-                  disabled={!portfolioName.trim() || updatePortfolio.isPending}
+                  disabled={!portfolioName.trim() || updateState.loading}
                   onClick={() =>
-                    updatePortfolio.mutate({
-                      id: portfolio.id,
-                      name: portfolioName.trim(),
-                    })
+                    void updatePortfolio({
+                      variables: {
+                        id: portfolio.id,
+                        name: portfolioName.trim(),
+                      },
+                    }).catch(() => {})
                   }
                 >
                   Save name
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={deletePortfolio.isPending}
-                  onClick={() => deletePortfolio.mutate(portfolio.id)}
+                  disabled={deleteState.loading}
+                  onClick={() =>
+                    void deletePortfolio({
+                      variables: { id: portfolio.id },
+                    }).catch(() => {})
+                  }
                 >
                   Delete portfolio
                 </Button>
@@ -199,12 +198,14 @@ const PortfoliosPage = () => {
                           <Button
                             size="sm"
                             variant="outline"
-                            disabled={removePurchase.isPending}
+                            disabled={removeState.loading}
                             onClick={() =>
-                              removePurchase.mutate({
-                                portfolioId: portfolio.id,
-                                purchaseId: purchase.id,
-                              })
+                              void removePurchase({
+                                variables: {
+                                  portfolioId: portfolio.id,
+                                  purchaseId: purchase.id,
+                                },
+                              }).catch(() => {})
                             }
                           >
                             Remove
