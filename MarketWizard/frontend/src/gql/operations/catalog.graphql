@@ -1,29 +1,3 @@
-query LazyPortfolios($pageNumber: Int!, $pageSize: Int!) {
-  lazyPortfolios(pageNumber: $pageNumber, pageSize: $pageSize) {
-    numberOfLazyPortfolios
-    items {
-      id
-      name
-      description
-      oneDay
-      ytd
-      dividendYield
-      performanceRank
-      maxDrawdown
-      expenseRatio
-      sharpeRatio
-      items {
-        id
-        weight
-        ticker
-        name
-        themes
-        type
-      }
-    }
-  }
-}
-
 query LazyPortfolioById($id: Int!) {
   lazyPortfolioById(id: $id) {
     id
@@ -114,33 +88,18 @@ query Etfs($first: Int!, $after: String, $search: String) {
   }
 }
 
-query EtfPage($pageNumber: Int!, $pageSize: Int!) {
-  etfPage(pageNumber: $pageNumber, pageSize: $pageSize) {
-    numberOfEtfThemes
-    items {
-      id
-      name
-      theme
-      description
-      imageUrl
-    }
-  }
-}
-
-query EtfById($id: String!) {
-  etfById(id: $id) {
+query EtfFundDetails($theme: String!, $isin: Long!) {
+  etfById(id: $theme) {
     name
-    imageUrl
-    description
-    items {
-      isin
-      name
-      fundSize
-      ter
-      useOfProfits
-      fundDomicile
-      replicationMethod
-    }
+  }
+  etfFund(theme: $theme, isin: $isin) {
+    isin
+    name
+    fundSize
+    ter
+    useOfProfits
+    fundDomicile
+    replicationMethod
   }
 }
 

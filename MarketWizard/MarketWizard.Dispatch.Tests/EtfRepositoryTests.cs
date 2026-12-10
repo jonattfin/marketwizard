@@ -103,6 +103,55 @@ public class EtfRepositoryTests
     }
 
     [Fact]
+    public async Task FetchEtfFund_returns_only_the_matching_theme_and_isin()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var theme = CreateTheme(4, "Defense", "Defense-ETFs");
+        theme.Items.Add(CreateFund(4, 101, "First fund", 10, 0.2));
+        db.EtfThemes.Add(theme);
+        await db.SaveChangesAsync();
+
+        var repository = new EtfRepository(db);
+
+        var result = await repository.FetchEtfFund("Defense-ETFs", 101, default);
+
+        Assert.NotNull(result);
+        Assert.Equal(101, result.Isin);
+        Assert.Equal("First fund", result.Name);
+        Assert.Null(await repository.FetchEtfFund("Other", 101, default));
+    }
+
+    [Fact]
+    public async Task FetchEtfThemeDetail_returns_metadata_without_fund_items()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var theme = CreateTheme(4, "Defense", "Defense-ETFs");
+        theme.Items.Add(CreateFund(4, 101, "First fund", 10, 0.2));
+        db.EtfThemes.Add(theme);
+        await db.SaveChangesAsync();
+
+        var result = await new EtfRepository(db).FetchEtfThemeDetail("Defense-ETFs", default);
+
+        Assert.NotNull(result);
+        Assert.Equal("Defense", result.Name);
+        Assert.Equal("image.png", result.ImageUrl);
+        Assert.Equal("Description", result.Description);
+        Assert.Null(await new EtfRepository(db).FetchEtfThemeDetail("missing", default));
+    }
+
+    [Fact]
     public async Task FetchEtfs_handles_invalid_and_extreme_page_values()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");

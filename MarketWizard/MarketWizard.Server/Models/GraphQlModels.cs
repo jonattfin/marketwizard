@@ -8,12 +8,21 @@ namespace MarketWizard.Server.Models;
 
 public sealed record SessionResponse(bool Authenticated, string? Email);
 
-public sealed record WatchlistResponse(Guid Id, string Name, IReadOnlyList<WatchlistItemResponse> Items)
+public sealed record WatchlistResponse(
+    Guid Id,
+    string Name,
+    [property: GraphQLIgnore] IReadOnlyList<WatchlistItemResponse> Items)
 {
     public static WatchlistResponse From(WatchListDto watchlist) => new(
         watchlist.Id,
         watchlist.Name,
         watchlist.Items.Select(WatchlistItemResponse.From).ToArray());
+}
+
+public sealed record WatchlistSummaryResponse(Guid Id, string Name, int ItemCount)
+{
+    public static WatchlistSummaryResponse From(WatchlistSummaryDto watchlist) =>
+        new(watchlist.Id, watchlist.Name, watchlist.ItemCount);
 }
 
 public sealed record WatchlistItemResponse(Guid Id, long Isin, string Name, int ThemeId)
@@ -27,12 +36,24 @@ public sealed record WatchlistItemResponse(Guid Id, long Isin, string Name, int 
 public sealed record PersonalPortfolioResponse(
     Guid Id,
     string Name,
-    IReadOnlyList<PortfolioEtfPurchaseResponse> Purchases)
+    [property: GraphQLIgnore] IReadOnlyList<PortfolioEtfPurchaseResponse> Purchases)
 {
     public static PersonalPortfolioResponse From(PersonalPortfolioDto portfolio) => new(
         portfolio.Id,
         portfolio.Name,
         portfolio.Purchases.Select(PortfolioEtfPurchaseResponse.From).ToArray());
+}
+
+public sealed record PersonalPortfolioSummaryResponse(Guid Id, string Name)
+{
+    public static PersonalPortfolioSummaryResponse From(PersonalPortfolioSummaryDto portfolio) =>
+        new(portfolio.Id, portfolio.Name);
+}
+
+public sealed record EtfThemeDetailResponse(string? Name, string? ImageUrl, string? Description)
+{
+    public static EtfThemeDetailResponse From(EtfThemeDetailDto theme) =>
+        new(theme.Name, theme.ImageUrl, theme.Description);
 }
 
 public sealed record PortfolioEtfPurchaseResponse(

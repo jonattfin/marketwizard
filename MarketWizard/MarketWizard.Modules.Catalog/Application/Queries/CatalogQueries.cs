@@ -9,6 +9,8 @@ public record GetLazyPortfolioByIdQuery(int Id) : IRequest<LazyPortfolioDto?>;
 public record GetEtfsQuery : IRequest<IReadOnlyList<EtfThemeDto>>;
 public record GetEtfPageQuery(int PageNumber = 1, int PageSize = 10) : IRequest<EtfThemeDtoItems>;
 public record GetEtfByIdQuery(string Id) : IRequest<EtfThemeByIdDto?>;
+public record GetEtfThemeDetailQuery(string Id) : IRequest<EtfThemeDetailDto?>;
+public record GetEtfFundQuery(string Theme, long Isin) : IRequest<EtfByIdItemDto?>;
 
 public class GetLazyPortfoliosHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfoliosQuery, LazyPortfolioDtoItems>
 {
@@ -35,4 +37,16 @@ public class GetEtfPageHandler(IEtfRepository repository) : IRequestHandler<GetE
 public class GetEtfByIdHandler(IEtfRepository repository) : IRequestHandler<GetEtfByIdQuery, EtfThemeByIdDto?>
 {
     public Task<EtfThemeByIdDto?> Handle(GetEtfByIdQuery request, CancellationToken cancellationToken) => repository.FetchEtfById(request.Id, cancellationToken);
+}
+
+public class GetEtfThemeDetailHandler(IEtfRepository repository) : IRequestHandler<GetEtfThemeDetailQuery, EtfThemeDetailDto?>
+{
+    public Task<EtfThemeDetailDto?> Handle(GetEtfThemeDetailQuery request, CancellationToken cancellationToken) =>
+        repository.FetchEtfThemeDetail(request.Id, cancellationToken);
+}
+
+public class GetEtfFundHandler(IEtfRepository repository) : IRequestHandler<GetEtfFundQuery, EtfByIdItemDto?>
+{
+    public Task<EtfByIdItemDto?> Handle(GetEtfFundQuery request, CancellationToken cancellationToken) =>
+        repository.FetchEtfFund(request.Theme, request.Isin, cancellationToken);
 }

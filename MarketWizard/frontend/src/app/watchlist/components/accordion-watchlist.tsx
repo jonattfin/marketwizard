@@ -56,7 +56,7 @@ export const AccordionWatchlist = ({
                   <Icon fontSize="lg" color={"orange.200"}>
                     <LuAtom />
                   </Icon>
-                  {`${watchlist.name} | items: [${watchlist.itemsConnection.totalCount}]`}
+                  {`${watchlist.name} | items: [${watchlist.itemCount}]`}
                   <Accordion.ItemIndicator />
                 </Accordion.ItemTrigger>
                 <AbsoluteCenter axis="vertical" insetEnd="0">

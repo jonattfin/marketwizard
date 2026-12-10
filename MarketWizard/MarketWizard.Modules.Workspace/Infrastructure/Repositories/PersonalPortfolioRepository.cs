@@ -8,16 +8,24 @@ namespace MarketWizard.Modules.Workspace.Infrastructure.Repositories;
 
 public sealed class PersonalPortfolioRepository(MarketWizardContext db) : IPersonalPortfolioRepository
 {
-    public async Task<IReadOnlyList<PersonalPortfolioDto>> FetchPortfolios(
+    public async Task<IReadOnlyList<PersonalPortfolioSummaryDto>> FetchPortfolios(
+        Guid userId, CancellationToken cancellationToken = default) =>
+        await db.PersonalPortfolios.AsNoTracking()
+            .Where(portfolio => portfolio.UserId == userId)
+            .OrderBy(portfolio => portfolio.CreatedAt)
+            .ThenBy(portfolio => portfolio.Id)
+            .Select(portfolio => new PersonalPortfolioSummaryDto(portfolio.Id, portfolio.Name))
+            .ToArrayAsync(cancellationToken);
+
+    public async Task<PersonalPortfolioCountsDto> FetchSummary(
         Guid userId, CancellationToken cancellationToken = default)
     {
-        var portfolios = await db.PersonalPortfolios.AsNoTracking()
-            .Where(portfolio => portfolio.UserId == userId)
-            .Include(portfolio => portfolio.Purchases)
-            .ThenInclude(purchase => purchase.EtfFund)
-            .OrderBy(portfolio => portfolio.CreatedAt)
-            .ToListAsync(cancellationToken);
-        return portfolios.Select(ToDto).ToArray();
+        var portfolios = db.PersonalPortfolios.Where(portfolio => portfolio.UserId == userId);
+        var portfolioCount = await portfolios.CountAsync(cancellationToken);
+        var purchaseCount = await db.PortfolioEtfPurchases
+            .Where(purchase => purchase.Portfolio.UserId == userId)
+            .CountAsync(cancellationToken);
+        return new PersonalPortfolioCountsDto(portfolioCount, purchaseCount);
     }
 
     public async Task<PersonalPortfolioDto?> FetchPortfolio(

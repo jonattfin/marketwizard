@@ -4,12 +4,12 @@ using MediatR;
 
 namespace MarketWizard.Modules.Workspace.Application.Queries;
 
-public record GetWatchlistsQuery(Guid UserId) : IRequest<IReadOnlyList<WatchListDto>>;
+public record GetWatchlistsQuery(Guid UserId) : IRequest<IReadOnlyList<WatchlistSummaryDto>>;
 public record GetWatchlistQuery(Guid UserId, Guid Id) : IRequest<WatchListDto?>;
 
-public class GetWatchlistsHandler(IWatchlistRepository repository) : IRequestHandler<GetWatchlistsQuery, IReadOnlyList<WatchListDto>>
+public class GetWatchlistsHandler(IWatchlistRepository repository) : IRequestHandler<GetWatchlistsQuery, IReadOnlyList<WatchlistSummaryDto>>
 {
-    public Task<IReadOnlyList<WatchListDto>> Handle(GetWatchlistsQuery request, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<WatchlistSummaryDto>> Handle(GetWatchlistsQuery request, CancellationToken cancellationToken) =>
         repository.FetchWatchlists(request.UserId, cancellationToken);
 }
 

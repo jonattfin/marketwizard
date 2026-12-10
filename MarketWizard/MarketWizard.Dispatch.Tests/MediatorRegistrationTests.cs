@@ -104,6 +104,8 @@ public class MediatorRegistrationTests
         var sender = host.Services.GetRequiredService<ISender>();
 
         var result = await sender.Send(new GetEtfByIdQuery("theme-42"), cancellation.Token);
+        await sender.Send(new GetEtfThemeDetailQuery("theme-42"), cancellation.Token);
+        await sender.Send(new GetEtfFundQuery("theme-42", 123), cancellation.Token);
         await sender.Send(new GetEtfsQuery(), cancellation.Token);
         await sender.Send(new GetEtfPageQuery(2, 3), cancellation.Token);
         await sender.Send(new GetLazyPortfoliosQuery(4, 5), cancellation.Token);
@@ -111,7 +113,8 @@ public class MediatorRegistrationTests
 
         Assert.Null(result);
         Assert.Equal("theme-42", etfRepository.Id);
-        Assert.Equal(new[] { cancellation.Token, cancellation.Token, cancellation.Token }, etfRepository.Tokens);
+        Assert.Equal(("theme-42", 123L), etfRepository.Fund);
+        Assert.Equal(5, etfRepository.Tokens.Count);
         Assert.Equal(new[] { cancellation.Token, cancellation.Token }, portfolioRepository.Tokens);
         Assert.Equal((2, 3), etfRepository.Page);
         Assert.Equal((4, 5), portfolioRepository.Page);
@@ -130,14 +133,15 @@ public class MediatorRegistrationTests
         var userId = Guid.NewGuid();
         var watchlistId = Guid.NewGuid();
         var watchlist = new WatchListDto(watchlistId, "Retirement", []);
-        repository.Watchlists = [watchlist];
+        var summary = new WatchlistSummaryDto(watchlistId, "Retirement", 0);
+        repository.Watchlists = [summary];
         repository.Watchlist = watchlist;
         using var cancellation = new CancellationTokenSource();
 
         var lists = await sender.Send(new GetWatchlistsQuery(userId), cancellation.Token);
         var detail = await sender.Send(new GetWatchlistQuery(userId, watchlistId), cancellation.Token);
 
-        Assert.Same(watchlist, Assert.Single(lists));
+        Assert.Same(summary, Assert.Single(lists));
         Assert.Same(watchlist, detail);
         Assert.Equal(new[] { (userId, (Guid?)null, cancellation.Token), (userId, (Guid?)watchlistId, cancellation.Token) },
             repository.Calls);
@@ -198,6 +202,7 @@ public class MediatorRegistrationTests
     private sealed class RecordingEtfRepository : IEtfRepository
     {
         public string? Id { get; private set; }
+        public (string Theme, long Isin) Fund { get; private set; }
         public List<CancellationToken> Tokens { get; } = [];
         public (int PageNumber, int PageSize) Page { get; private set; }
 
@@ -206,6 +211,21 @@ public class MediatorRegistrationTests
             Id = id;
             Tokens.Add(cancellationToken);
             return Task.FromResult<EtfThemeByIdDto?>(null);
+        }
+
+        public Task<EtfThemeDetailDto?> FetchEtfThemeDetail(
+            string id, CancellationToken cancellationToken = default)
+        {
+            Tokens.Add(cancellationToken);
+            return Task.FromResult<EtfThemeDetailDto?>(null);
+        }
+
+        public Task<EtfByIdItemDto?> FetchEtfFund(
+            string theme, long isin, CancellationToken cancellationToken = default)
+        {
+            Fund = (theme, isin);
+            Tokens.Add(cancellationToken);
+            return Task.FromResult<EtfByIdItemDto?>(null);
         }
 
         public Task<IReadOnlyList<EtfThemeDto>> FetchEtfs(CancellationToken cancellationToken)
@@ -251,14 +271,17 @@ public class MediatorRegistrationTests
     private sealed class RecordingWatchlistRepository : IWatchlistRepository
     {
         public List<(Guid UserId, Guid? WatchlistId, CancellationToken CancellationToken)> Calls { get; } = [];
-        public IReadOnlyList<WatchListDto> Watchlists { get; set; } = [];
+        public IReadOnlyList<WatchlistSummaryDto> Watchlists { get; set; } = [];
         public WatchListDto? Watchlist { get; set; }
 
-        public Task<IReadOnlyList<WatchListDto>> FetchWatchlists(Guid userId, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<WatchlistSummaryDto>> FetchWatchlists(Guid userId, CancellationToken cancellationToken = default)
         {
             Calls.Add((userId, null, cancellationToken));
             return Task.FromResult(Watchlists);
         }
+
+        public Task<WatchlistCountsDto> FetchSummary(Guid userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new WatchlistCountsDto(Watchlists.Count, Watchlists.Sum(list => list.ItemCount)));
 
         public Task<bool> WatchlistExists(Guid userId, Guid id, CancellationToken cancellationToken = default)
         {

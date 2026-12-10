@@ -8,9 +8,9 @@ import { toaster } from "@/components/ui/toaster";
 import {
   AddEtfToWatchlistDocument,
   CreateWatchlistDocument,
+  PersonalOverviewSummaryDocument,
   SessionDocument,
   WatchlistConnectionDocument,
-  WatchlistsDocument,
 } from "@/gql/generated";
 
 type AddToWatchlistButtonProps = {
@@ -26,12 +26,17 @@ export const AddToWatchlistButton = ({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const session = useQuery(SessionDocument);
   const authenticated = session.data?.session.authenticated === true;
-  const watchlists = useQuery(WatchlistsDocument, {
+  const watchlists = useQuery(WatchlistConnectionDocument, {
+    variables: { first: 10, after: cursors[cursors.length - 1] },
     skip: !authenticated,
   });
-  const refetchQueries = [WatchlistsDocument, WatchlistConnectionDocument];
+  const refetchQueries = [
+    WatchlistConnectionDocument,
+    PersonalOverviewSummaryDocument,
+  ];
   const [addEtfToWatchlist] = useMutation(AddEtfToWatchlistDocument, {
     refetchQueries,
     awaitRefetchQueries: true,
@@ -75,6 +80,7 @@ export const AddToWatchlistButton = ({
       });
       if (!data) throw new Error("Unable to create the watchlist.");
       setName("");
+      setCursors([null]);
       await addEtfToWatchlist({
         variables: {
           watchlistId: data.createWatchlist.id,
@@ -130,7 +136,7 @@ export const AddToWatchlistButton = ({
                 {watchlists.error ? (
                   <Text color="red.500">{watchlists.error.message}</Text>
                 ) : null}
-                {watchlists.data?.watchlists.map((watchlist) => (
+                {watchlists.data?.watchlistConnection?.nodes?.map((watchlist) => (
                   <Button
                     key={watchlist.id}
                     variant="outline"
@@ -140,6 +146,36 @@ export const AddToWatchlistButton = ({
                     {watchlist.name}
                   </Button>
                 ))}
+                {watchlists.data?.watchlistConnection && (
+                  <Stack direction="row" justify="space-between">
+                    <Button
+                      size="sm"
+                      disabled={cursors.length === 1 || watchlists.loading}
+                      onClick={() =>
+                        setCursors((pages) => pages.slice(0, -1))
+                      }
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={
+                        !watchlists.data.watchlistConnection.pageInfo
+                          .hasNextPage ||
+                        !watchlists.data.watchlistConnection.pageInfo.endCursor ||
+                        watchlists.loading
+                      }
+                      onClick={() => {
+                        const cursor =
+                          watchlists.data?.watchlistConnection?.pageInfo
+                            .endCursor;
+                        if (cursor) setCursors((pages) => [...pages, cursor]);
+                      }}
+                    >
+                      Next
+                    </Button>
+                  </Stack>
+                )}
                 <Input
                   aria-label="New watchlist name"
                   placeholder="New watchlist name"

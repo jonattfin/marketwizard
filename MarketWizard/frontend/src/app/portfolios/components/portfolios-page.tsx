@@ -17,7 +17,9 @@ import { toaster } from "@/components/ui/toaster";
 import {
   CreatePortfolioDocument,
   DeletePortfolioDocument,
-  PortfoliosDocument,
+  PersonalOverviewSummaryDocument,
+  PortfolioConnectionDocument,
+  PortfolioPurchasesDocument,
   RemovePortfolioPurchaseDocument,
   SessionDocument,
   UpdatePortfolioDocument,
@@ -29,13 +31,20 @@ const PortfoliosPage = () => {
   const [portfolioNames, setPortfolioNames] = useState<Record<string, string>>(
     {},
   );
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const after = cursors[cursors.length - 1];
   const session = useQuery(SessionDocument);
   const authenticated = session.data?.session.authenticated === true;
-  const portfolios = useQuery(PortfoliosDocument, {
+  const portfolios = useQuery(PortfolioConnectionDocument, {
+    variables: { first: 10, after },
     skip: !authenticated,
   });
   const refetchOptions = {
-    refetchQueries: [PortfoliosDocument],
+    refetchQueries: [
+      PortfolioConnectionDocument,
+      PortfolioPurchasesDocument,
+      PersonalOverviewSummaryDocument,
+    ],
     awaitRefetchQueries: true,
     onError: (error: Error) =>
       toaster.create({ title: error.message, type: "error" as const }),
@@ -78,7 +87,8 @@ const PortfoliosPage = () => {
   if (portfolios.loading && !portfolios.data) return <Loading />;
   if (portfolios.error)
     return <Text color="red.500">{portfolios.error.message}</Text>;
-  const portfolioList = portfolios.data?.portfolios ?? [];
+  const portfolioPage = portfolios.data?.portfolioConnection;
+  const portfolioList = portfolioPage?.nodes ?? [];
 
   return (
     <Stack gap="5">
@@ -161,65 +171,15 @@ const PortfoliosPage = () => {
                   Delete portfolio
                 </Button>
               </Flex>
-              {portfolio.purchases.length ? (
-                <Table.Root size="sm">
-                  <Table.Header>
-                    <Table.Row>
-                      <Table.ColumnHeader>ETF</Table.ColumnHeader>
-                      <Table.ColumnHeader>Theme ID</Table.ColumnHeader>
-                      <Table.ColumnHeader>Price per share</Table.ColumnHeader>
-                      <Table.ColumnHeader>Shares</Table.ColumnHeader>
-                      <Table.ColumnHeader>Purchase value</Table.ColumnHeader>
-                      <Table.ColumnHeader>Action</Table.ColumnHeader>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {portfolio.purchases.map((purchase) => (
-                      <Table.Row key={purchase.id}>
-                        <Table.Cell>
-                          {purchase.name} ({purchase.isin})
-                        </Table.Cell>
-                        <Table.Cell>{purchase.themeId}</Table.Cell>
-                        <Table.Cell>
-                          {purchase.pricePerShare.toFixed(2)}
-                        </Table.Cell>
-                        <Table.Cell>
-                          {purchase.shares
-                            .toFixed(6)
-                            .replace(/0+$/, "")
-                            .replace(/\.$/, "")}
-                        </Table.Cell>
-                        <Table.Cell>
-                          {(purchase.pricePerShare * purchase.shares).toFixed(
-                            2,
-                          )}
-                        </Table.Cell>
-                        <Table.Cell>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={removeState.loading}
-                            onClick={() =>
-                              void removePurchase({
-                                variables: {
-                                  portfolioId: portfolio.id,
-                                  purchaseId: purchase.id,
-                                },
-                              }).catch(() => {})
-                            }
-                          >
-                            Remove
-                          </Button>
-                        </Table.Cell>
-                      </Table.Row>
-                    ))}
-                  </Table.Body>
-                </Table.Root>
-              ) : (
-                <Text>
-                  No ETF purchases yet. Add one from an ETF details page.
-                </Text>
-              )}
+              <PortfolioPurchaseList
+                portfolioId={portfolio.id}
+                removing={removeState.loading}
+                onRemove={async (purchaseId) => {
+                  await removePurchase({
+                    variables: { portfolioId: portfolio.id, purchaseId },
+                  });
+                }}
+              />
             </Stack>
           );
         })
@@ -228,8 +188,139 @@ const PortfoliosPage = () => {
           Create your first portfolio to start tracking ETF purchases.
         </Text>
       )}
+      {portfolioPage && (cursors.length > 1 || portfolioPage.pageInfo.hasNextPage) && (
+        <Stack direction="row" justify="center" aria-label="Portfolio pagination">
+          <Button
+            disabled={cursors.length === 1 || portfolios.loading}
+            onClick={() => setCursors((pages) => pages.slice(0, -1))}
+          >
+            Previous
+          </Button>
+          <Text>
+            Page {cursors.length} · {portfolioPage.totalCount} portfolios
+          </Text>
+          <Button
+            disabled={
+              !portfolioPage.pageInfo.hasNextPage ||
+              !portfolioPage.pageInfo.endCursor ||
+              portfolios.loading
+            }
+            onClick={() => {
+              const cursor = portfolioPage.pageInfo.endCursor;
+              if (cursor) setCursors((pages) => [...pages, cursor]);
+            }}
+          >
+            Next
+          </Button>
+        </Stack>
+      )}
     </Stack>
   );
 };
+
+function PortfolioPurchaseList({
+  portfolioId,
+  removing,
+  onRemove,
+}: {
+  portfolioId: string;
+  removing: boolean;
+  onRemove: (purchaseId: string) => Promise<void>;
+}) {
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const after = cursors[cursors.length - 1];
+  const query = useQuery(PortfolioPurchasesDocument, {
+    variables: { id: portfolioId, first: 10, after },
+  });
+  const connection = query.data?.portfolio?.purchasesConnection;
+
+  if (query.loading && !connection) return <Text>Loading purchases...</Text>;
+  if (query.error)
+    return <Text color="red.500">{query.error.message}</Text>;
+  if (!connection) return <Text>Unable to load portfolio purchases.</Text>;
+  if (connection.totalCount === 0)
+    return <Text>No ETF purchases yet. Add one from an ETF details page.</Text>;
+
+  return (
+    <>
+      <Table.Root size="sm">
+        <Table.Header>
+          <Table.Row>
+            <Table.ColumnHeader>ETF</Table.ColumnHeader>
+            <Table.ColumnHeader>Theme ID</Table.ColumnHeader>
+            <Table.ColumnHeader>Price per share</Table.ColumnHeader>
+            <Table.ColumnHeader>Shares</Table.ColumnHeader>
+            <Table.ColumnHeader>Purchase value</Table.ColumnHeader>
+            <Table.ColumnHeader>Action</Table.ColumnHeader>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {(connection.nodes ?? []).map((purchase) => (
+            <Table.Row key={purchase.id}>
+              <Table.Cell>
+                {purchase.name} ({purchase.isin})
+              </Table.Cell>
+              <Table.Cell>{purchase.themeId}</Table.Cell>
+              <Table.Cell>{purchase.pricePerShare.toFixed(2)}</Table.Cell>
+              <Table.Cell>
+                {purchase.shares
+                  .toFixed(6)
+                  .replace(/0+$/, "")
+                  .replace(/\.$/, "")}
+              </Table.Cell>
+              <Table.Cell>
+                {(purchase.pricePerShare * purchase.shares).toFixed(2)}
+              </Table.Cell>
+              <Table.Cell>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={removing}
+                  onClick={() => {
+                    void onRemove(purchase.id).then(
+                      () => setCursors([null]),
+                      () => {},
+                    );
+                  }}
+                >
+                  Remove
+                </Button>
+              </Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+      {(cursors.length > 1 || connection.pageInfo.hasNextPage) && (
+        <Stack
+          direction="row"
+          aria-label="Portfolio purchases pagination"
+          mt="3"
+        >
+          <Button
+            size="sm"
+            disabled={cursors.length === 1 || query.loading}
+            onClick={() => setCursors((pages) => pages.slice(0, -1))}
+          >
+            Previous
+          </Button>
+          <Button
+            size="sm"
+            disabled={
+              !connection.pageInfo.hasNextPage ||
+              !connection.pageInfo.endCursor ||
+              query.loading
+            }
+            onClick={() => {
+              const cursor = connection.pageInfo.endCursor;
+              if (cursor) setCursors((pages) => [...pages, cursor]);
+            }}
+          >
+            Next
+          </Button>
+        </Stack>
+      )}
+    </>
+  );
+}
 
 export default PortfoliosPage;

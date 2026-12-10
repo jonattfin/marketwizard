@@ -77,7 +77,7 @@ public class ModuleArchitectureTests
             .ToArray();
         Assert.Contains(typeof(IRequestHandler<GetIndicesQuery, IndicePerformanceDataDto>), handlerServices);
         Assert.Contains(typeof(IRequestHandler<GetEtfsQuery, IReadOnlyList<EtfThemeDto>>), handlerServices);
-        Assert.Contains(typeof(IRequestHandler<GetWatchlistsQuery, IReadOnlyList<WatchListDto>>), handlerServices);
+        Assert.Contains(typeof(IRequestHandler<GetWatchlistsQuery, IReadOnlyList<WatchlistSummaryDto>>), handlerServices);
         Assert.Contains(typeof(IRequestHandler<GetSentimentQuery, SentimentSnapshotDto?>), handlerServices);
 
         var serviceTypes = builder.Services.Select(descriptor => descriptor.ServiceType).ToArray();

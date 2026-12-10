@@ -29,6 +29,27 @@ public sealed class EtfRepository : IEtfRepository
         return theme is null ? null : ToDetailDto(theme);
     }
 
+    public async Task<EtfThemeDetailDto?> FetchEtfThemeDetail(
+        string id, CancellationToken cancellationToken = default) =>
+        await _db.EtfThemes.AsNoTracking()
+            .Where(theme => theme.Theme == id)
+            .Select(theme => new EtfThemeDetailDto(theme.Name, theme.ImageUrl, theme.Description))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<EtfByIdItemDto?> FetchEtfFund(
+        string theme, long isin, CancellationToken cancellationToken = default) =>
+        await _db.EtfFunds.AsNoTracking()
+            .Where(item => item.Isin == isin && item.EtfTheme.Theme == theme)
+            .Select(item => new EtfByIdItemDto(
+                item.Isin,
+                item.Name,
+                item.FundSize,
+                item.Ter,
+                item.UseOfProfits,
+                item.FundDomicile,
+                item.ReplicationMethod))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<EtfThemeDto>> FetchEtfs(CancellationToken cancellationToken = default)
     {
         var themes = await _db.EtfThemes

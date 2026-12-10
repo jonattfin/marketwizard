@@ -10,10 +10,10 @@ import { toaster } from "@/components/ui/toaster";
 import {
   CreateWatchlistDocument,
   DeleteWatchlistDocument,
+  PersonalOverviewSummaryDocument,
   SessionDocument,
   UpdateWatchlistDocument,
   WatchlistConnectionDocument,
-  WatchlistsDocument,
 } from "@/gql/generated";
 import Loading from "@/shared/loading";
 
@@ -27,7 +27,10 @@ const WatchlistPage = () => {
     variables: { first: WATCHLIST_PAGE_SIZE, after },
     skip: !authenticated,
   });
-  const refetchQueries = [WatchlistConnectionDocument, WatchlistsDocument];
+  const refetchQueries = [
+    WatchlistConnectionDocument,
+    PersonalOverviewSummaryDocument,
+  ];
   const mutationOptions = {
     refetchQueries,
     awaitRefetchQueries: true,
@@ -125,10 +128,7 @@ const WatchlistPage = () => {
       </Stack>
       {(page.nodes ?? []).length ? (
         <AccordionWatchlist
-          watchlists={(page.nodes ?? []).map((watchlist) => ({
-            ...watchlist,
-            itemsConnection: watchlist.itemsConnection ?? { totalCount: 0 },
-          }))}
+          watchlists={page.nodes ?? []}
           handleUpdate={handleUpdate}
           handleDelete={handleDelete}
         />

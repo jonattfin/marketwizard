@@ -12,7 +12,7 @@ import {
   RemoveWatchlistItemDocument,
   WatchlistConnectionDocument,
   WatchlistItemsDocument,
-  WatchlistsDocument,
+  PersonalOverviewSummaryDocument,
 } from "@/gql/generated";
 
 export type WatchlistTableType = {
@@ -29,7 +29,7 @@ export const WatchlistTable = ({ watchlist }: WatchlistTableType) => {
     refetchQueries: [
       WatchlistItemsDocument,
       WatchlistConnectionDocument,
-      WatchlistsDocument,
+      PersonalOverviewSummaryDocument,
     ],
     awaitRefetchQueries: true,
   });

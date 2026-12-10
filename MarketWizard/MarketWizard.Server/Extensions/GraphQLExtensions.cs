@@ -14,6 +14,7 @@ public static class GraphQLExtensions
             .AddTypeExtension<EtfThemeFundsQuery>()
             .AddTypeExtension<LazyPortfolioDetailResolvers>()
             .AddTypeExtension<WatchlistItemsTypeExtension>()
+            .AddTypeExtension<PersonalPortfolioPurchasesTypeExtension>()
             .AddTypeExtension<DashboardIndicesPagination>()
             .AddTypeExtension<DashboardNewsPagination>()
             .AddTypeExtension<DashboardSectorPagination>()
