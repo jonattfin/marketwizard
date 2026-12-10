@@ -1,24 +1,24 @@
 "use client";
 
-import Loading from "@/shared/loading";
-import { getIndices } from "@/shared/graphql";
+import { useQuery } from "@apollo/client/react";
 import { Grid, GridItem, Text } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
-import { IndicePerformanceDataType } from "@/shared/types";
-
 import React, { Suspense, useContext } from "react";
+import { IndicesDocument } from "@/gql/generated";
 import { CountryContext } from "@/shared/context/country-context";
 import { IndicesTable } from "@/shared/indices-table";
+import Loading from "@/shared/loading";
 
 const WorldMap = React.lazy(
   () => import("@/app/dashboard/components/world-map"),
 );
 
 export const useIndicesPerformance = () => {
-  return useQuery<IndicePerformanceDataType>({
-    queryKey: ["indices"],
-    queryFn: getIndices,
-  });
+  const query = useQuery(IndicesDocument);
+  return {
+    ...query,
+    isPending: query.loading,
+    data: query.data?.indices,
+  };
 };
 
 type IndicesPerformanceType = {

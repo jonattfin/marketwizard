@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { getThemeDetail, getThemeFunds } from "./funds-graphql";
+import { getThemeDetail, getThemeFunds } from "./funds-api";
 
 afterEach(() => vi.unstubAllGlobals());
 

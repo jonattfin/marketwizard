@@ -1,11 +1,9 @@
-import { mswLoader } from 'msw-storybook-addon/csf3';
-import { Preview } from "@storybook/nextjs-vite";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-// @ts-ignore
-import { Provider } from "@/components/ui/provider";
 import { Box, Theme } from "@chakra-ui/react";
-
-const queryClient = new QueryClient();
+import type { Preview } from "@storybook/nextjs-vite";
+import { mswLoader } from "msw-storybook-addon/csf3";
+// @ts-expect-error
+import { Provider } from "@/components/ui/provider";
+import { ApolloProviderWrapper } from "@/lib/apollo-provider";
 
 const preview: Preview = {
   parameters: {
@@ -26,16 +24,16 @@ const preview: Preview = {
   // Provide the MSW addon loader globally
   loaders: [mswLoader()],
   decorators: [
-    (Story, {}) => {
+    (Story) => {
       return (
         <Provider>
-          <QueryClientProvider client={queryClient}>
+          <ApolloProviderWrapper>
             <Theme appearance={"light"}>
               <Box padding="50px">
                 <Story />
               </Box>
             </Theme>
-          </QueryClientProvider>
+          </ApolloProviderWrapper>
         </Provider>
       );
     },

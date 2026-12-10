@@ -5,8 +5,6 @@ import { Provider } from "@/components/ui/provider";
 import "./globals.css";
 import { Center, Container, Flex, Separator, Theme } from "@chakra-ui/react";
 import { ThemeContext } from "@emotion/react";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { useState } from "react";
@@ -19,7 +17,6 @@ import {
 import Footer from "@/shared/footer";
 import Header from "@/shared/header";
 import { MarketDataSubscription } from "@/shared/market-data-subscription";
-import { queryClient } from "@/shared/queryClient";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -48,35 +45,32 @@ export default function RootLayout({
                 <Theme appearance={theme}>
                   <main>
                     <Container>
-                      <QueryClientProvider client={queryClient}>
-                        <MarketDataSubscription />
-                        <Flex
-                          gap="10"
-                          direction="column"
-                          justify="flex-start"
-                          minHeight={"100vh"}
-                        >
-                          <div>
-                            <div>&nbsp;</div>
-                            <Header
-                              theme={theme}
-                              setTheme={(theme) => setTheme(theme)}
-                            />
-                            <div>&nbsp;</div>
-                            <Separator />
-                          </div>
-                          <Center>
-                            <Flex width={"95%"} direction={"column"}>
-                              {children}
-                            </Flex>
-                          </Center>
-                          <Toaster />
-                          <Separator />
-                          <Footer />
+                      <MarketDataSubscription />
+                      <Flex
+                        gap="10"
+                        direction="column"
+                        justify="flex-start"
+                        minHeight={"100vh"}
+                      >
+                        <div>
                           <div>&nbsp;</div>
-                        </Flex>
-                        <ReactQueryDevtools initialIsOpen={false} />
-                      </QueryClientProvider>
+                          <Header
+                            theme={theme}
+                            setTheme={(theme) => setTheme(theme)}
+                          />
+                          <div>&nbsp;</div>
+                          <Separator />
+                        </div>
+                        <Center>
+                          <Flex width={"95%"} direction={"column"}>
+                            {children}
+                          </Flex>
+                        </Center>
+                        <Toaster />
+                        <Separator />
+                        <Footer />
+                        <div>&nbsp;</div>
+                      </Flex>
                     </Container>
                   </main>
                   <Analytics />

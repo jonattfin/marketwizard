@@ -7,5 +7,4 @@ export const apolloClient = new ApolloClient({
     fetch: (input, init) => globalThis.fetch(input, init),
   }),
   cache: new InMemoryCache(),
-  defaultOptions: { query: { fetchPolicy: "no-cache" } },
 });

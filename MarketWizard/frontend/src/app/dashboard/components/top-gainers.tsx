@@ -1,12 +1,12 @@
 "use client";
 
-import Loading from "@/shared/loading";
 import { FormatNumber, Table, Tag, Text } from "@chakra-ui/react";
-import { SectorType } from "@/shared/types";
 import { useContext } from "react";
 import { CountryContext } from "@/shared/context/country-context";
-import { lastUpdatedAt } from "@/shared/helpers";
 import { CountryBadge } from "@/shared/country-badge";
+import { lastUpdatedAt } from "@/shared/helpers";
+import Loading from "@/shared/loading";
+import type { SectorType } from "@/shared/types";
 import {
   DashboardCursorControls,
   DashboardCursorError,
@@ -171,7 +171,7 @@ export const WorstIndusties = ({ period }: { period: number }) => {
 
 type SharedType = {
   items?: { type: SectorType; change: number; country: string }[];
-  date?: Date;
+  date?: Date | string | null;
 };
 
 const SharedComponent = ({ items, date }: SharedType) => {

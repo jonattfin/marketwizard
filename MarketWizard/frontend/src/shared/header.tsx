@@ -1,5 +1,6 @@
 "use client";
 
+import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import {
   Box,
   Button,
@@ -14,15 +15,13 @@ import {
   useDisclosure,
   VStack,
 } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { FaMoon, FaSun, FaUserCircle } from "react-icons/fa";
 import { LuChevronDown, LuMenu } from "react-icons/lu";
 import { toaster } from "@/components/ui/toaster";
+import { LogoutDocument, SessionDocument } from "@/gql/generated";
 import type { ThemeContextType } from "@/shared/context/theme-context";
-import { getSession, logoutAccount } from "@/shared/graphql";
 import { Logo } from "@/shared/logo";
-import { queryClient } from "@/shared/queryClient";
 
 const navigationGroups = [
   {
@@ -96,17 +95,15 @@ const MenuLinks = ({
 };
 
 const AuthControl = () => {
-  const session = useQuery({
-    queryKey: ["session"],
-    queryFn: getSession,
-  });
+  const apolloClient = useApolloClient();
+  const session = useQuery(SessionDocument);
+  const [logout] = useMutation(LogoutDocument);
 
   const signOut = async () => {
     try {
-      await logoutAccount();
-      queryClient.removeQueries({ queryKey: ["watchlists"] });
-      queryClient.removeQueries({ queryKey: ["portfolios"] });
-      await queryClient.invalidateQueries({ queryKey: ["session"] });
+      await logout();
+      await apolloClient.clearStore();
+      await apolloClient.refetchQueries({ include: [SessionDocument] });
     } catch (error) {
       toaster.create({
         title: error instanceof Error ? error.message : "Unable to sign out.",
@@ -115,8 +112,8 @@ const AuthControl = () => {
     }
   };
 
-  if (session.data?.authenticated) {
-    const email = session.data.email ?? "Profile";
+  if (session.data?.session.authenticated) {
+    const email = session.data.session.email ?? "Profile";
 
     return (
       <Flex align="flex-end" direction="column" gap={1} minW={0}>

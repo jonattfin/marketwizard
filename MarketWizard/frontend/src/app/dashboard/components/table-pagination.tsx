@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@apollo/client/react";
 import { Button, Center, Text } from "@chakra-ui/react";
-import { getDashboardPage, type DashboardList } from "../dashboard-connection";
-import { paginate } from "../../../shared/pagination";
+import { useState } from "react";
+import { DashboardPageDocument } from "@/gql/generated";
 import { PageControls } from "../../../shared/page-controls";
+import { paginate } from "../../../shared/pagination";
+import {
+  type DashboardList,
+  getDashboardPageData,
+} from "../dashboard-connection";
 
 export const dashboardPageSize = 10;
 
@@ -22,20 +26,40 @@ export function useDashboardCursor<T>(
   if (state.identity !== identity) setState({ identity, cursors: [null] });
   const cursors = state.identity === identity ? state.cursors : [null];
   const after = cursors[cursors.length - 1];
-  const query = useQuery({
-    queryKey: ["dashboard-connection", list, countries, period, after],
-    queryFn: () => getDashboardPage<T>(list, countries, period, after),
+  const query = useQuery(DashboardPageDocument, {
+    variables: {
+      first: 10,
+      after,
+      countries,
+      period: period ?? "",
+      indices: list === "indices",
+      news: list === "topNews",
+      sectors: list === "sectorPerformance",
+      gainers: list === "topGainers",
+      losers: list === "topLosers",
+      topIndustries: list === "topIndustries",
+      worstIndustries: list === "worstIndustries",
+    },
+    notifyOnNetworkStatusChange: true,
   });
+  const data = getDashboardPageData<T>(query.data, list);
   const next = () => {
-    const cursor = query.data?.pageInfo.endCursor;
-    if (query.data?.pageInfo.hasNextPage && cursor)
+    const cursor = data?.pageInfo.endCursor;
+    if (data?.pageInfo.hasNextPage && cursor)
       setState({ identity, cursors: [...cursors, cursor] });
   };
   const previous = () => {
     if (cursors.length > 1)
       setState({ identity, cursors: cursors.slice(0, -1) });
   };
-  return { ...query, currentPage: cursors.length, next, previous };
+  return {
+    ...query,
+    data,
+    isPending: query.loading,
+    currentPage: cursors.length,
+    next,
+    previous,
+  };
 }
 
 export function DashboardCursorControls({

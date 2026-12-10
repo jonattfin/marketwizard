@@ -5,13 +5,25 @@ import PersonalOverview from "./personal-overview";
 
 const queries = vi.hoisted(() => ({
   results: {} as Record<string, unknown>,
-  options: {} as Record<string, { enabled?: boolean }>,
+  options: {} as Record<string, { skip?: boolean }>,
 }));
 
-vi.mock("@tanstack/react-query", () => ({
-  useQuery: (options: { queryKey: string[]; enabled?: boolean }) => {
-    queries.options[options.queryKey[0]] = options;
-    return queries.results[options.queryKey[0]];
+vi.mock("@apollo/client/react", () => ({
+  useQuery: (
+    document: {
+      definitions: {
+        kind: string;
+        name?: { value: string };
+      }[];
+    },
+    options: { skip?: boolean } = {},
+  ) => {
+    const operation = document.definitions.find(
+      (definition) => definition.kind === "OperationDefinition",
+    )?.name?.value;
+    if (!operation) throw new Error("Missing GraphQL operation name.");
+    queries.options[operation] = options;
+    return queries.results[operation];
   },
 }));
 
@@ -27,41 +39,47 @@ describe("personal overview", () => {
   beforeEach(() => {
     queries.options = {};
     queries.results = {
-      session: { data: { authenticated: true } },
-      watchlists: { data: [] },
-      portfolios: { data: [] },
+      Session: { data: { session: { authenticated: true } } },
+      Watchlists: { data: { watchlists: [] } },
+      Portfolios: { data: { portfolios: [] } },
     };
   });
 
-  it("gates personal queries while signed out", () => {
-    queries.results.session = { data: { authenticated: false } };
+  it("skips private data queries while signed out", () => {
+    queries.results.Session = {
+      data: { session: { authenticated: false } },
+    };
     const html = render();
     expect(html).toContain("Sign in to see your watchlists and portfolios.");
     expect(html).toContain("/account?returnTo=%2Fdashboard");
-    expect(queries.options.watchlists.enabled).toBe(false);
-    expect(queries.options.portfolios.enabled).toBe(false);
+    expect(queries.options.Watchlists.skip).toBe(true);
+    expect(queries.options.Portfolios.skip).toBe(true);
   });
 
   it("shows real counts and links without valuations", () => {
-    queries.results.watchlists = {
-      data: [{ items: [{}, {}] }, { items: [{}] }],
+    queries.results.Watchlists = {
+      data: {
+        watchlists: [{ items: [{}, {}] }, { items: [{}] }],
+      },
     };
-    queries.results.portfolios = { data: [{ purchases: [{}, {}] }] };
+    queries.results.Portfolios = {
+      data: { portfolios: [{ purchases: [{}, {}] }] },
+    };
     const html = render();
     expect(html).toMatch(/2.*watchlists.*3.*saved items/);
     expect(html).toMatch(/1.*portfolios.*2.*purchases/);
     expect(html).toContain('href="/watchlist"');
     expect(html).toContain('href="/portfolios"');
     expect(html).not.toContain("valuation");
-    expect(queries.options.watchlists.enabled).toBe(true);
-    expect(queries.options.portfolios.enabled).toBe(true);
+    expect(queries.options.Watchlists.skip).toBe(false);
+    expect(queries.options.Portfolios.skip).toBe(false);
   });
 
   it("distinguishes empty, loading, and failed data", () => {
     expect(render()).toContain("No watchlists yet.");
     expect(render()).toContain("No portfolios yet.");
-    queries.results.watchlists = { isPending: true };
-    queries.results.portfolios = { error: new Error("failed") };
+    queries.results.Watchlists = { loading: true };
+    queries.results.Portfolios = { error: new Error("failed") };
     const html = render();
     expect(html).toContain("Loading watchlists...");
     expect(html).toContain("Unable to load portfolios.");
@@ -69,10 +87,10 @@ describe("personal overview", () => {
   });
 
   it("handles session loading and errors", () => {
-    queries.results.session = { isPending: true };
+    queries.results.Session = { loading: true };
     expect(render()).toContain("Loading personal overview...");
-    queries.results.session = { error: new Error("failed") };
+    queries.results.Session = { error: new Error("failed") };
     expect(render()).toContain("Unable to load session.");
-    expect(queries.options.watchlists.enabled).toBe(false);
+    expect(queries.options.Watchlists.skip).toBe(true);
   });
 });

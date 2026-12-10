@@ -1,0 +1,246 @@
+query Indices {
+  indices {
+    date
+    items {
+      id
+      name
+      countryCode
+      regularMarketChangePercent
+      regularMarketPrice
+    }
+  }
+}
+
+query Sentiment {
+  sentiment {
+    date
+    score
+    rating
+    history {
+      date
+      value
+      rating
+    }
+    indicators {
+      key
+      name
+      value
+      rating
+      history {
+        date
+        value
+        rating
+      }
+    }
+  }
+}
+
+query TopNews($countries: [String!]!) {
+  topNews(countries: $countries) {
+    date
+    items {
+      id
+      text
+      date
+      sentiment
+      country
+      source
+      description
+      url
+    }
+  }
+}
+
+query TopGainers($countries: [String!]!, $period: String!) {
+  topGainers(countries: $countries, period: $period) {
+    date
+    items {
+      type
+      change
+      country
+    }
+  }
+}
+
+query TopLosers($countries: [String!]!, $period: String!) {
+  topLosers(countries: $countries, period: $period) {
+    date
+    items {
+      type
+      change
+      country
+    }
+  }
+}
+
+query TopIndustries($countries: [String!]!, $period: String!) {
+  topIndustries(countries: $countries, period: $period) {
+    date
+    items {
+      type
+      change
+      country
+    }
+  }
+}
+
+query WorstIndustries($countries: [String!]!, $period: String!) {
+  worstIndustries(countries: $countries, period: $period) {
+    date
+    items {
+      type
+      change
+      country
+    }
+  }
+}
+
+query SectorPerformance($countries: [String!]!) {
+  sectorPerformance(countries: $countries) {
+    date
+    items {
+      type
+      change
+      country
+    }
+  }
+}
+
+query MapPerformance {
+  mapPerformance {
+    sector
+    companies {
+      company
+      change
+    }
+  }
+}
+
+query DashboardPage(
+  $first: Int!
+  $after: String
+  $countries: [String!]!
+  $period: String!
+  $indices: Boolean!
+  $news: Boolean!
+  $sectors: Boolean!
+  $gainers: Boolean!
+  $losers: Boolean!
+  $topIndustries: Boolean!
+  $worstIndustries: Boolean!
+) {
+  indices @include(if: $indices) {
+    date
+    indicesConnection(first: $first, after: $after) {
+      nodes {
+        id
+        name
+        countryCode
+        regularMarketChangePercent
+        regularMarketPrice
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+  topNews(countries: $countries) @include(if: $news) {
+    date
+    newsConnection(first: $first, after: $after) {
+      nodes {
+        id
+        text
+        date
+        sentiment
+        country
+        source
+        description
+        url
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+  sectorPerformance(countries: $countries) @include(if: $sectors) {
+    date
+    sectorsConnection(first: $first, after: $after) {
+      nodes {
+        type
+        change
+        country
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+  topGainers(countries: $countries, period: $period) @include(if: $gainers) {
+    date
+    gainersConnection(first: $first, after: $after) {
+      nodes {
+        type
+        change
+        country
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+  topLosers(countries: $countries, period: $period) @include(if: $losers) {
+    date
+    losersConnection(first: $first, after: $after) {
+      nodes {
+        type
+        change
+        country
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+  topIndustries(countries: $countries, period: $period)
+    @include(if: $topIndustries) {
+    date
+    topIndustriesConnection(first: $first, after: $after) {
+      nodes {
+        type
+        change
+        country
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+  worstIndustries(countries: $countries, period: $period)
+    @include(if: $worstIndustries) {
+    date
+    worstIndustriesConnection(first: $first, after: $after) {
+      nodes {
+        type
+        change
+        country
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+
+subscription MarketDataUpdated {
+  marketDataUpdated {
+    updatedAt
+    fields
+  }
+}

@@ -1,17 +1,17 @@
 "use client";
 
+import { useMutation, useQuery } from "@apollo/client/react";
 import { Button, Input, Popover, Portal, Stack, Text } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toaster } from "@/components/ui/toaster";
 import {
-  addEtfToWatchlist,
-  createWatchlist,
-  getSession,
-  getWatchlists,
-} from "@/shared/graphql";
-import { queryClient } from "@/shared/queryClient";
+  AddEtfToWatchlistDocument,
+  CreateWatchlistDocument,
+  SessionDocument,
+  WatchlistConnectionDocument,
+  WatchlistsDocument,
+} from "@/gql/generated";
 
 type AddToWatchlistButtonProps = {
   isin: string;
@@ -26,14 +26,19 @@ export const AddToWatchlistButton = ({
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const session = useQuery({
-    queryKey: ["session"],
-    queryFn: getSession,
+  const session = useQuery(SessionDocument);
+  const authenticated = session.data?.session.authenticated === true;
+  const watchlists = useQuery(WatchlistsDocument, {
+    skip: !authenticated,
   });
-  const watchlists = useQuery({
-    queryKey: ["watchlists"],
-    queryFn: getWatchlists,
-    enabled: session.data?.authenticated === true,
+  const refetchQueries = [WatchlistsDocument, WatchlistConnectionDocument];
+  const [addEtfToWatchlist] = useMutation(AddEtfToWatchlistDocument, {
+    refetchQueries,
+    awaitRefetchQueries: true,
+  });
+  const [createWatchlist] = useMutation(CreateWatchlistDocument, {
+    refetchQueries,
+    awaitRefetchQueries: true,
   });
   const validEtf = Boolean(
     theme && /^[1-9]\d*$/.test(isin) && Number.isSafeInteger(Number(isin)),
@@ -44,8 +49,9 @@ export const AddToWatchlistButton = ({
 
     setIsSaving(true);
     try {
-      await addEtfToWatchlist(watchlistId, theme, Number(isin));
-      await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
+      await addEtfToWatchlist({
+        variables: { watchlistId, theme, isin: Number(isin) },
+      });
       setOpen(false);
       toaster.create({ title: "ETF added to watchlist.", type: "success" });
     } catch (error) {
@@ -64,11 +70,18 @@ export const AddToWatchlistButton = ({
 
     setIsSaving(true);
     try {
-      const watchlist = await createWatchlist(name.trim());
+      const { data } = await createWatchlist({
+        variables: { name: name.trim() },
+      });
+      if (!data) throw new Error("Unable to create the watchlist.");
       setName("");
-      await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
-      await addEtfToWatchlist(watchlist.id, theme, Number(isin));
-      await queryClient.invalidateQueries({ queryKey: ["watchlists"] });
+      await addEtfToWatchlist({
+        variables: {
+          watchlistId: data.createWatchlist.id,
+          theme,
+          isin: Number(isin),
+        },
+      });
       setOpen(false);
       toaster.create({
         title: "Watchlist created and ETF added.",
@@ -89,14 +102,14 @@ export const AddToWatchlistButton = ({
 
   return (
     <Popover.Root
-      open={open && session.data?.authenticated === true}
+      open={open && authenticated}
       onOpenChange={(event) => setOpen(event.open)}
     >
       <Popover.Trigger asChild>
         <Button
-          disabled={!validEtf || session.isPending}
+          disabled={!validEtf || session.loading}
           onClick={(event) => {
-            if (session.data?.authenticated !== true) {
+            if (!authenticated) {
               event.preventDefault();
               const returnTo = `/etfs/isin/${encodeURIComponent(isin)}${theme ? `?theme=${encodeURIComponent(theme)}` : ""}`;
               router.push(`/account?returnTo=${encodeURIComponent(returnTo)}`);
@@ -113,13 +126,11 @@ export const AddToWatchlistButton = ({
             <Popover.Body>
               <Stack gap="3">
                 <Text fontWeight="semibold">Choose a watchlist</Text>
-                {watchlists.isPending ? (
-                  <Text>Loading watchlists...</Text>
-                ) : null}
+                {watchlists.loading ? <Text>Loading watchlists...</Text> : null}
                 {watchlists.error ? (
                   <Text color="red.500">{watchlists.error.message}</Text>
                 ) : null}
-                {watchlists.data?.map((watchlist) => (
+                {watchlists.data?.watchlists.map((watchlist) => (
                   <Button
                     key={watchlist.id}
                     variant="outline"

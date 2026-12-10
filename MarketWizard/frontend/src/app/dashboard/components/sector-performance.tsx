@@ -10,27 +10,27 @@ import {
   Text,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import { SectorPerformanceDataType, SectorType } from "@/shared/types";
-import Loading from "@/shared/loading";
 import { drop, take } from "es-toolkit";
 import { useContext } from "react";
 import {
   LuActivity,
-  LuAxis3D,
-  LuBanknote,
-  LuArchive,
-  LuAtom,
+  LuAmbulance,
+  LuAntenna,
+  LuAnvil,
   LuAperture,
   LuApple,
-  LuAnvil,
-  LuAntenna,
+  LuArchive,
+  LuAtom,
   LuAward,
-  LuAmbulance,
+  LuAxis3D,
+  LuBanknote,
   LuBolt,
 } from "react-icons/lu";
 import { CountryContext } from "@/shared/context/country-context";
-import { lastUpdatedAt } from "@/shared/helpers";
 import { CountryBadge } from "@/shared/country-badge";
+import { lastUpdatedAt } from "@/shared/helpers";
+import Loading from "@/shared/loading";
+import { type SectorPerformanceDataType, SectorType } from "@/shared/types";
 import {
   DashboardCursorControls,
   DashboardCursorError,
@@ -87,11 +87,11 @@ const SectorPerformanceTable = () => {
           minH={minH}
         >
           <Splitter.Panel id="a">
-            <SectorPerformance items={arrays.leftArray} date={data?.date} />
+            <SectorPerformance items={arrays.leftArray} />
           </Splitter.Panel>
           <Splitter.ResizeTrigger id="a:b" />
           <Splitter.Panel id="b">
-            <SectorPerformance items={arrays.rightArray} date={data?.date} />
+            <SectorPerformance items={arrays.rightArray} />
           </Splitter.Panel>
         </Splitter.Root>
       </Flex>
@@ -104,7 +104,9 @@ const SectorPerformanceTable = () => {
   );
 };
 
-const SectorPerformance = ({ items }: SectorPerformanceDataType) => {
+const SectorPerformance = ({
+  items,
+}: Pick<SectorPerformanceDataType, "items">) => {
   return (
     <Table.Root>
       <Table.Header>

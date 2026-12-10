@@ -1,36 +1,43 @@
 "use client";
 
+import { useQuery } from "@apollo/client/react";
 import {
-  Text,
+  Breadcrumb,
   Button,
   Center,
   Flex,
   HStack,
   Separator,
   Switch,
-  Breadcrumb,
+  Text,
 } from "@chakra-ui/react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Loading from "@/shared/loading";
-import { getLazyPortfolioConnection } from "@/app/lazy-portfolios/portfolio-connection";
 import { useState } from "react";
-
 import LazyPortfoliosCards from "@/app/lazy-portfolios/components/lazy-portfolios-cards";
 import { PortfoliosTable } from "@/app/lazy-portfolios/components/portfolios-table";
+import { LazyPortfolioConnectionDocument } from "@/gql/generated";
+import { normalizePortfolio } from "@/shared/api-data";
+import Loading from "@/shared/loading";
 
 export default function LazyPortfoliosList() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const pageSize = 10;
   const [view, setView] = useState(true);
 
-  const { isPending, isPlaceholderData, error, data } = useQuery({
-    queryKey: ["lazy-portfolios-connection", pageSize, cursors[cursors.length - 1]],
-    queryFn: () => getLazyPortfolioConnection(pageSize, cursors[cursors.length - 1]),
-    placeholderData: keepPreviousData,
+  const query = useQuery(LazyPortfolioConnectionDocument, {
+    variables: { first: pageSize, after: cursors[cursors.length - 1] },
   });
+  const { loading, error } = query;
+  const connection = query.data?.lazyPortfolioConnection;
+  const data = connection
+    ? {
+        ...connection,
+        nodes: (connection.nodes ?? []).map(normalizePortfolio),
+      }
+    : undefined;
 
-  if (isPending) return <Loading />;
-  if (error || !data) return <Text color="red.500">Unable to load lazy portfolios.</Text>;
+  if (loading && !data) return <Loading />;
+  if (error || !data)
+    return <Text color="red.500">Unable to load lazy portfolios.</Text>;
 
   const items = data.nodes;
 
@@ -81,11 +88,26 @@ export default function LazyPortfoliosList() {
       <Separator />
       <Center mt="4">
         <HStack aria-label="Lazy portfolios pagination">
-          <Button disabled={isPlaceholderData || cursors.length === 1} onClick={() => setCursors((previous) => previous.slice(0, -1))}>Previous</Button>
-          <Text>Page {cursors.length} · {data.totalCount} portfolios</Text>
-          <Button disabled={isPlaceholderData || !data.pageInfo.hasNextPage || !data.pageInfo.endCursor} onClick={() => {
-            if (data.pageInfo.endCursor) setCursors((previous) => [...previous, data.pageInfo.endCursor]);
-          }}>Next</Button>
+          <Button
+            disabled={loading || cursors.length === 1}
+            onClick={() => setCursors((previous) => previous.slice(0, -1))}
+          >
+            Previous
+          </Button>
+          <Text>
+            Page {cursors.length} · {data.totalCount} portfolios
+          </Text>
+          <Button
+            disabled={
+              loading || !data.pageInfo.hasNextPage || !data.pageInfo.endCursor
+            }
+            onClick={() => {
+              const cursor = data.pageInfo.endCursor;
+              if (cursor) setCursors((previous) => [...previous, cursor]);
+            }}
+          >
+            Next
+          </Button>
         </HStack>
       </Center>
     </>

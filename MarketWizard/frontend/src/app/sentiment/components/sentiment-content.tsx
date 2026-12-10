@@ -1,7 +1,7 @@
 "use client";
 
+import { useQuery } from "@apollo/client/react";
 import { Badge, Grid, GridItem, Heading, Stack, Text } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
 import {
   CartesianGrid,
   Line,
@@ -11,21 +11,19 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { getSentiment } from "@/shared/graphql";
+import { SentimentDocument } from "@/gql/generated";
 import type { SentimentPointType } from "@/shared/types";
 
 const SentimentContent = () => {
-  const { isPending, error, data } = useQuery({
-    queryKey: ["sentiment"],
-    queryFn: getSentiment,
-  });
+  const { loading, error, data } = useQuery(SentimentDocument);
+  const sentiment = data?.sentiment;
 
-  if (isPending) return <Text>Loading sentiment data…</Text>;
+  if (loading) return <Text>Loading sentiment data…</Text>;
   if (error)
     return (
       <Text role="alert">Unable to load sentiment data: {error.message}</Text>
     );
-  if (!data)
+  if (!sentiment)
     return (
       <Text>
         No sentiment data is available yet. Please check back after the next
@@ -37,27 +35,27 @@ const SentimentContent = () => {
     <Stack gap="8">
       <Stack gap="2">
         <Text>Current Fear &amp; Greed Index</Text>
-        <Heading size="4xl">{data.score.toFixed(1)}</Heading>
+        <Heading size="4xl">{sentiment.score.toFixed(1)}</Heading>
         <Badge
           alignSelf="flex-start"
-          colorPalette={ratingColor(data.rating)}
+          colorPalette={ratingColor(sentiment.rating)}
           size="lg"
         >
-          {data.rating}
+          {sentiment.rating}
         </Badge>
-        <Text color="fg.muted">Updated {formatDate(data.date)}</Text>
+        <Text color="fg.muted">Updated {formatDate(sentiment.date)}</Text>
       </Stack>
 
       <section aria-label="Fear and Greed Index history">
         <Heading size="md" mb="3">
           Index history
         </Heading>
-        <HistoryChart points={data.history} label="Fear & Greed Index" />
+        <HistoryChart points={sentiment.history} label="Fear & Greed Index" />
       </section>
 
       <Stack gap="6">
         <Heading size="lg">Seven market indicators</Heading>
-        {data.indicators.map((indicator) => (
+        {sentiment.indicators.map((indicator) => (
           <Grid
             key={indicator.key}
             templateColumns={{ base: "1fr", lg: "repeat(3, 1fr)" }}

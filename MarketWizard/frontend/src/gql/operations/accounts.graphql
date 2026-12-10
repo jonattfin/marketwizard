@@ -1,0 +1,195 @@
+query Session {
+  session {
+    authenticated
+    email
+  }
+}
+
+mutation Register($email: String!, $password: String!) {
+  register(email: $email, password: $password) {
+    authenticated
+    email
+  }
+}
+
+mutation Login($email: String!, $password: String!) {
+  login(email: $email, password: $password) {
+    authenticated
+    email
+  }
+}
+
+mutation Logout {
+  logout
+}
+
+query Watchlists {
+  watchlists {
+    id
+    name
+    items {
+      id
+      isin
+      name
+      ticker
+      themeId
+    }
+  }
+}
+
+query WatchlistConnection($first: Int!, $after: String) {
+  watchlistConnection(first: $first, after: $after) {
+    nodes {
+      id
+      name
+      itemsConnection(first: 1) {
+        totalCount
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query WatchlistItems($id: UUID!, $first: Int!, $after: String) {
+  watchlist(id: $id) {
+    itemsConnection(first: $first, after: $after) {
+      totalCount
+      nodes {
+        id
+        isin
+        name
+        ticker
+        themeId
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+
+mutation CreateWatchlist($name: String!) {
+  createWatchlist(name: $name) {
+    id
+    name
+    items {
+      id
+      isin
+      name
+      ticker
+      themeId
+    }
+  }
+}
+
+mutation UpdateWatchlist($id: UUID!, $name: String!) {
+  updateWatchlist(id: $id, name: $name) {
+    id
+    name
+    items {
+      id
+      isin
+      name
+      ticker
+      themeId
+    }
+  }
+}
+
+mutation DeleteWatchlist($id: UUID!) {
+  deleteWatchlist(id: $id)
+}
+
+mutation AddEtfToWatchlist($watchlistId: UUID!, $theme: String!, $isin: Long!) {
+  addEtfToWatchlist(watchlistId: $watchlistId, theme: $theme, isin: $isin) {
+    id
+    isin
+    name
+    ticker
+    themeId
+  }
+}
+
+mutation RemoveWatchlistItem($watchlistId: UUID!, $itemId: UUID!) {
+  removeWatchlistItem(watchlistId: $watchlistId, itemId: $itemId)
+}
+
+query Portfolios {
+  portfolios {
+    id
+    name
+    purchases {
+      id
+      isin
+      name
+      themeId
+      pricePerShare
+      shares
+    }
+  }
+}
+
+mutation CreatePortfolio($name: String!) {
+  createPortfolio(name: $name) {
+    id
+    name
+    purchases {
+      id
+      isin
+      name
+      themeId
+      pricePerShare
+      shares
+    }
+  }
+}
+
+mutation UpdatePortfolio($id: UUID!, $name: String!) {
+  updatePortfolio(id: $id, name: $name) {
+    id
+    name
+    purchases {
+      id
+      isin
+      name
+      themeId
+      pricePerShare
+      shares
+    }
+  }
+}
+
+mutation DeletePortfolio($id: UUID!) {
+  deletePortfolio(id: $id)
+}
+
+mutation AddEtfPurchase(
+  $portfolioId: UUID!
+  $theme: String!
+  $isin: Long!
+  $pricePerShare: Decimal!
+  $shares: Decimal!
+) {
+  addEtfPurchase(
+    portfolioId: $portfolioId
+    theme: $theme
+    isin: $isin
+    pricePerShare: $pricePerShare
+    shares: $shares
+  ) {
+    id
+    isin
+    name
+    themeId
+    pricePerShare
+    shares
+  }
+}
+
+mutation RemovePortfolioPurchase($portfolioId: UUID!, $purchaseId: UUID!) {
+  removePortfolioPurchase(portfolioId: $portfolioId, purchaseId: $purchaseId)
+}

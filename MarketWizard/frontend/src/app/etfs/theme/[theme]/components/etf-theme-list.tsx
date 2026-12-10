@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@apollo/client/react";
 import {
   Breadcrumb,
   Button,
@@ -11,12 +12,10 @@ import {
   Table,
   Text,
 } from "@chakra-ui/react";
-
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import Loading from "@/shared/loading";
-import { getThemeDetail, getThemeFunds } from "../funds-graphql";
 import { useState } from "react";
+import { EtfThemeDetailDocument, EtfThemeFundsDocument } from "@/gql/generated";
+import Loading from "@/shared/loading";
 
 export type EtfThemeListProps = {
   theme: string;
@@ -29,19 +28,23 @@ export default function EtfThemeList({ theme }: Readonly<EtfThemeListProps>) {
 function ThemeDetail({ theme }: Readonly<EtfThemeListProps>) {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [search, setSearch] = useState("");
-  const { isPending, error, data: etf } = useQuery({
-    queryKey: ["etf-theme-detail", theme],
-    queryFn: () => getThemeDetail(theme),
+  const detail = useQuery(EtfThemeDetailDocument, {
+    variables: { id: theme },
   });
-  const funds = useQuery({
-    queryKey: ["etf-theme-funds", theme, search, cursors[cursors.length - 1]],
-    queryFn: () => getThemeFunds(theme, 10, cursors[cursors.length - 1], search),
-    enabled: !!etf,
-    placeholderData: keepPreviousData,
+  const etf = detail.data?.etfById;
+  const funds = useQuery(EtfThemeFundsDocument, {
+    variables: {
+      id: theme,
+      first: 10,
+      after: cursors[cursors.length - 1],
+      search,
+    },
+    skip: !etf,
   });
 
-  if (isPending) return <Loading />;
-  if (error) return <Text color="red.500">Unable to load ETF theme.</Text>;
+  if (detail.loading) return <Loading />;
+  if (detail.error)
+    return <Text color="red.500">Unable to load ETF theme.</Text>;
   if (!etf) return <Text>ETF theme not found.</Text>;
 
   return (
@@ -70,7 +73,7 @@ function ThemeDetail({ theme }: Readonly<EtfThemeListProps>) {
         gap="6"
       >
         <GridItem colSpan={1}>
-          <Image rounded="md" src={etf?.imageUrl} alt="" />
+          <Image rounded="md" src={etf.imageUrl ?? undefined} alt="" />
         </GridItem>
         <GridItem colSpan={2}>{etf?.description}</GridItem>
         <GridItem colSpan={2}></GridItem>
@@ -86,10 +89,12 @@ function ThemeDetail({ theme }: Readonly<EtfThemeListProps>) {
           setCursors([null]);
         }}
       />
-      {funds.isPending && <Loading />}
+      {funds.loading && <Loading />}
       {funds.error && <Text color="red.500">Unable to load ETF funds.</Text>}
-      {funds.data && <Text mb="4">{funds.data.totalCount} funds found</Text>}
-      {funds.data?.totalCount === 0 && (
+      {funds.data?.etfThemeFunds && (
+        <Text mb="4">{funds.data.etfThemeFunds.totalCount} funds found</Text>
+      )}
+      {funds.data?.etfThemeFunds?.totalCount === 0 && (
         <Text>No funds match your search in this theme.</Text>
       )}
       <Table.Root size="sm">
@@ -104,7 +109,7 @@ function ThemeDetail({ theme }: Readonly<EtfThemeListProps>) {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {funds.data?.nodes.map((item) => (
+          {(funds.data?.etfThemeFunds?.nodes ?? []).map((item) => (
             <Table.Row key={item.isin}>
               <Table.Cell>
                 <Link
@@ -125,11 +130,27 @@ function ThemeDetail({ theme }: Readonly<EtfThemeListProps>) {
       </Table.Root>
 
       <HStack justify="center" aria-label="ETF funds pagination">
-        <Button disabled={funds.isPlaceholderData || cursors.length === 1 || !funds.data} onClick={() => setCursors((previous) => previous.slice(0, -1))}>Previous</Button>
-        <Button disabled={funds.isPlaceholderData || !funds.data?.pageInfo.hasNextPage || !funds.data.pageInfo.endCursor} onClick={() => {
-          const cursor = funds.data?.pageInfo.endCursor;
-          if (cursor) setCursors((previous) => [...previous, cursor]);
-        }}>Next</Button>
+        <Button
+          disabled={
+            funds.loading || cursors.length === 1 || !funds.data?.etfThemeFunds
+          }
+          onClick={() => setCursors((previous) => previous.slice(0, -1))}
+        >
+          Previous
+        </Button>
+        <Button
+          disabled={
+            funds.loading ||
+            !funds.data?.etfThemeFunds?.pageInfo.hasNextPage ||
+            !funds.data.etfThemeFunds.pageInfo.endCursor
+          }
+          onClick={() => {
+            const cursor = funds.data?.etfThemeFunds?.pageInfo.endCursor;
+            if (cursor) setCursors((previous) => [...previous, cursor]);
+          }}
+        >
+          Next
+        </Button>
       </HStack>
     </>
   );
