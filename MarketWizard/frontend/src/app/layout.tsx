@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import { ApolloProviderWrapper } from '@/lib/apollo-provider';
 import '../index.css';
 import '../App.css';
 
 export const metadata: Metadata = {
-  title: 'Aspire Starter',
-  description: 'Modern distributed application development',
+  title: 'MarketWizard',
+  description: 'Weather forecast GraphQL demo',
 };
 
 export default function RootLayout({
@@ -14,7 +15,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <ApolloProviderWrapper>{children}</ApolloProviderWrapper>
+      </body>
     </html>
   );
 }
