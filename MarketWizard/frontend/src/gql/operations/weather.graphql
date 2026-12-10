@@ -1,0 +1,17 @@
+query WeatherForecast {
+  weatherForecast {
+    date
+    temperatureC
+    temperatureF
+    summary
+  }
+}
+
+mutation GenerateWeatherForecast {
+  generateWeatherForecast {
+    date
+    temperatureC
+    temperatureF
+    summary
+  }
+}

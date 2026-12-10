@@ -1,44 +1,23 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-
-interface WeatherForecast {
-  date: string;
-  temperatureC: number;
-  temperatureF: number;
-  summary: string;
-}
+import { useMutation, useQuery } from '@apollo/client/react';
+import { useState } from 'react';
+import {
+  GenerateWeatherForecastDocument,
+  WeatherForecastDocument,
+} from '@/gql/generated';
 
 function App() {
-  const [weatherData, setWeatherData] = useState<WeatherForecast[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { data, loading, error: queryError } = useQuery(WeatherForecastDocument);
+  const [generateForecast, {
+    data: generatedData,
+    loading: generating,
+    error: mutationError,
+  }] = useMutation(GenerateWeatherForecastDocument);
+  const weatherData = generatedData?.generateWeatherForecast ?? data?.weatherForecast ?? [];
+  const error = queryError?.message ?? mutationError?.message ?? null;
+  const isLoading = loading || generating;
   const [useCelsius, setUseCelsius] = useState(false);
-
-  const fetchWeatherForecast = async () => {
-    setLoading(true);
-    setError(null);
-    
-    try {
-      const response = await fetch('/api/weatherforecast');
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      const data: WeatherForecast[] = await response.json();
-      setWeatherData(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch weather data');
-      console.error('Error fetching weather forecast:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchWeatherForecast();
-  }, []);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString(undefined, { 
@@ -93,13 +72,13 @@ function App() {
                 </fieldset>
                 <button 
                   className="refresh-button"
-                  onClick={fetchWeatherForecast} 
-                  disabled={loading}
-                  aria-label={loading ? 'Loading weather forecast' : 'Refresh weather forecast'}
+                  onClick={() => generateForecast()}
+                  disabled={isLoading}
+                  aria-label={isLoading ? 'Loading weather forecast' : 'Refresh weather forecast'}
                   type="button"
                 >
                   <svg 
-                    className={`refresh-icon ${loading ? 'spinning' : ''}`}
+                    className={`refresh-icon ${isLoading ? 'spinning' : ''}`}
                     width="20" 
                     height="20" 
                     viewBox="0 0 24 24" 
@@ -111,7 +90,7 @@ function App() {
                   >
                     <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
                   </svg>
-                  <span>{loading ? 'Loading...' : 'Refresh'}</span>
+                  <span>{isLoading ? 'Loading...' : 'Refresh'}</span>
                 </button>
               </div>
             </div>
