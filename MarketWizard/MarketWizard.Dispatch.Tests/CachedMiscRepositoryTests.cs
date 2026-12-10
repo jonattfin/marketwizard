@@ -354,19 +354,19 @@ public class CachedMiscRepositoryTests
         }
 
         public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
-            CancellationToken cancellationToken = default) => Result(new TopNewsDataDto([], Date), cancellationToken);
-        public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default) => Result(new IndicePerformanceDataDto([], Date), cancellationToken);
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => Result(new TopNewsDataDto([], Date), cancellationToken);
+        public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default, int offset = 0, int first = 10) => Result(new IndicePerformanceDataDto([], Date), cancellationToken);
         public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
-            CancellationToken cancellationToken = default) => Result(new SectorPerformanceDataDto([], Timestamp), cancellationToken);
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => Result(new SectorPerformanceDataDto([], Timestamp), cancellationToken);
         public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) => Result<IReadOnlyList<TreeMapDto>>([new TreeMapDto(default, [])], cancellationToken);
         public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
-            CancellationToken cancellationToken = default) => Result(new TopIndustriesDataDto([], Timestamp), cancellationToken);
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => Result(new TopIndustriesDataDto([], Timestamp), cancellationToken);
         public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
-            CancellationToken cancellationToken = default) => Result(new WorstIndustriesDataDto([], Timestamp), cancellationToken);
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => Result(new WorstIndustriesDataDto([], Timestamp), cancellationToken);
         public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
-            CancellationToken cancellationToken = default) => Result(new GainersDataDto([], Timestamp), cancellationToken);
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => Result(new GainersDataDto([], Timestamp), cancellationToken);
         public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
-            CancellationToken cancellationToken = default) => Result(new LosersDataDto([], Timestamp), cancellationToken);
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => Result(new LosersDataDto([], Timestamp), cancellationToken);
     }
 
 

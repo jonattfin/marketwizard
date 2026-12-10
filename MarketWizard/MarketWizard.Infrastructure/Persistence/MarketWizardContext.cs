@@ -20,6 +20,14 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<CronJob>().HasIndex(x => x.Date);
+        modelBuilder.Entity<CronJob>().Property(x => x.IndexPerformance).HasColumnType("jsonb");
+        modelBuilder.Entity<CronJob>().Property(x => x.TopNews).HasColumnType("jsonb");
+        modelBuilder.Entity<CronJob>().Property(x => x.SectorPerformance).HasColumnType("jsonb");
+        modelBuilder.Entity<CronJob>().Property(x => x.MapPerformance).HasColumnType("jsonb");
+        modelBuilder.Entity<CronJob>().Property(x => x.Gainers).HasColumnType("jsonb");
+        modelBuilder.Entity<CronJob>().Property(x => x.Losers).HasColumnType("jsonb");
+        modelBuilder.Entity<CronJob>().Property(x => x.TopIndustries).HasColumnType("jsonb");
+        modelBuilder.Entity<CronJob>().Property(x => x.WorstIndustries).HasColumnType("jsonb");
         modelBuilder.Entity<DailySentimentSnapshot>().HasKey(x => x.Date);
         modelBuilder.Entity<LazyPortfolio>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<LazyPortfolioHolding>().Property(x => x.Id).ValueGeneratedNever();

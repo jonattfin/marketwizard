@@ -10,6 +10,22 @@ namespace MarketWizard.Server.Models;
 
 public class Query
 {
+    private static int DecodeOffset(string? cursor)
+    {
+        if (string.IsNullOrWhiteSpace(cursor))
+            return 0;
+        try
+        {
+            var bytes = Convert.FromBase64String(cursor);
+            var text = System.Text.Encoding.UTF8.GetString(bytes);
+            return int.TryParse(text, out var offset) && offset >= 0 ? offset : 0;
+        }
+        catch (FormatException)
+        {
+            return 0;
+        }
+    }
+
     public SessionResponse GetSession([Service] IHttpContextAccessor httpContextAccessor)
     {
         var principal = httpContextAccessor.HttpContext?.User;
@@ -70,29 +86,50 @@ public class Query
         return portfolio is null ? null : PersonalPortfolioResponse.From(portfolio);
     }
 
-    public Task<IndicePerformanceDataDto> GetIndices(ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetIndicesQuery(), cancellationToken);
+    public Task<IndicePerformanceDataDto> GetIndices(ISender sender, CancellationToken cancellationToken, int first = 10, string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        return sender.Send(new GetIndicesQuery(offset, first), cancellationToken);
+    }
 
     public Task<SentimentSnapshotDto?> GetSentiment(ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetSentimentQuery(), cancellationToken);
 
-    public Task<TopNewsDataDto> GetTopNews(string[] countries, ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetTopNewsQuery(countries), cancellationToken);
+    public Task<TopNewsDataDto> GetTopNews(string[] countries, ISender sender, CancellationToken cancellationToken, int first = 10, string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        return sender.Send(new GetTopNewsQuery(countries, offset, first), cancellationToken);
+    }
 
-    public Task<GainersDataDto> GetTopGainers(string[] countries, string period, ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetGainersQuery(countries, period), cancellationToken);
+    public Task<GainersDataDto> GetTopGainers(string[] countries, string period, ISender sender, CancellationToken cancellationToken, int first = 10, string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        return sender.Send(new GetGainersQuery(countries, period, offset, first), cancellationToken);
+    }
 
-    public Task<LosersDataDto> GetTopLosers(string[] countries, string period, ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetLosersQuery(countries, period), cancellationToken);
+    public Task<LosersDataDto> GetTopLosers(string[] countries, string period, ISender sender, CancellationToken cancellationToken, int first = 10, string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        return sender.Send(new GetLosersQuery(countries, period, offset, first), cancellationToken);
+    }
 
-    public Task<TopIndustriesDataDto> GetTopIndustries(string[] countries, string period, ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetTopIndustriesQuery(countries, period), cancellationToken);
+    public Task<TopIndustriesDataDto> GetTopIndustries(string[] countries, string period, ISender sender, CancellationToken cancellationToken, int first = 10, string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        return sender.Send(new GetTopIndustriesQuery(countries, period, offset, first), cancellationToken);
+    }
 
-    public Task<WorstIndustriesDataDto> GetWorstIndustries(string[] countries, string period, ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetWorstIndustriesQuery(countries, period), cancellationToken);
+    public Task<WorstIndustriesDataDto> GetWorstIndustries(string[] countries, string period, ISender sender, CancellationToken cancellationToken, int first = 10, string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        return sender.Send(new GetWorstIndustriesQuery(countries, period, offset, first), cancellationToken);
+    }
 
-    public Task<SectorPerformanceDataDto> GetSectorPerformance(string[] countries, ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetSectorPerformanceQuery(countries), cancellationToken);
+    public Task<SectorPerformanceDataDto> GetSectorPerformance(string[] countries, ISender sender, CancellationToken cancellationToken, int first = 10, string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        return sender.Send(new GetSectorPerformanceQuery(countries, offset, first), cancellationToken);
+    }
 
     public Task<IReadOnlyList<TreeMapDto>> GetMapPerformance(ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetMapPerformanceQuery(), cancellationToken);

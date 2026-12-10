@@ -85,8 +85,17 @@ public class MediatorRegistrationTests
             "FetchTopIndustries", "FetchWorstIndustries", "FetchGainers", "FetchLosers" }, recorder.Calls.Select(call => call.Method));
         foreach (var call in recorder.Calls.Where(call => call.Method is not "FetchIndicesPerformance" and not "FetchMapPerformance"))
             Assert.Same(countries, call.Arguments[0]);
-        Assert.Equal(new[] { "2", "3", "4", "5" }, recorder.Calls.Where(call => call.Arguments.Length == 3).Select(call => call.Arguments[1]));
-        Assert.All(recorder.Calls, call => Assert.Equal(cancellation.Token, call.Arguments[^1]));
+        Assert.Equal(new[] { "2", "3", "4", "5" }, recorder.Calls
+            .Where(call => call.Arguments.Length >= 2)
+            .Where(call => call.Method is "FetchTopIndustries" or "FetchWorstIndustries" or "FetchGainers" or "FetchLosers")
+            .Select(call => call.Arguments[1]));
+        Assert.All(recorder.Calls, call =>
+        {
+            var cancellationIndex = Array.FindIndex(call.Arguments,
+                argument => argument is CancellationToken);
+            Assert.True(cancellationIndex >= 0);
+            Assert.Equal(cancellation.Token, call.Arguments[cancellationIndex]);
+        });
     }
 
     [Fact]

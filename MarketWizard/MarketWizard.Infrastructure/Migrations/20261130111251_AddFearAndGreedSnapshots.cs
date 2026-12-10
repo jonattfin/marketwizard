@@ -1,4 +1,5 @@
 ﻿using System;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -8,6 +9,8 @@ namespace MarketWizard.Infrastructure.Migrations
     /// <inheritdoc />
     public partial class AddFearAndGreedSnapshots : Migration
     {
+        internal void ApplyTargetModel(ModelBuilder modelBuilder) => BuildTargetModel(modelBuilder);
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {

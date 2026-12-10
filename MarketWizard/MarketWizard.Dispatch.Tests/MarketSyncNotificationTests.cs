@@ -128,19 +128,19 @@ public class MarketSyncNotificationTests
             return Task.CompletedTask;
         }
         public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
+        public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
         public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
         public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
         public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
         public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
         public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
     }
 
     private sealed class Misc : IMiscRepository

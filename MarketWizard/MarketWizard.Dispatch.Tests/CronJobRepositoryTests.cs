@@ -89,6 +89,21 @@ public class CronJobRepositoryTests
     }
 
     [Fact]
+    public async Task Database_page_request_slices_filtered_items_and_returns_next_cursor()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        await fixture.Repository.SaveAsync(CreateSnapshot());
+
+        var first = await fixture.Repository.FetchTopNews(["US", "us"], default, 0, 1);
+        Assert.Equal(new[] { 1 }, first.Items.Select(item => item.Id));
+        Assert.True(first.Pagination?.HasNextPage);
+
+        var second = await fixture.Repository.FetchTopNews(["US", "us"], default, 1, 1);
+        Assert.Equal(new[] { 3 }, second.Items.Select(item => item.Id));
+        Assert.False(second.Pagination?.HasNextPage);
+    }
+
+    [Fact]
     public async Task Periods_default_to_one_trim_whitespace_and_return_empty_for_missing_keys()
     {
         await using var fixture = await Fixture.CreateAsync();
