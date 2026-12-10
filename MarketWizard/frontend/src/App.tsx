@@ -1,6 +1,6 @@
+"use client";
+
 import { useState, useEffect } from 'react';
-import aspireLogo from '/Aspire.png';
-import './App.css';
 
 interface WeatherForecast {
   date: string;
@@ -58,7 +58,7 @@ function App() {
           aria-label="Visit Aspire website (opens in new tab)"
           className="logo-link"
         >
-          <img src={aspireLogo} className="logo" alt="Aspire logo" />
+          <img src="/Aspire.png" className="logo" alt="Aspire logo" />
         </a>
         <h1 className="app-title">Aspire Starter</h1>
         <p className="app-subtitle">Modern distributed application development</p>
