@@ -4,10 +4,10 @@ var server = builder.AddDotnetProject("server", "../MarketWizard.Server/MarketWi
     .WithHttpHealthCheck("/health")
     .WithExternalHttpEndpoints();
 
-var webfrontend = builder.AddViteApp("webfrontend", "../frontend")
+builder.AddNextJsApp("webfrontend", "../frontend")
+    .WithPnpm()
     .WithReference(server)
+    .WithEnvironment("SERVER_HTTP", server.GetEndpoint("http"))
     .WaitFor(server);
-
-server.PublishWithContainerFiles(webfrontend, "wwwroot");
 
 builder.Build().Run();
