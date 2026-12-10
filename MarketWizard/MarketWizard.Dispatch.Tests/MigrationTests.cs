@@ -27,7 +27,8 @@ public class MigrationTests
                 "20261129163000_AddCronJobDateIndex",
                 "20261129172052_AddAccountsAndWatchlists",
                 "20261129195220_AddPersonalPortfolios",
-                "20261130111251_AddFearAndGreedSnapshots"
+                "20261130111251_AddFearAndGreedSnapshots",
+                "20261211000600_ConvertCronJobSnapshotsToJsonb"
             },
             db.Database.GetMigrations());
 
@@ -112,8 +113,11 @@ public class MigrationTests
         Assert.Equal(new[] { "Date", "Data" }, sentimentTable.Columns.Select(column => column.Name));
         Assert.DoesNotContain(sentimentMigration.UpOperations, operation =>
             operation is DropTableOperation or DropColumnOperation or DeleteDataOperation);
+        var jsonbMigration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261211000600_ConvertCronJobSnapshotsToJsonb"],
+            db.Database.ProviderName!);
         var currentModelShape = GetModelShape(db.Model);
-        var migrationModelShape = GetModelShape(sentimentMigration.TargetModel);
+        var migrationModelShape = GetModelShape(jsonbMigration.TargetModel);
         Assert.Equal(currentModelShape.Length, migrationModelShape.Length);
         for (var modelIndex = 0; modelIndex < currentModelShape.Length; modelIndex++)
             Assert.True(

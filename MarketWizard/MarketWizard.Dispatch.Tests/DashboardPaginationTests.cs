@@ -51,9 +51,21 @@ public class DashboardPaginationTests
 
 public class DashboardTestQuery
 {
-    public GainersDataDto GetGainers() => new(
-        [new(SectorType.Technology, 1, "US"), new(SectorType.Technology, 2, "GB")],
-        new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+    public GainersDataDto GetGainers(int first = 10, string? after = null)
+    {
+        var items = new[]
+        {
+            new GainersDto(SectorType.Technology, 1, "US"),
+            new GainersDto(SectorType.Technology, 2, "GB")
+        };
+        var offset = string.IsNullOrWhiteSpace(after)
+            ? 0
+            : Convert.ToInt32(System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(after)));
+        var page = items.Skip(offset).Take(first).ToList();
+        return new GainersDataDto(
+            page,
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+    }
     public IndicePerformanceDataDto GetIndices() => new([]);
     public TopNewsDataDto GetNews() => new([]);
     public SectorPerformanceDataDto GetSectors() => new([]);

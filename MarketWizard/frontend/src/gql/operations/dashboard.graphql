@@ -129,7 +129,7 @@ query DashboardPage(
   $topIndustries: Boolean!
   $worstIndustries: Boolean!
 ) {
-  indices @include(if: $indices) {
+  indices(first: $first, after: $after) @include(if: $indices) {
     date
     indicesConnection(first: $first, after: $after) {
       nodes {
@@ -145,7 +145,7 @@ query DashboardPage(
       }
     }
   }
-  topNews(countries: $countries) @include(if: $news) {
+  topNews(countries: $countries, first: $first, after: $after) @include(if: $news) {
     date
     newsConnection(first: $first, after: $after) {
       nodes {
@@ -164,7 +164,7 @@ query DashboardPage(
       }
     }
   }
-  sectorPerformance(countries: $countries) @include(if: $sectors) {
+  sectorPerformance(countries: $countries, first: $first, after: $after) @include(if: $sectors) {
     date
     sectorsConnection(first: $first, after: $after) {
       nodes {
@@ -178,7 +178,7 @@ query DashboardPage(
       }
     }
   }
-  topGainers(countries: $countries, period: $period) @include(if: $gainers) {
+  topGainers(countries: $countries, period: $period, first: $first, after: $after) @include(if: $gainers) {
     date
     gainersConnection(first: $first, after: $after) {
       nodes {
@@ -192,7 +192,7 @@ query DashboardPage(
       }
     }
   }
-  topLosers(countries: $countries, period: $period) @include(if: $losers) {
+  topLosers(countries: $countries, period: $period, first: $first, after: $after) @include(if: $losers) {
     date
     losersConnection(first: $first, after: $after) {
       nodes {
@@ -206,7 +206,7 @@ query DashboardPage(
       }
     }
   }
-  topIndustries(countries: $countries, period: $period)
+  topIndustries(countries: $countries, period: $period, first: $first, after: $after)
     @include(if: $topIndustries) {
     date
     topIndustriesConnection(first: $first, after: $after) {
@@ -221,7 +221,7 @@ query DashboardPage(
       }
     }
   }
-  worstIndustries(countries: $countries, period: $period)
+  worstIndustries(countries: $countries, period: $period, first: $first, after: $after)
     @include(if: $worstIndustries) {
     date
     worstIndustriesConnection(first: $first, after: $after) {

@@ -191,7 +191,8 @@ public record TopNewsDto(
 
 public record TopNewsDataDto(
     List<TopNewsDto> Items,
-    DateTime? Date = null
+    DateTime? Date = null,
+    PaginationMetadata? Pagination = null
 );
 
 public record PortfolioPerformanceDto(
@@ -211,7 +212,8 @@ public record IndicePerformanceDto(
 
 public record IndicePerformanceDataDto(
     List<IndicePerformanceDto> Items,
-    DateTime? Date = null
+    DateTime? Date = null,
+    PaginationMetadata? Pagination = null
 );
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -262,7 +264,8 @@ public record SectorPerformanceDto(
 
 public record SectorPerformanceDataDto(
     List<SectorPerformanceDto> Items,
-    DateTime? Date = null
+    DateTime? Date = null,
+    PaginationMetadata? Pagination = null
 );
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -352,7 +355,8 @@ public record GainersDto(
 
 public record GainersDataDto(
     List<GainersDto> Items,
-    DateTime? Date = null
+    DateTime? Date = null,
+    PaginationMetadata? Pagination = null
 );
 
 public record LosersDto(
@@ -363,7 +367,8 @@ public record LosersDto(
 
 public record LosersDataDto(
     List<LosersDto> Items,
-    DateTime? Date = null
+    DateTime? Date = null,
+    PaginationMetadata? Pagination = null
 );
 
 public record TopIndustriesDto(
@@ -374,7 +379,8 @@ public record TopIndustriesDto(
 
 public record TopIndustriesDataDto(
     List<TopIndustriesDto> Items,
-    DateTime? Date = null
+    DateTime? Date = null,
+    PaginationMetadata? Pagination = null
 );
 
 public record WorstIndustriesDto(
@@ -385,5 +391,14 @@ public record WorstIndustriesDto(
 
 public record WorstIndustriesDataDto(
     List<WorstIndustriesDto> Items,
-    DateTime? Date = null
+    DateTime? Date = null,
+    PaginationMetadata? Pagination = null
+);
+
+public record PaginationMetadata(
+    int Offset,
+    int First,
+    int TotalCount,
+    bool HasNextPage,
+    string? EndCursor
 );
