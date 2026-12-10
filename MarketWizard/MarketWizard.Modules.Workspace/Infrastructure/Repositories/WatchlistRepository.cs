@@ -9,17 +9,26 @@ namespace MarketWizard.Modules.Workspace.Infrastructure.Repositories;
 
 public sealed class WatchlistRepository(MarketWizardContext db) : IWatchlistRepository
 {
-    public async Task<IReadOnlyList<WatchListDto>> FetchWatchlists(Guid userId, CancellationToken cancellationToken = default)
-    {
-        var watchlists = await db.Watchlists.AsNoTracking()
+    public async Task<IReadOnlyList<WatchlistSummaryDto>> FetchWatchlists(
+        Guid userId, CancellationToken cancellationToken = default) =>
+        await db.Watchlists.AsNoTracking()
             .Where(watchlist => watchlist.UserId == userId)
-            .Include(watchlist => watchlist.Items)
-            .ThenInclude(item => item.EtfFund)
             .OrderBy(watchlist => watchlist.CreatedAt)
             .ThenBy(watchlist => watchlist.Id)
-            .ToListAsync(cancellationToken);
+            .Select(watchlist => new WatchlistSummaryDto(
+                watchlist.Id,
+                watchlist.Name,
+                watchlist.Items.Count))
+            .ToArrayAsync(cancellationToken);
 
-        return watchlists.Select(ToDto).ToArray();
+    public async Task<WatchlistCountsDto> FetchSummary(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var watchlists = db.Watchlists.Where(watchlist => watchlist.UserId == userId);
+        var watchlistCount = await watchlists.CountAsync(cancellationToken);
+        var itemCount = await db.WatchlistItems
+            .Where(item => item.Watchlist.UserId == userId)
+            .CountAsync(cancellationToken);
+        return new WatchlistCountsDto(watchlistCount, itemCount);
     }
 
     public async Task<WatchListDto?> FetchWatchlist(Guid userId, Guid id, CancellationToken cancellationToken = default)

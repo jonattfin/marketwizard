@@ -17,25 +17,15 @@ public class Query
         return new SessionResponse(email is not null, email);
     }
 
-    public async Task<IReadOnlyList<WatchlistResponse>> GetWatchlists(
-        [Service] IHttpContextAccessor httpContextAccessor,
-        [Service] ISender sender,
-        CancellationToken cancellationToken)
-    {
-        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
-        var lists = await sender.Send(new GetWatchlistsQuery(userId), cancellationToken);
-        return lists.Select(WatchlistResponse.From).ToArray();
-    }
-
     [UsePaging]
-    public async Task<IEnumerable<WatchlistResponse>> GetWatchlistConnection(
+    public async Task<IEnumerable<WatchlistSummaryResponse>> GetWatchlistConnection(
         [Service] IHttpContextAccessor httpContextAccessor,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
         var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
         var lists = await sender.Send(new GetWatchlistsQuery(userId), cancellationToken);
-        return lists.Select(WatchlistResponse.From).ToArray();
+        return lists.Select(WatchlistSummaryResponse.From).ToArray();
     }
 
     public async Task<WatchlistResponse?> GetWatchlist(
@@ -49,14 +39,24 @@ public class Query
         return list is null ? null : WatchlistResponse.From(list);
     }
 
-    public async Task<IReadOnlyList<PersonalPortfolioResponse>> GetPortfolios(
+    [UsePaging(IncludeTotalCount = true)]
+    public async Task<IEnumerable<PersonalPortfolioSummaryResponse>> GetPortfolioConnection(
         [Service] IHttpContextAccessor httpContextAccessor,
         [Service] ISender sender,
         CancellationToken cancellationToken)
     {
         var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
         var portfolios = await sender.Send(new GetPortfoliosQuery(userId), cancellationToken);
-        return portfolios.Select(PersonalPortfolioResponse.From).ToArray();
+        return portfolios.Select(PersonalPortfolioSummaryResponse.From).ToArray();
+    }
+
+    public async Task<PersonalOverviewSummaryDto> GetPersonalOverviewSummary(
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        return await sender.Send(new GetPersonalOverviewSummaryQuery(userId), cancellationToken);
     }
 
     public async Task<PersonalPortfolioResponse?> GetPortfolio(
@@ -107,9 +107,6 @@ public class Query
     public Task<LazyPortfolioDto?> GetLazyPortfolioById(int id, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetLazyPortfolioByIdQuery(id), cancellationToken);
 
-    public Task<IReadOnlyList<EtfThemeDto>> GetEtfs(ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetEtfsQuery(), cancellationToken);
-
     [UsePaging(IncludeTotalCount = true)]
     public async Task<IEnumerable<EtfThemeDto>> GetEtfThemes(string? search, ISender sender, CancellationToken cancellationToken)
     {
@@ -123,6 +120,14 @@ public class Query
     public Task<EtfThemeDtoItems> GetEtfPage(ISender sender, CancellationToken cancellationToken, int pageNumber = 1, int pageSize = 10) =>
         sender.Send(new GetEtfPageQuery(pageNumber, pageSize), cancellationToken);
 
-    public Task<EtfThemeByIdDto?> GetEtfById(string id, ISender sender, CancellationToken cancellationToken) =>
-        sender.Send(new GetEtfByIdQuery(id), cancellationToken);
+    public async Task<EtfThemeDetailResponse?> GetEtfById(
+        string id, ISender sender, CancellationToken cancellationToken)
+    {
+        var theme = await sender.Send(new GetEtfThemeDetailQuery(id), cancellationToken);
+        return theme is null ? null : EtfThemeDetailResponse.From(theme);
+    }
+
+    public Task<EtfByIdItemDto?> GetEtfFund(
+        string theme, long isin, ISender sender, CancellationToken cancellationToken) =>
+        sender.Send(new GetEtfFundQuery(theme, isin), cancellationToken);
 }

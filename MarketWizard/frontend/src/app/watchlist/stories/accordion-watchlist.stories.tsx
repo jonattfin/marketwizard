@@ -6,7 +6,7 @@ import { AccordionWatchlist } from "@/app/watchlist/components/accordion-watchli
 const watchlists = Array.from({ length: 10 }, (_, index) => ({
   id: `watchlist-${index + 1}`,
   name: `Watchlist ${index + 1}`,
-  itemsConnection: { totalCount: 11 },
+  itemCount: 11,
   items: Array.from({ length: 11 }, (_, itemIndex) => ({
     id: `item-${itemIndex + 1}`,
     name: `Asset ${itemIndex + 1}`,

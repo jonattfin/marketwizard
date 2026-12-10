@@ -4,7 +4,8 @@ namespace MarketWizard.Contracts.Interfaces;
 
 public interface IWatchlistRepository
 {
-    Task<IReadOnlyList<WatchListDto>> FetchWatchlists(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<WatchlistSummaryDto>> FetchWatchlists(Guid userId, CancellationToken cancellationToken = default);
+    Task<WatchlistCountsDto> FetchSummary(Guid userId, CancellationToken cancellationToken = default);
     Task<WatchListDto?> FetchWatchlist(Guid userId, Guid id, CancellationToken cancellationToken = default);
     Task<bool> WatchlistExists(Guid userId, Guid id, CancellationToken cancellationToken = default);
     Task<WatchListDto> CreateWatchlist(Guid userId, string name, CancellationToken cancellationToken = default);

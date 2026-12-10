@@ -4,7 +4,8 @@ namespace MarketWizard.Contracts.Interfaces;
 
 public interface IPersonalPortfolioRepository
 {
-    Task<IReadOnlyList<PersonalPortfolioDto>> FetchPortfolios(Guid userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PersonalPortfolioSummaryDto>> FetchPortfolios(Guid userId, CancellationToken cancellationToken = default);
+    Task<PersonalPortfolioCountsDto> FetchSummary(Guid userId, CancellationToken cancellationToken = default);
     Task<PersonalPortfolioDto?> FetchPortfolio(Guid userId, Guid id, CancellationToken cancellationToken = default);
     Task<PersonalPortfolioDto> CreatePortfolio(Guid userId, string name, CancellationToken cancellationToken = default);
     Task<PersonalPortfolioDto?> UpdatePortfolio(Guid userId, Guid id, string name, CancellationToken cancellationToken = default);

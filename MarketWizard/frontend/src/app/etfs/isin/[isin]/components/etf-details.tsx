@@ -4,7 +4,7 @@ import { useQuery } from "@apollo/client/react";
 import { Breadcrumb, Flex, Grid, Group, Heading, Text } from "@chakra-ui/react";
 import { AddToPortfolioButton } from "@/app/etfs/isin/[isin]/components/add-to-portfolio-button";
 import { AddToWatchlistButton } from "@/app/etfs/isin/[isin]/components/add-to-watchlist-button";
-import { EtfByIdDocument } from "@/gql/generated";
+import { EtfFundDetailsDocument } from "@/gql/generated";
 import Loading from "@/shared/loading";
 
 export const EtfDetails = ({
@@ -14,8 +14,8 @@ export const EtfDetails = ({
   const validIdentity = Boolean(
     theme && /^[1-9]\d*$/.test(isin) && Number.isSafeInteger(Number(isin)),
   );
-  const catalog = useQuery(EtfByIdDocument, {
-    variables: { id: theme ?? "" },
+  const catalog = useQuery(EtfFundDetailsDocument, {
+    variables: { theme: theme ?? "", isin: Number(isin) },
     skip: !validIdentity,
   });
 
@@ -25,9 +25,7 @@ export const EtfDetails = ({
   if (catalog.error)
     return <Text color="red.500">Unable to load ETF details.</Text>;
 
-  const fund = catalog.data?.etfById?.items.find(
-    (item) => item.isin === Number(isin),
-  );
+  const fund = catalog.data?.etfFund;
   if (!fund) return <Text>ETF not found in this theme.</Text>;
 
   return (

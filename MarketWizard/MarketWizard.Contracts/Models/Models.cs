@@ -49,6 +49,12 @@ public record EtfThemeByIdDto(
     string? Description = null
 );
 
+public record EtfThemeDetailDto(
+    string? Name,
+    string? ImageUrl,
+    string? Description
+);
+
 public record IndiceSummaryDto(
     string Id,
     string? Name = null,
@@ -112,6 +118,14 @@ public record WatchListDto(
     IReadOnlyList<WatchlistItemDto> Items
 );
 
+public record WatchlistSummaryDto(
+    Guid Id,
+    string Name,
+    int ItemCount
+);
+
+public record WatchlistCountsDto(int WatchlistCount, int ItemCount);
+
 public record WatchListPageDto(
     List<WatchListDto> Items,
     string? NextCursor = null
@@ -131,6 +145,17 @@ public record PersonalPortfolioDto(
     Guid Id,
     string Name,
     IReadOnlyList<PortfolioEtfPurchaseDto> Purchases
+);
+
+public record PersonalPortfolioSummaryDto(Guid Id, string Name);
+
+public record PersonalPortfolioCountsDto(int PortfolioCount, int PurchaseCount);
+
+public record PersonalOverviewSummaryDto(
+    int WatchlistCount,
+    int WatchlistItemCount,
+    int PortfolioCount,
+    int PortfolioPurchaseCount
 );
 
 public record PortfolioEtfPurchaseDto(

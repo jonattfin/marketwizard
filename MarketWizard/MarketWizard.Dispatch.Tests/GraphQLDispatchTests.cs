@@ -62,6 +62,26 @@ public class GraphQLDispatchTests
         }
     }
 
+    [Fact]
+    public async Task Etf_fund_query_forwards_theme_and_isin()
+    {
+        var (app, recorder) = await CreateApp();
+        await using (app)
+        {
+            using var response = await app.GetTestClient().PostAsJsonAsync("/graphql", new
+            {
+                query = "{ etfFund(theme: \"Defense-ETFs\", isin: 101) { isin name } }"
+            });
+            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+            Assert.True(response.IsSuccessStatusCode, result.ToString());
+            Assert.False(result.TryGetProperty("errors", out _), result.ToString());
+            var request = Assert.IsType<GetEtfFundQuery>(Assert.Single(recorder.Requests));
+            Assert.Equal("Defense-ETFs", request.Theme);
+            Assert.Equal(101, request.Isin);
+        }
+    }
+
     [Theory]
     [InlineData("{ lazyPortfolios(pageNumber: 2, pageSize: 7) { numberOfLazyPortfolios } }", 2, 7)]
     [InlineData("{ lazyPortfolios { numberOfLazyPortfolios } }", 1, 5)]
@@ -142,24 +162,9 @@ public class GraphQLDispatchTests
         }
     }
 
-    [Fact]
-    public async Task Existing_etfs_graphql_field_keeps_its_list_shape()
-    {
-        var (app, recorder) = await CreateApp();
-        await using (app)
-        {
-            using var response = await app.GetTestClient().PostAsJsonAsync("/graphql", new { query = "{ etfs { id theme } }" });
-            var result = await response.Content.ReadFromJsonAsync<JsonElement>();
-
-            Assert.True(response.IsSuccessStatusCode, result.ToString());
-            Assert.False(result.TryGetProperty("errors", out _), result.ToString());
-            Assert.IsType<GetEtfsQuery>(Assert.Single(recorder.Requests));
-        }
-    }
-
     [Theory]
     [InlineData("{ lazyPortfolioById(id: 37) { id } }", typeof(GetLazyPortfolioByIdQuery), 37)]
-    [InlineData("{ etfById(id: \"theme-42\") { name } }", typeof(GetEtfByIdQuery), "theme-42")]
+    [InlineData("{ etfById(id: \"theme-42\") { name } }", typeof(GetEtfThemeDetailQuery), "theme-42")]
     public async Task Missing_detail_returns_null_and_forwards_id(string query, Type requestType, object id)
     {
         var (app, recorder) = await CreateApp();
@@ -224,6 +229,7 @@ public class GraphQLRecordingMediator : DispatchProxy
             GetAllLazyPortfoliosQuery => Array.Empty<LazyPortfolioDto>(),
             GetEtfsQuery => new EtfThemeDto[] { new(1, "First ETF", "first", "", ""), new(2, "Second", "second-etf", "", ""), new(3, "Other", "other", "", "") },
             GetEtfPageQuery => new EtfThemeDtoItems(0, []),
+            GetEtfFundQuery => new EtfByIdItemDto(101, "First fund", 10, 0.2, "Accumulating", "Ireland", "Full replication"),
             _ => null
         };
         return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(resultType).Invoke(null, new[] { result });

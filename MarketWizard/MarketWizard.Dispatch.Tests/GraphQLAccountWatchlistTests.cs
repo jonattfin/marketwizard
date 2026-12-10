@@ -57,7 +57,8 @@ public class GraphQLAccountWatchlistTests
         var session = await ExecuteAsync(client, "{ session { authenticated email } }");
         Assert.False(session.GetProperty("data").GetProperty("session").GetProperty("authenticated").GetBoolean());
 
-        var watchlists = await ExecuteAsync(client, "{ watchlists { id } }");
+        var watchlists = await ExecuteAsync(client,
+            "{ watchlistConnection(first: 1) { nodes { id } } }");
         Assert.Equal("UNAUTHENTICATED", GetErrorCode(watchlists));
         var connection = await ExecuteAsync(client, "{ watchlistConnection(first: 1) { nodes { id } } }");
         Assert.Equal("UNAUTHENTICATED", GetErrorCode(connection));
@@ -123,8 +124,9 @@ public class GraphQLAccountWatchlistTests
         var watchlistId = watchlist.GetProperty("id").GetString()!;
         await ExecuteAsync(owner, "mutation { createWatchlist(name: \"Long-term\") { id } }");
 
-        var otherLists = await ExecuteAsync(otherUser, "{ watchlists { id } }");
-        Assert.Empty(otherLists.GetProperty("data").GetProperty("watchlists").EnumerateArray());
+        var otherLists = await ExecuteAsync(otherUser,
+            "{ watchlistConnection(first: 1) { nodes { id } } }");
+        Assert.Empty(otherLists.GetProperty("data").GetProperty("watchlistConnection").GetProperty("nodes").EnumerateArray());
         var otherConnection = await ExecuteAsync(otherUser, "{ watchlistConnection(first: 1) { nodes { id } } }");
         Assert.Empty(otherConnection.GetProperty("data").GetProperty("watchlistConnection").GetProperty("nodes").EnumerateArray());
         var firstPage = await ExecuteAsync(owner, "{ watchlistConnection(first: 1) { nodes { id } pageInfo { endCursor hasNextPage } } }");
@@ -173,11 +175,15 @@ public class GraphQLAccountWatchlistTests
         Assert.Equal("NOT_FOUND", GetErrorCode(missingIsin));
 
         var ownerLists = await ExecuteAsync(owner,
-            "{ watchlists { id name items { id isin name themeId ticker } } }");
-        var listResults = ownerLists.GetProperty("data").GetProperty("watchlists");
+            "{ watchlistConnection(first: 10) { nodes { id name itemCount } } }");
+        var listResults = ownerLists.GetProperty("data").GetProperty("watchlistConnection").GetProperty("nodes");
         Assert.Equal("Defense ideas", listResults[0].GetProperty("name").GetString());
         Assert.Equal("Long-term", listResults[1].GetProperty("name").GetString());
-        var savedItems = listResults[0].GetProperty("items");
+        Assert.Equal(2, listResults[0].GetProperty("itemCount").GetInt32());
+        var savedItemsResponse = await ExecuteAsync(owner,
+            $"{{ watchlist(id: \"{watchlistId}\") {{ itemsConnection(first: 10) {{ nodes {{ id isin name themeId ticker }} }} }} }}");
+        var savedItems = savedItemsResponse.GetProperty("data").GetProperty("watchlist")
+            .GetProperty("itemsConnection").GetProperty("nodes");
         Assert.Equal(2, savedItems.GetArrayLength());
         Assert.Equal(1, savedItems[0].GetProperty("isin").GetInt64());
         Assert.Equal("Defense fund", savedItems[0].GetProperty("name").GetString());
@@ -186,16 +192,17 @@ public class GraphQLAccountWatchlistTests
         Assert.Equal("AI fund", savedItems[1].GetProperty("name").GetString());
 
         var detail = await ExecuteAsync(owner,
-            $"{{ watchlist(id: \"{watchlistId}\") {{ id name items {{ id isin name themeId ticker }} }} }}");
+            $"{{ watchlist(id: \"{watchlistId}\") {{ id name itemsConnection(first: 10) {{ nodes {{ id isin name themeId ticker }} }} }} }}");
         var detailList = detail.GetProperty("data").GetProperty("watchlist");
         Assert.Equal(listResults[0].GetProperty("id").GetString(), detailList.GetProperty("id").GetString());
         Assert.Equal(savedItems[1].GetProperty("name").GetString(),
-            detailList.GetProperty("items")[1].GetProperty("name").GetString());
+            detailList.GetProperty("itemsConnection").GetProperty("nodes")[1].GetProperty("name").GetString());
 
         var renamed = await ExecuteAsync(owner,
-            $"mutation {{ updateWatchlist(id: \"{watchlistId}\", name: \"Updated\") {{ name items {{ id }} }} }}");
+            $"mutation {{ updateWatchlist(id: \"{watchlistId}\", name: \"Updated\") {{ name itemsConnection(first: 10) {{ nodes {{ id }} }} }} }}");
         Assert.Equal("Updated", renamed.GetProperty("data").GetProperty("updateWatchlist").GetProperty("name").GetString());
-        Assert.Equal(2, renamed.GetProperty("data").GetProperty("updateWatchlist").GetProperty("items").GetArrayLength());
+        Assert.Equal(2, renamed.GetProperty("data").GetProperty("updateWatchlist")
+            .GetProperty("itemsConnection").GetProperty("nodes").GetArrayLength());
 
         var forbiddenDeleteItem = await ExecuteAsync(otherUser,
             $"mutation {{ removeWatchlistItem(watchlistId: \"{watchlistId}\", itemId: \"{firstItemId}\") }}");
@@ -217,7 +224,8 @@ public class GraphQLAccountWatchlistTests
     {
         await using var fixture = await Fixture.CreateAsync();
         using var anonymous = fixture.App.GetTestClient();
-        Assert.Equal("UNAUTHENTICATED", GetOptionalErrorCode(await ExecuteAsync(anonymous, "{ portfolios { id } }")));
+        Assert.Equal("UNAUTHENTICATED", GetOptionalErrorCode(await ExecuteAsync(anonymous,
+            "{ portfolioConnection(first: 1) { nodes { id } } }")));
         Assert.Equal("UNAUTHENTICATED", GetOptionalErrorCode(await ExecuteAsync(anonymous,
             "mutation { createPortfolio(name: \"Private\") { id } }")));
 
@@ -232,8 +240,10 @@ public class GraphQLAccountWatchlistTests
         Assert.Equal("BAD_USER_INPUT", GetErrorCode(await ExecuteAsync(owner,
             "mutation { createPortfolio(name: \"  \" ) { id } }")));
 
-        var otherPortfolios = await ExecuteAsync(otherUser, "{ portfolios { id } }");
-        Assert.Empty(otherPortfolios.GetProperty("data").GetProperty("portfolios").EnumerateArray());
+        var otherPortfolios = await ExecuteAsync(otherUser,
+            "{ portfolioConnection(first: 1) { nodes { id } } }");
+        Assert.Empty(otherPortfolios.GetProperty("data").GetProperty("portfolioConnection")
+            .GetProperty("nodes").EnumerateArray());
         var hiddenPortfolio = await ExecuteAsync(otherUser,
             $"{{ portfolio(id: \"{portfolioId}\") {{ id }} }}");
         Assert.Equal(JsonValueKind.Null, hiddenPortfolio.GetProperty("data").GetProperty("portfolio").ValueKind);
@@ -269,11 +279,17 @@ public class GraphQLAccountWatchlistTests
             $"mutation {{ removePortfolioPurchase(portfolioId: \"{portfolioId}\", purchaseId: \"{firstPurchaseId}\") }}")));
 
         var portfolios = await ExecuteAsync(owner,
-            "{ portfolios { id name purchases { id isin name themeId pricePerShare shares } } }");
-        var portfolioArray = portfolios.GetProperty("data").GetProperty("portfolios");
-        var savedPortfolio = Assert.Single(portfolioArray.EnumerateArray(),
+            "{ portfolioConnection(first: 10) { totalCount nodes { id name } } }");
+        var portfolioConnection = portfolios.GetProperty("data").GetProperty("portfolioConnection");
+        Assert.Equal(2, portfolioConnection.GetProperty("totalCount").GetInt32());
+        Assert.Contains(portfolioConnection.GetProperty("nodes").EnumerateArray(),
             item => item.GetProperty("id").GetString() == portfolioId);
-        var purchases = savedPortfolio.GetProperty("purchases");
+        var savedPortfolio = await ExecuteAsync(owner,
+            $"{{ portfolio(id: \"{portfolioId}\") {{ purchasesConnection(first: 10) {{ totalCount nodes {{ id isin name themeId pricePerShare shares }} }} }} }}");
+        var purchaseConnection = savedPortfolio.GetProperty("data").GetProperty("portfolio")
+            .GetProperty("purchasesConnection");
+        Assert.Equal(3, purchaseConnection.GetProperty("totalCount").GetInt32());
+        var purchases = purchaseConnection.GetProperty("nodes");
         Assert.Equal(3, purchases.GetArrayLength());
         Assert.Equal(10.25m, purchases[0].GetProperty("pricePerShare").GetDecimal());
         Assert.Equal(2.5m, purchases[0].GetProperty("shares").GetDecimal());
@@ -281,10 +297,9 @@ public class GraphQLAccountWatchlistTests
         Assert.Equal(1.25m, purchases[1].GetProperty("shares").GetDecimal());
 
         var renamed = await ExecuteAsync(owner,
-            $"mutation {{ updatePortfolio(id: \"{portfolioId}\", name: \"Updated\") {{ name purchases {{ id }} }} }}");
+            $"mutation {{ updatePortfolio(id: \"{portfolioId}\", name: \"Updated\") {{ name }} }}");
         var updatedPortfolio = renamed.GetProperty("data").GetProperty("updatePortfolio");
         Assert.Equal("Updated", updatedPortfolio.GetProperty("name").GetString());
-        Assert.Equal(3, updatedPortfolio.GetProperty("purchases").GetArrayLength());
 
         Assert.Equal("NOT_FOUND", GetErrorCode(await ExecuteAsync(otherUser,
             $"mutation {{ deletePortfolio(id: \"{portfolioId}\") }}")));

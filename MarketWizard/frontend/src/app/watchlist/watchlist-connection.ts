@@ -8,7 +8,7 @@ import type { WatchlistItemType } from "../../shared/types";
 export type WatchlistSummary = {
   id: string;
   name: string;
-  itemsConnection: { totalCount: number };
+  itemCount: number;
 };
 
 export type WatchlistItemsConnection = {
@@ -32,10 +32,7 @@ export async function getWatchlistPage(first: number, after: string | null) {
   const connection = data.watchlistConnection;
   if (!connection) throw new Error("Unable to load watchlists.");
   return {
-    nodes: (connection.nodes ?? []).map((watchlist) => ({
-      ...watchlist,
-      itemsConnection: watchlist.itemsConnection ?? { totalCount: 0 },
-    })),
+    nodes: connection.nodes ?? [],
     pageInfo: connection.pageInfo,
   };
 }

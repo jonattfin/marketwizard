@@ -23,28 +23,12 @@ mutation Logout {
   logout
 }
 
-query Watchlists {
-  watchlists {
-    id
-    name
-    items {
-      id
-      isin
-      name
-      ticker
-      themeId
-    }
-  }
-}
-
 query WatchlistConnection($first: Int!, $after: String) {
   watchlistConnection(first: $first, after: $after) {
     nodes {
       id
       name
-      itemsConnection(first: 1) {
-        totalCount
-      }
+      itemCount
     }
     pageInfo {
       hasNextPage
@@ -76,13 +60,6 @@ mutation CreateWatchlist($name: String!) {
   createWatchlist(name: $name) {
     id
     name
-    items {
-      id
-      isin
-      name
-      ticker
-      themeId
-    }
   }
 }
 
@@ -90,13 +67,6 @@ mutation UpdateWatchlist($id: UUID!, $name: String!) {
   updateWatchlist(id: $id, name: $name) {
     id
     name
-    items {
-      id
-      isin
-      name
-      ticker
-      themeId
-    }
   }
 }
 
@@ -118,18 +88,48 @@ mutation RemoveWatchlistItem($watchlistId: UUID!, $itemId: UUID!) {
   removeWatchlistItem(watchlistId: $watchlistId, itemId: $itemId)
 }
 
-query Portfolios {
-  portfolios {
+query PortfolioConnection($first: Int!, $after: String) {
+  portfolioConnection(first: $first, after: $after) {
+    totalCount
+    nodes {
+      id
+      name
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query PortfolioPurchases($id: UUID!, $first: Int!, $after: String) {
+  portfolio(id: $id) {
     id
     name
-    purchases {
-      id
-      isin
-      name
-      themeId
-      pricePerShare
-      shares
+    purchasesConnection(first: $first, after: $after) {
+      totalCount
+      nodes {
+        id
+        isin
+        name
+        themeId
+        pricePerShare
+        shares
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
     }
+  }
+}
+
+query PersonalOverviewSummary {
+  personalOverviewSummary {
+    watchlistCount
+    watchlistItemCount
+    portfolioCount
+    portfolioPurchaseCount
   }
 }
 
@@ -137,14 +137,6 @@ mutation CreatePortfolio($name: String!) {
   createPortfolio(name: $name) {
     id
     name
-    purchases {
-      id
-      isin
-      name
-      themeId
-      pricePerShare
-      shares
-    }
   }
 }
 
@@ -152,14 +144,6 @@ mutation UpdatePortfolio($id: UUID!, $name: String!) {
   updatePortfolio(id: $id, name: $name) {
     id
     name
-    purchases {
-      id
-      isin
-      name
-      themeId
-      pricePerShare
-      shares
-    }
   }
 }
 

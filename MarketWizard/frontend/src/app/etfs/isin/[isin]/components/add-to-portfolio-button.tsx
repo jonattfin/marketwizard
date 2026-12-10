@@ -8,7 +8,8 @@ import { toaster } from "@/components/ui/toaster";
 import {
   AddEtfPurchaseDocument,
   CreatePortfolioDocument,
-  PortfoliosDocument,
+  PersonalOverviewSummaryDocument,
+  PortfolioConnectionDocument,
   SessionDocument,
 } from "@/gql/generated";
 
@@ -27,17 +28,23 @@ export const AddToPortfolioButton = ({
   const [pricePerShare, setPricePerShare] = useState("");
   const [shares, setShares] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const session = useQuery(SessionDocument);
   const authenticated = session.data?.session.authenticated === true;
-  const portfolios = useQuery(PortfoliosDocument, {
+  const portfolios = useQuery(PortfolioConnectionDocument, {
+    variables: { first: 10, after: cursors[cursors.length - 1] },
     skip: !authenticated,
   });
+  const refetchQueries = [
+    PortfolioConnectionDocument,
+    PersonalOverviewSummaryDocument,
+  ];
   const [addEtfPurchase] = useMutation(AddEtfPurchaseDocument, {
-    refetchQueries: [PortfoliosDocument],
+    refetchQueries,
     awaitRefetchQueries: true,
   });
   const [createPortfolio] = useMutation(CreatePortfolioDocument, {
-    refetchQueries: [PortfoliosDocument],
+    refetchQueries,
     awaitRefetchQueries: true,
   });
   const validEtf = Boolean(
@@ -170,7 +177,7 @@ export const AddToPortfolioButton = ({
                 {portfolios.error ? (
                   <Text color="red.500">{portfolios.error.message}</Text>
                 ) : null}
-                {portfolios.data?.portfolios.map((portfolio) => (
+                {portfolios.data?.portfolioConnection?.nodes?.map((portfolio) => (
                   <Button
                     key={portfolio.id}
                     variant="outline"
@@ -180,6 +187,36 @@ export const AddToPortfolioButton = ({
                     Add to {portfolio.name}
                   </Button>
                 ))}
+                {portfolios.data?.portfolioConnection && (
+                  <Stack direction="row" justify="space-between">
+                    <Button
+                      size="sm"
+                      disabled={cursors.length === 1 || portfolios.loading}
+                      onClick={() =>
+                        setCursors((pages) => pages.slice(0, -1))
+                      }
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={
+                        !portfolios.data.portfolioConnection.pageInfo
+                          .hasNextPage ||
+                        !portfolios.data.portfolioConnection.pageInfo.endCursor ||
+                        portfolios.loading
+                      }
+                      onClick={() => {
+                        const cursor =
+                          portfolios.data?.portfolioConnection?.pageInfo
+                            .endCursor;
+                        if (cursor) setCursors((pages) => [...pages, cursor]);
+                      }}
+                    >
+                      Next
+                    </Button>
+                  </Stack>
+                )}
                 <Input
                   aria-label="New portfolio name"
                   placeholder="New portfolio name"
