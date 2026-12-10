@@ -1,0 +1,93 @@
+"use client";
+
+import {
+  Text,
+  Button,
+  Center,
+  Flex,
+  HStack,
+  Separator,
+  Switch,
+  Breadcrumb,
+} from "@chakra-ui/react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import Loading from "@/shared/loading";
+import { getLazyPortfolioConnection } from "@/app/lazy-portfolios/portfolio-connection";
+import { useState } from "react";
+
+import LazyPortfoliosCards from "@/app/lazy-portfolios/components/lazy-portfolios-cards";
+import { PortfoliosTable } from "@/app/lazy-portfolios/components/portfolios-table";
+
+export default function LazyPortfoliosList() {
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const pageSize = 10;
+  const [view, setView] = useState(true);
+
+  const { isPending, isPlaceholderData, error, data } = useQuery({
+    queryKey: ["lazy-portfolios-connection", pageSize, cursors[cursors.length - 1]],
+    queryFn: () => getLazyPortfolioConnection(pageSize, cursors[cursors.length - 1]),
+    placeholderData: keepPreviousData,
+  });
+
+  if (isPending) return <Loading />;
+  if (error || !data) return <Text color="red.500">Unable to load lazy portfolios.</Text>;
+
+  const items = data.nodes;
+
+  return (
+    <>
+      <Breadcrumb.Root>
+        <Breadcrumb.List>
+          <Breadcrumb.Item>
+            <Breadcrumb.Link href="/">Home</Breadcrumb.Link>
+          </Breadcrumb.Item>
+          <Breadcrumb.Separator />
+          <Breadcrumb.Item>
+            <Breadcrumb.CurrentLink data-testid={"lazy-portfolio-link"}>
+              Lazy Portfolios
+            </Breadcrumb.CurrentLink>
+          </Breadcrumb.Item>
+        </Breadcrumb.List>
+      </Breadcrumb.Root>
+      <div>&nbsp;</div>
+
+      <Text textStyle={"m"} color={"gray.500"}>
+        A Lazy Portfolio is a collection of investments that requires very
+        little maintenance. It’s the typical passive investing strategy, for
+        long-term investors, with time horizons of more than 10 years. It’s
+        called lazy because you don’t actively manage your portfolio. It’s the
+        so called buy and hold investing strategy, designed to achieve a
+        long-term financial independence. That means no active trading, no
+        checking your stocks every day, and no paying some hedge fund manager
+        (who won’t beat the market anyway) to handle your money.
+      </Text>
+      <div>&nbsp;</div>
+      <Flex justify="flex-end">
+        <Switch.Root checked={view} onCheckedChange={(e) => setView(e.checked)}>
+          <Switch.HiddenInput />
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Switch.Label>Change view</Switch.Label>
+        </Switch.Root>
+      </Flex>
+      <div>&nbsp;</div>
+      {view ? (
+        <PortfoliosTable items={items} />
+      ) : (
+        <LazyPortfoliosCards portfolios={items} />
+      )}
+      <div>&nbsp;</div>
+      <Separator />
+      <Center mt="4">
+        <HStack aria-label="Lazy portfolios pagination">
+          <Button disabled={isPlaceholderData || cursors.length === 1} onClick={() => setCursors((previous) => previous.slice(0, -1))}>Previous</Button>
+          <Text>Page {cursors.length} · {data.totalCount} portfolios</Text>
+          <Button disabled={isPlaceholderData || !data.pageInfo.hasNextPage || !data.pageInfo.endCursor} onClick={() => {
+            if (data.pageInfo.endCursor) setCursors((previous) => [...previous, data.pageInfo.endCursor]);
+          }}>Next</Button>
+        </HStack>
+      </Center>
+    </>
+  );
+}

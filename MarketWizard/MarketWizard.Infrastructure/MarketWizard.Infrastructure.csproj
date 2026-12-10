@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\MarketWizard.Contracts\MarketWizard.Contracts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="13.6.5" />
+      <PackageReference Include="Coravel" Version="6.0.2" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+        <PrivateAssets>all</PrivateAssets>
+        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Remove="BackgroundServices\SentimentSyncJob.cs" />
+      <Compile Remove="Migrations\20261130103645_AddSentiment.Designer.cs" />
+      <Compile Remove="Migrations\20261130103645_AddSentiment.cs" />
+      <Compile Remove="Persistence\Entities\FearAndGreedSnapshot.cs" />
+      <Compile Remove="Repositories\SentimentRepository.cs" />
+      <Compile Remove="Sentiment\ISentimentProvider.cs" />
+      <Compile Remove="Sentiment\SentimentProvider.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Sentiment\" />
+    </ItemGroup>
+
+</Project>

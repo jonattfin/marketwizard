@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\MarketWizard.Contracts\MarketWizard.Contracts.csproj" />
+      <ProjectReference Include="..\MarketWizard.Modules.Catalog\MarketWizard.Modules.Catalog.csproj" />
+      <ProjectReference Include="..\MarketWizard.Modules.MarketData\MarketWizard.Modules.MarketData.csproj" />
+      <ProjectReference Include="..\MarketWizard.Modules.Sentiment\MarketWizard.Modules.Sentiment.csproj" />
+      <ProjectReference Include="..\MarketWizard.Modules.Workspace\MarketWizard.Modules.Workspace.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="MediatR" Version="12.4.1" />
+      <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.11.0" />
+      <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.14" />
+    </ItemGroup>
+
+</Project>
