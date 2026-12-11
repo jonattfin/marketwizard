@@ -45,7 +45,6 @@ flowchart LR
         Apollo["Apollo Client<br/>queries and mutations"]
         WSClient["graphql-ws client<br/>market refresh subscription"]
         GraphQLProxy["/api/graphql proxy"]
-        HistoryAPI["/api/portfolio-history"]
     end
 
     subgraph Server["MarketWizard.Server - ASP.NET Core host"]
@@ -72,7 +71,6 @@ flowchart LR
     subgraph External["External / generated data sources"]
         MockMarket["In-process mock market source<br/>indices, news, sectors, movers,<br/>industries and map performance"]
         CNN["CNN Fear & Greed API"]
-        Tiingo["Tiingo EOD prices API"]
         OTel["OpenTelemetry / OTLP endpoint"]
     end
 
@@ -82,9 +80,6 @@ flowchart LR
     Apollo -->|"HTTP with auth cookie"| GraphQLProxy
     GraphQLProxy -->|"forward /graphql request + cookie"| GraphQL
     WSClient -->|"same-origin rewrite or NEXT_PUBLIC_GRAPHQL_WS_URL"| Subscriptions
-    UI -->|"lazy-portfolio chart request"| HistoryAPI
-    HistoryAPI -->|"daily adjusted closes<br/>1-hour HTTP cache"| Tiingo
-
     AppHost -->|"starts and waits for"| UI
     AppHost -->|"starts and waits for"| Server
     AppHost -->|"provisions"| PostgreSQL
@@ -122,7 +117,7 @@ flowchart LR
     classDef external fill:#fff7ed,stroke:#f97316,color:#7c2d12;
     class MDModule,CatalogModule,WorkspaceModule,SentimentModule module;
     class PostgreSQL,Redis store;
-    class MockMarket,CNN,Tiingo,OTel external;
+    class MockMarket,CNN,OTel external;
 ```
 
 ### Main request and refresh flows
@@ -196,7 +191,6 @@ flowchart TB
     Visitor --> UC2["Review Fear & Greed<br/>score, rating and indicator history"]
     Visitor --> UC3["Discover ETF themes<br/>search, paginate and inspect funds"]
     Visitor --> UC4["Compare lazy portfolios<br/>holdings, allocation and seeded metrics"]
-    UC4 --> UC4A["Load adjusted ETF prices from Tiingo<br/>and calculate chart, returns and correlation"]
 
     Visitor --> UC5["Register or log in<br/>with email and password"]
     UC5 --> Account["Authenticated account"]
@@ -218,7 +212,6 @@ flowchart TB
 - GraphQL subscriptions are in-memory. They refresh connected clients but are not durable, replayable, or shared across server instances.
 - The market source is currently mock data generated in `MiscRepository`; the rest of the pipeline is production-shaped and persists snapshots.
 - The sentiment source is the CNN Fear & Greed endpoint, refreshed daily and once at startup.
-- Lazy-portfolio historical calculations use Tiingo from a Next.js server route; the Tiingo token never reaches the browser.
 - Workspace mutations are user-scoped and use an HTTP-only cookie plus server-side identity claims.
 
 ## Local observability

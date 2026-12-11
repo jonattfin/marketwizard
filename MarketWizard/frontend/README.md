@@ -23,12 +23,6 @@ GraphQL documents and operation types are generated from the backend schema with
 
 The UI also subscribes to market data refresh notifications over WebSockets. Set `NEXT_PUBLIC_GRAPHQL_WS_URL` to the backend's WebSocket URL (for example, `ws://localhost:5329/graphql`); use `wss://` for HTTPS pages. Without it, the client tries the same-origin `/graphql` rewrite. Notifications refresh indices and all country-filtered news queries; backend news caching can delay fresh news for up to five minutes. Reconnecting refreshes both datasets to catch up on missed notifications.
 
-## Lazy portfolio historical MVP
-
-Set `TIINGO_API_TOKEN` in the frontend server environment to enable historical performance (for local development, use an uncommitted `.env.local` file). The key is used only by the server-side `/api/portfolio-history` route. The route requests up to ten years of daily Tiingo adjusted closes and caches provider responses for one hour. See [Tiingo's EOD API documentation](https://www.tiingo.com/documentation/end-of-day).
-
-The performance chart starts at $100 and uses the holdings' normalized weights, common trading dates, and annual calendar-year rebalancing. Return periods and the correlation heatmap use actual adjusted ETF prices; periods without sufficient history are shown as unavailable. Adjusted closes account for dividends and splits. This MVP includes actual ETF history only—no proxy backfills—and does not model taxes. The portfolio list's seeded summary metrics remain illustrative sample data. Review Tiingo's current storage, display, and redistribution terms for your plan before publishing this data publicly.
-
 ## Testing
 
 Run `pnpm test` for the Node-based Vitest suite, or `pnpm test:coverage` for V8 coverage. Coverage includes application TypeScript under `src`, including untested files, but excludes tests and Storybook stories. Reports are printed to the terminal and written to `coverage/` as HTML and LCOV. These tests do not exercise browser interactions, Storybook stories, or a live backend.
