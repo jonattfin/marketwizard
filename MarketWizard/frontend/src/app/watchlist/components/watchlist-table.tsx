@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Button, Flex, IconButton, Stack, Table, Text } from "@chakra-ui/react";
+import Link from "next/link";
 import { useState } from "react";
 import { LuPencilOff } from "react-icons/lu";
 import { WATCHLIST_PAGE_SIZE } from "@/app/watchlist/components/watchlist-pagination";
@@ -18,6 +19,17 @@ import {
 export type WatchlistTableType = {
   watchlist: WatchlistSummary;
 };
+
+const ETF_THEMES: Record<number, string> = {
+  1: "SP500-ETFs",
+  2: "Nasdaq-100-ETFs",
+  3: "MSCI-World-ETFs",
+  4: "Defense-ETFs",
+  5: "AI-ETFs",
+};
+
+const getEtfTheme = (themeId: number) =>
+  ETF_THEMES[themeId] ?? "";
 
 export const WatchlistTable = ({ watchlist }: WatchlistTableType) => {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
@@ -70,7 +82,31 @@ export const WatchlistTable = ({ watchlist }: WatchlistTableType) => {
         <Table.Body>
           {(itemsConnection.nodes ?? []).map((item) => (
             <Table.Row key={item.id}>
-              <Table.Cell>{item.name}</Table.Cell>
+              <Table.Cell>
+                {item.isin > 0 ? (
+                  <Button asChild variant="plain" p="0" height="auto">
+                    <Link
+                      href={`/etfs/isin/${item.isin}?theme=${encodeURIComponent(getEtfTheme(item.themeId))}`}
+                    >
+                      {item.name}
+                    </Link>
+                  </Button>
+                ) : item.stockSymbol ? (
+                  <Button asChild variant="plain" p="0" height="auto">
+                    <Link href={`/stocks/${encodeURIComponent(item.stockSymbol)}`}>
+                      {item.name}
+                    </Link>
+                  </Button>
+                ) : item.lazyPortfolioId ? (
+                  <Button asChild variant="plain" p="0" height="auto">
+                    <Link href={`/lazy-portfolios/${item.lazyPortfolioId}`}>
+                      {item.name}
+                    </Link>
+                  </Button>
+                ) : (
+                  item.name
+                )}
+              </Table.Cell>
               <Table.Cell>{item.isin ?? item.ticker}</Table.Cell>
               <Table.Cell textAlign="end">
                 <Flex gap="4" justify="flex-end">

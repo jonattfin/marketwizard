@@ -26,6 +26,16 @@ import {
 } from "@/gql/generated";
 import Loading from "@/shared/loading";
 
+const ETF_THEMES: Record<number, string> = {
+  1: "SP500-ETFs",
+  2: "Nasdaq-100-ETFs",
+  3: "MSCI-World-ETFs",
+  4: "Defense-ETFs",
+  5: "AI-ETFs",
+};
+
+const getEtfTheme = (themeId: number) => ETF_THEMES[themeId] ?? "";
+
 const PortfoliosPage = () => {
   const [name, setName] = useState("");
   const [portfolioNames, setPortfolioNames] = useState<Record<string, string>>(
@@ -233,13 +243,17 @@ function PortfolioPurchaseList({
     variables: { id: portfolioId, first: 10, after },
   });
   const connection = query.data?.portfolio?.purchasesConnection;
+  const stockConnection =
+    query.data?.portfolio?.stockPurchasesConnection;
 
   if (query.loading && !connection) return <Text>Loading purchases...</Text>;
   if (query.error)
     return <Text color="red.500">{query.error.message}</Text>;
   if (!connection) return <Text>Unable to load portfolio purchases.</Text>;
-  if (connection.totalCount === 0)
-    return <Text>No ETF purchases yet. Add one from an ETF details page.</Text>;
+  const totalCount =
+    connection.totalCount + (stockConnection?.totalCount ?? 0);
+  if (totalCount === 0)
+    return <Text>No purchases yet. Add assets from their detail pages.</Text>;
 
   return (
     <>
@@ -258,7 +272,11 @@ function PortfolioPurchaseList({
           {(connection.nodes ?? []).map((purchase) => (
             <Table.Row key={purchase.id}>
               <Table.Cell>
-                {purchase.name} ({purchase.isin})
+                <Link
+                  href={`/etfs/isin/${purchase.isin}?theme=${encodeURIComponent(getEtfTheme(purchase.themeId))}`}
+                >
+                  {purchase.name} ({purchase.isin})
+                </Link>
               </Table.Cell>
               <Table.Cell>{purchase.themeId}</Table.Cell>
               <Table.Cell>{purchase.pricePerShare.toFixed(2)}</Table.Cell>
@@ -286,6 +304,27 @@ function PortfolioPurchaseList({
                   Remove
                 </Button>
               </Table.Cell>
+            </Table.Row>
+          ))}
+          {(stockConnection?.nodes ?? []).map((purchase) => (
+            <Table.Row key={purchase.id}>
+              <Table.Cell>
+                <Link href={`/stocks/${encodeURIComponent(purchase.symbol)}`}>
+                  {purchase.name} ({purchase.symbol})
+                </Link>
+              </Table.Cell>
+              <Table.Cell>-</Table.Cell>
+              <Table.Cell>{purchase.pricePerShare.toFixed(2)}</Table.Cell>
+              <Table.Cell>
+                {purchase.shares
+                  .toFixed(6)
+                  .replace(/0+$/, "")
+                  .replace(/\.$/, "")}
+              </Table.Cell>
+              <Table.Cell>
+                {(purchase.pricePerShare * purchase.shares).toFixed(2)}
+              </Table.Cell>
+              <Table.Cell>-</Table.Cell>
             </Table.Row>
           ))}
         </Table.Body>

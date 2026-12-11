@@ -29,14 +29,14 @@ const navigationGroups = [
     links: [
       { name: "Investor sentiment", href: "/sentiment" },
       { name: "Maps", href: "/maps" },
+      { name: "Lazy portfolios", href: "/lazy-portfolios" },
       { name: "ETFs", href: "/etfs" },
       { name: "Stocks", href: "/stocks" },
     ],
   },
   {
-    name: "Portfolios & watchlist",
+    name: "My workspace",
     links: [
-      { name: "Lazy Portfolios", href: "/lazy-portfolios" },
       { name: "My Portfolios", href: "/portfolios" },
       { name: "Watchlist", href: "/watchlist" },
     ],
@@ -51,8 +51,13 @@ const MenuLinks = ({
   onNavigate?: () => void;
 }) => {
   const pathname = usePathname();
+  const session = useQuery(SessionDocument);
+  const authenticated = session.data?.session.authenticated === true;
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const visibleNavigationGroups = navigationGroups.filter(
+    (group) => group.name !== "My workspace" || authenticated,
+  );
 
   return (
     <Flex
@@ -60,21 +65,7 @@ const MenuLinks = ({
       gap={isMobile ? 6 : 4}
       align={isMobile ? "stretch" : "center"}
     >
-      <Link
-        href="/"
-        onClick={onNavigate}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          borderRadius: "999px",
-          padding: isMobile ? "8px 10px" : "8px 12px",
-          fontWeight: isActive("/") ? 700 : 500,
-          color: isActive("/") ? "var(--chakra-colors-orange-500)" : "inherit",
-        }}
-      >
-        Home
-      </Link>
-      {navigationGroups.map((group) =>
+      {visibleNavigationGroups.map((group) =>
         isMobile ? (
           <VStack key={group.name} align="stretch" gap={3}>
             <Text fontWeight="bold">{group.name}</Text>
@@ -86,7 +77,8 @@ const MenuLinks = ({
                 style={{
                   display: "inline-flex",
                   borderRadius: "999px",
-                  padding: "8px 10px",
+                  padding: "6px 8px",
+                  fontSize: "14px",
                   fontWeight: isActive(link.href) ? 700 : 500,
                   color: isActive(link.href)
                     ? "var(--chakra-colors-orange-500)"
@@ -107,12 +99,13 @@ const MenuLinks = ({
                 display: "inline-flex",
                 alignItems: "center",
                 borderRadius: "999px",
-                padding: "8px 12px",
+                padding: "6px 8px",
+                fontSize: "14px",
                 fontWeight: isActive(link.href) ? 700 : 500,
                 color: isActive(link.href)
                   ? "var(--chakra-colors-orange-500)"
                   : "inherit",
-                transition: "all 160ms ease",
+                whiteSpace: "nowrap",
               }}
             >
               {link.name}
@@ -262,8 +255,7 @@ export default function Header({ theme, setTheme }: Readonly<HeaderMenuType>) {
     <Flex
       as="nav"
       align="center"
-      display="grid"
-      gridTemplateColumns={{ base: "1fr auto", xl: "1fr auto 1fr" }}
+      justify="space-between"
       gap={4}
       px={{ base: 3, xl: 4 }}
       py={3}
@@ -275,10 +267,10 @@ export default function Header({ theme, setTheme }: Readonly<HeaderMenuType>) {
       <Box>
         <Logo />
       </Box>
-      <Box display={{ base: "none", xl: "block" }}>
-        <MenuLinks />
-      </Box>
-      <Flex gap={4} align="center" justify="flex-end">
+      <Flex gap={4} align="center" justify="flex-end" minW={0}>
+        <Box display={{ base: "none", xl: "block" }}>
+          <MenuLinks />
+        </Box>
         <HamburgerMenu theme={theme} setTheme={setTheme} />
         <AuthControl />
       </Flex>

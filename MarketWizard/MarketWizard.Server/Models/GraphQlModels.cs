@@ -44,12 +44,14 @@ public sealed record WatchlistItemResponse(
 public sealed record PersonalPortfolioResponse(
     Guid Id,
     string Name,
-    [property: GraphQLIgnore] IReadOnlyList<PortfolioEtfPurchaseResponse> Purchases)
+    [property: GraphQLIgnore] IReadOnlyList<PortfolioEtfPurchaseResponse> Purchases,
+    [property: GraphQLIgnore] IReadOnlyList<PortfolioStockPurchaseResponse> StockPurchases)
 {
     public static PersonalPortfolioResponse From(PersonalPortfolioDto portfolio) => new(
         portfolio.Id,
         portfolio.Name,
-        portfolio.Purchases.Select(PortfolioEtfPurchaseResponse.From).ToArray());
+        portfolio.Purchases.Select(PortfolioEtfPurchaseResponse.From).ToArray(),
+        portfolio.StockPurchases.Select(PortfolioStockPurchaseResponse.From).ToArray());
 }
 
 public sealed record PersonalPortfolioSummaryResponse(Guid Id, string Name)
@@ -74,6 +76,17 @@ public sealed record PortfolioEtfPurchaseResponse(
 {
     public static PortfolioEtfPurchaseResponse From(PortfolioEtfPurchaseDto purchase) => new(
         purchase.Id, purchase.Isin, purchase.Name, purchase.ThemeId, purchase.PricePerShare, purchase.Shares);
+}
+
+public sealed record PortfolioStockPurchaseResponse(
+    Guid Id,
+    string Symbol,
+    string Name,
+    decimal PricePerShare,
+    decimal Shares)
+{
+    public static PortfolioStockPurchaseResponse From(PortfolioStockPurchaseDto purchase) => new(
+        purchase.Id, purchase.Symbol, purchase.Name, purchase.PricePerShare, purchase.Shares);
 }
 
 internal static class GraphQlIdentity

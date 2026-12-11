@@ -168,7 +168,8 @@ public record AddWatchlistItemResult(AddWatchlistItemStatus Status, WatchlistIte
 public record PersonalPortfolioDto(
     Guid Id,
     string Name,
-    IReadOnlyList<PortfolioEtfPurchaseDto> Purchases
+    IReadOnlyList<PortfolioEtfPurchaseDto> Purchases,
+    IReadOnlyList<PortfolioStockPurchaseDto> StockPurchases
 );
 
 public record PersonalPortfolioSummaryDto(Guid Id, string Name);
@@ -191,11 +192,20 @@ public record PortfolioEtfPurchaseDto(
     decimal Shares
 );
 
+public record PortfolioStockPurchaseDto(
+    Guid Id,
+    string Symbol,
+    string Name,
+    decimal PricePerShare,
+    decimal Shares
+);
+
 public enum AddPortfolioPurchaseStatus
 {
     Added,
     PortfolioNotFound,
-    EtfNotFound
+    EtfNotFound,
+    AlreadyExists
 }
 
 public record AddPortfolioPurchaseResult(AddPortfolioPurchaseStatus Status, PortfolioEtfPurchaseDto? Purchase = null);

@@ -11,7 +11,53 @@ import {
   PersonalOverviewSummaryDocument,
   SessionDocument,
   WatchlistConnectionDocument,
+  WatchlistItemsDocument,
 } from "@/gql/generated";
+
+const ETF_THEMES: Record<string, number> = {
+  "SP500-ETFs": 1,
+  "Nasdaq-100-ETFs": 2,
+  "MSCI-World-ETFs": 3,
+  "Defense-ETFs": 4,
+  "AI-ETFs": 5,
+};
+
+const getThemeId = (theme: string) => ETF_THEMES[theme] ?? null;
+
+function WatchlistAddOption({
+  watchlistId,
+  watchlistName,
+  isin,
+  themeId,
+  isSaving,
+  onAdd,
+}: {
+  watchlistId: string;
+  watchlistName: string;
+  isin: number;
+  themeId: number | null;
+  isSaving: boolean;
+  onAdd: (watchlistId: string) => Promise<void>;
+}) {
+  const items = useQuery(WatchlistItemsDocument, {
+    variables: { id: watchlistId, first: 100, after: null },
+  });
+  const alreadyAdded =
+    themeId !== null &&
+    (items.data?.watchlist?.itemsConnection?.nodes ?? []).some(
+      (item) => item.isin === isin && item.themeId === themeId,
+    );
+
+  return (
+    <Button
+      variant="outline"
+      disabled={isSaving || items.loading || alreadyAdded}
+      onClick={() => onAdd(watchlistId)}
+    >
+      {alreadyAdded ? `${watchlistName} - already added` : watchlistName}
+    </Button>
+  );
+}
 
 type AddToWatchlistButtonProps = {
   isin: string;
@@ -137,14 +183,15 @@ export const AddToWatchlistButton = ({
                   <Text color="red.500">{watchlists.error.message}</Text>
                 ) : null}
                 {watchlists.data?.watchlistConnection?.nodes?.map((watchlist) => (
-                  <Button
+                  <WatchlistAddOption
                     key={watchlist.id}
-                    variant="outline"
-                    disabled={isSaving}
-                    onClick={() => addToWatchlist(watchlist.id)}
-                  >
-                    {watchlist.name}
-                  </Button>
+                    watchlistId={watchlist.id}
+                    watchlistName={watchlist.name}
+                    isin={Number(isin)}
+                    themeId={theme ? getThemeId(theme) : null}
+                    isSaving={isSaving}
+                    onAdd={addToWatchlist}
+                  />
                 ))}
                 {watchlists.data?.watchlistConnection && (
                   <Stack direction="row" justify="space-between">
