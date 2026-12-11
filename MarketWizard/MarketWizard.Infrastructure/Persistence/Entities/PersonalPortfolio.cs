@@ -8,4 +8,5 @@ public sealed class PersonalPortfolio
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public UserAccount User { get; set; } = null!;
     public List<PortfolioEtfPurchase> Purchases { get; set; } = [];
+    public List<PortfolioStockPurchase> StockPurchases { get; set; } = [];
 }

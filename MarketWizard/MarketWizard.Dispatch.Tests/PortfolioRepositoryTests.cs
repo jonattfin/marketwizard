@@ -163,6 +163,89 @@ public class PortfolioRepositoryTests
     }
 
     [Fact]
+    public async Task Separated_relations_connect_stocks_etfs_and_portfolios()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+
+        var theme = new EtfTheme { Id = 1, Name = "S&P 500", Theme = "SP500" };
+        var fund = new EtfFund
+        {
+            EtfThemeId = theme.Id,
+            Isin = 123,
+            Name = "Test ETF",
+            FundSize = 100,
+            Ter = 0.2,
+            UseOfProfits = "Accumulating",
+            FundDomicile = "Ireland",
+            ReplicationMethod = "Physical",
+            EtfTheme = theme
+        };
+        var stock = new Stock
+        {
+            Symbol = "AAPL",
+            Name = "Apple",
+            Exchange = "NASDAQ",
+            Sector = "Technology",
+            Industry = "Technology",
+            Currency = "USD"
+        };
+        var user = new UserAccount
+        {
+            Email = "test@example.com",
+            NormalizedEmail = "TEST@EXAMPLE.COM",
+            PasswordHash = "hash"
+        };
+        var portfolio = new PersonalPortfolio { User = user, Name = "Separated" };
+        var lazyPortfolio = new LazyPortfolio { Id = 1, Name = "Lazy" };
+
+        db.AddRange(
+            fund,
+            stock,
+            portfolio,
+            lazyPortfolio,
+            new EtfStockHolding
+            {
+                EtfFund = fund,
+                Stock = stock,
+                Weight = 5
+            },
+            new PortfolioEtfPurchase
+            {
+                Portfolio = portfolio,
+                EtfFund = fund,
+                EtfThemeId = theme.Id,
+                Isin = fund.Isin,
+                PricePerShare = 100,
+                Shares = 2
+            },
+            new PortfolioStockPurchase
+            {
+                Portfolio = portfolio,
+                Stock = stock,
+                PricePerShare = 50,
+                Shares = 3
+            },
+            new LazyPortfolioEtf
+            {
+                LazyPortfolio = lazyPortfolio,
+                EtfFund = fund,
+                Weight = 25
+            });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(1, await db.EtfStockHoldings.CountAsync());
+        Assert.Equal(1, await db.PortfolioEtfPurchases.CountAsync());
+        Assert.Equal(1, await db.PortfolioStockPurchases.CountAsync());
+        Assert.Equal(1, await db.LazyPortfolioEtfs.CountAsync());
+    }
+
+    [Fact]
     public async Task Cron_job_repository_latest_read_observes_cancellation()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");

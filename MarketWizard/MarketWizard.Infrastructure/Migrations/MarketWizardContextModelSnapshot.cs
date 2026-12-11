@@ -200,6 +200,27 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.ToTable("LazyPortfolios");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolioEtf", b =>
+                {
+                    b.Property<int>("LazyPortfolioId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("EtfThemeId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Isin")
+                        .HasColumnType("bigint");
+
+                    b.Property<double>("Weight")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("LazyPortfolioId", "EtfThemeId", "Isin");
+
+                    b.HasIndex("EtfThemeId", "Isin");
+
+                    b.ToTable("LazyPortfolioEtfs");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolioHolding", b =>
                 {
                     b.Property<int>("Id")
@@ -289,6 +310,39 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.HasIndex("EtfThemeId", "Isin");
 
                     b.ToTable("PortfolioEtfPurchases");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PortfolioStockPurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PortfolioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("PricePerShare")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.Property<decimal>("Shares")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.Property<string>("StockSymbol")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PortfolioId");
+
+                    b.HasIndex("StockSymbol");
+
+                    b.ToTable("PortfolioStockPurchases");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Stock", b =>
@@ -381,7 +435,7 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.ToTable("Watchlists");
                 });
 
-            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistItem", b =>
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistEtf", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -406,7 +460,58 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.HasIndex("WatchlistId", "EtfThemeId", "Isin")
                         .IsUnique();
 
-                    b.ToTable("WatchlistItems");
+                    b.ToTable("WatchlistEtfs");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistLazyPortfolio", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("LazyPortfolioId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("WatchlistId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LazyPortfolioId");
+
+                    b.HasIndex("WatchlistId", "LazyPortfolioId")
+                        .IsUnique();
+
+                    b.ToTable("WatchlistLazyPortfolios");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistStock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StockSymbol")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("WatchlistId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockSymbol");
+
+                    b.HasIndex("WatchlistId", "StockSymbol")
+                        .IsUnique();
+
+                    b.ToTable("WatchlistStocks");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", b =>
@@ -437,6 +542,25 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("EtfFund");
 
                     b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolioEtf", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolio", "LazyPortfolio")
+                        .WithMany("Etfs")
+                        .HasForeignKey("LazyPortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", "EtfFund")
+                        .WithMany("LazyPortfolioConnections")
+                        .HasForeignKey("EtfThemeId", "Isin")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EtfFund");
+
+                    b.Navigation("LazyPortfolio");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolioHolding", b =>
@@ -480,6 +604,25 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("Portfolio");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PortfolioStockPurchase", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.PersonalPortfolio", "Portfolio")
+                        .WithMany("StockPurchases")
+                        .HasForeignKey("PortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.Stock", "Stock")
+                        .WithMany("PortfolioPurchases")
+                        .HasForeignKey("StockSymbol")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Portfolio");
+
+                    b.Navigation("Stock");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Watchlist", b =>
                 {
                     b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", "User")
@@ -491,16 +634,16 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistItem", b =>
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistEtf", b =>
                 {
                     b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.Watchlist", "Watchlist")
-                        .WithMany("Items")
+                        .WithMany("Etfs")
                         .HasForeignKey("WatchlistId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", "EtfFund")
-                        .WithMany()
+                        .WithMany("WatchlistConnections")
                         .HasForeignKey("EtfThemeId", "Isin")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -510,9 +653,51 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("Watchlist");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistLazyPortfolio", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolio", "LazyPortfolio")
+                        .WithMany("WatchlistConnections")
+                        .HasForeignKey("LazyPortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.Watchlist", "Watchlist")
+                        .WithMany("LazyPortfolios")
+                        .HasForeignKey("WatchlistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LazyPortfolio");
+
+                    b.Navigation("Watchlist");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.WatchlistStock", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.Stock", "Stock")
+                        .WithMany("WatchlistConnections")
+                        .HasForeignKey("StockSymbol")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.Watchlist", "Watchlist")
+                        .WithMany("Stocks")
+                        .HasForeignKey("WatchlistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+
+                    b.Navigation("Watchlist");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", b =>
                 {
+                    b.Navigation("LazyPortfolioConnections");
+
                     b.Navigation("StockHoldings");
+
+                    b.Navigation("WatchlistConnections");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfTheme", b =>
@@ -522,17 +707,27 @@ namespace MarketWizard.Infrastructure.Migrations
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolio", b =>
                 {
+                    b.Navigation("Etfs");
+
                     b.Navigation("Items");
+
+                    b.Navigation("WatchlistConnections");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PersonalPortfolio", b =>
                 {
                     b.Navigation("Purchases");
+
+                    b.Navigation("StockPurchases");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Stock", b =>
                 {
                     b.Navigation("EtfHoldings");
+
+                    b.Navigation("PortfolioPurchases");
+
+                    b.Navigation("WatchlistConnections");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", b =>
@@ -544,7 +739,11 @@ namespace MarketWizard.Infrastructure.Migrations
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Watchlist", b =>
                 {
-                    b.Navigation("Items");
+                    b.Navigation("Etfs");
+
+                    b.Navigation("LazyPortfolios");
+
+                    b.Navigation("Stocks");
                 });
 #pragma warning restore 612, 618
         }

@@ -13,6 +13,10 @@ public interface IWatchlistRepository
     Task<bool> DeleteWatchlist(Guid userId, Guid id, CancellationToken cancellationToken = default);
     Task<AddWatchlistItemResult> AddEtfToWatchlist(Guid userId, Guid watchlistId, string theme, long isin,
         CancellationToken cancellationToken = default);
+    Task<AddWatchlistItemResult> AddStockToWatchlist(Guid userId, Guid watchlistId, string symbol,
+        CancellationToken cancellationToken = default);
+    Task<AddWatchlistItemResult> AddLazyPortfolioToWatchlist(Guid userId, Guid watchlistId, int lazyPortfolioId,
+        CancellationToken cancellationToken = default);
     Task<bool> RemoveWatchlistItem(Guid userId, Guid watchlistId, Guid itemId,
         CancellationToken cancellationToken = default);
 }

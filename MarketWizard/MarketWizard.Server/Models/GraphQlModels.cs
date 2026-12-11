@@ -25,12 +25,20 @@ public sealed record WatchlistSummaryResponse(Guid Id, string Name, int ItemCoun
         new(watchlist.Id, watchlist.Name, watchlist.ItemCount);
 }
 
-public sealed record WatchlistItemResponse(Guid Id, long Isin, string Name, int ThemeId)
+public sealed record WatchlistItemResponse(
+    Guid Id,
+    long Isin,
+    string Name,
+    int ThemeId,
+    WatchlistAssetType AssetType,
+    string? StockSymbol,
+    int? LazyPortfolioId)
 {
     public string Ticker => Isin.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     public static WatchlistItemResponse From(WatchlistItemDto item) =>
-        new(item.Id, item.Isin, item.Name, item.ThemeId);
+        new(item.Id, item.Isin, item.Name, item.ThemeId,
+            item.AssetType, item.StockSymbol, item.LazyPortfolioId);
 }
 
 public sealed record PersonalPortfolioResponse(

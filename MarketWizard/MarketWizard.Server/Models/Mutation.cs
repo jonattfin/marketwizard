@@ -88,6 +88,36 @@ public class Mutation
         return WatchlistItemResponse.From(item);
     }
 
+    public async Task<WatchlistItemResponse> AddStockToWatchlist(
+        Guid watchlistId,
+        string? symbol,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var item = await GraphQlErrors.SendAsync(
+            sender,
+            new AddStockToWatchlistCommand(userId, watchlistId, symbol),
+            cancellationToken);
+        return WatchlistItemResponse.From(item);
+    }
+
+    public async Task<WatchlistItemResponse> AddLazyPortfolioToWatchlist(
+        Guid watchlistId,
+        int lazyPortfolioId,
+        [Service] IHttpContextAccessor httpContextAccessor,
+        [Service] ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var userId = GraphQlIdentity.RequireUserId(httpContextAccessor.HttpContext);
+        var item = await GraphQlErrors.SendAsync(
+            sender,
+            new AddLazyPortfolioToWatchlistCommand(userId, watchlistId, lazyPortfolioId),
+            cancellationToken);
+        return WatchlistItemResponse.From(item);
+    }
+
     public async Task<bool> RemoveWatchlistItem(
         Guid watchlistId,
         Guid itemId,
