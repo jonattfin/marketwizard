@@ -28,7 +28,10 @@ public class MigrationTests
                 "20261129172052_AddAccountsAndWatchlists",
                 "20261129195220_AddPersonalPortfolios",
                 "20261130111251_AddFearAndGreedSnapshots",
-                "20261211000600_ConvertCronJobSnapshotsToJsonb"
+                "20261211000600_ConvertCronJobSnapshotsToJsonb",
+                "20261211140757_AddStocksAndEtfHoldings",
+                "20261211142504_AddSeparatedPortfolioAndLazyEtfRelations",
+                "20261211143845_ExpandWatchlistsForStocksAndLazyPortfolios"
             },
             db.Database.GetMigrations());
 
@@ -116,8 +119,11 @@ public class MigrationTests
         var jsonbMigration = migrationsAssembly.CreateMigration(
             migrationsAssembly.Migrations["20261211000600_ConvertCronJobSnapshotsToJsonb"],
             db.Database.ProviderName!);
+        var latestMigration = migrationsAssembly.CreateMigration(
+            migrationsAssembly.Migrations["20261211143845_ExpandWatchlistsForStocksAndLazyPortfolios"],
+            db.Database.ProviderName!);
         var currentModelShape = GetModelShape(db.Model);
-        var migrationModelShape = GetModelShape(jsonbMigration.TargetModel);
+        var migrationModelShape = GetModelShape(latestMigration.TargetModel);
         Assert.Equal(currentModelShape.Length, migrationModelShape.Length);
         for (var modelIndex = 0; modelIndex < currentModelShape.Length; modelIndex++)
             Assert.True(

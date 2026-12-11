@@ -7,5 +7,7 @@ public sealed class Watchlist
     public string Name { get; set; } = null!;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public UserAccount User { get; set; } = null!;
-    public List<WatchlistItem> Items { get; set; } = [];
+    public List<WatchlistEtf> Etfs { get; set; } = [];
+    public List<WatchlistStock> Stocks { get; set; } = [];
+    public List<WatchlistLazyPortfolio> LazyPortfolios { get; set; } = [];
 }

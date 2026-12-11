@@ -111,6 +111,13 @@ public record IndicesAreaDto(
 
 // Watchlists
 
+public enum WatchlistAssetType
+{
+    Etf,
+    Stock,
+    LazyPortfolio
+}
+
 public record AccountCredentialsDto(Guid Id, string Email, string PasswordHash);
 public record AccountDto(Guid Id, string Email);
 
@@ -118,7 +125,10 @@ public record WatchlistItemDto(
     Guid Id,
     long Isin,
     string Name,
-    int ThemeId
+    int ThemeId,
+    WatchlistAssetType AssetType = WatchlistAssetType.Etf,
+    string? StockSymbol = null,
+    int? LazyPortfolioId = null
 )
 {
     public string Ticker => Isin.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -148,6 +158,8 @@ public enum AddWatchlistItemStatus
     Added,
     WatchlistNotFound,
     EtfNotFound,
+    StockNotFound,
+    LazyPortfolioNotFound,
     AlreadyExists
 }
 

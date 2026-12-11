@@ -14,4 +14,6 @@ public sealed class LazyPortfolio
     public double SharpeRatio { get; set; }
     public bool IsSampleData { get; set; }
     public List<LazyPortfolioHolding> Items { get; set; } = [];
+    public List<LazyPortfolioEtf> Etfs { get; set; } = [];
+    public List<WatchlistLazyPortfolio> WatchlistConnections { get; set; } = [];
 }

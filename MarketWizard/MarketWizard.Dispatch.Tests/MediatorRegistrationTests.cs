@@ -328,6 +328,30 @@ public class MediatorRegistrationTests
                 new WatchlistItemDto(Guid.NewGuid(), isin, "Example", 1)));
         }
 
+        public Task<AddWatchlistItemResult> AddStockToWatchlist(
+            Guid userId,
+            Guid watchlistId,
+            string symbol,
+            CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, watchlistId, cancellationToken));
+            return Task.FromResult(new AddWatchlistItemResult(AddWatchlistItemStatus.Added,
+                new WatchlistItemDto(Guid.NewGuid(), 0, "Example Stock", 0,
+                    WatchlistAssetType.Stock, symbol)));
+        }
+
+        public Task<AddWatchlistItemResult> AddLazyPortfolioToWatchlist(
+            Guid userId,
+            Guid watchlistId,
+            int lazyPortfolioId,
+            CancellationToken cancellationToken = default)
+        {
+            Calls.Add((userId, watchlistId, cancellationToken));
+            return Task.FromResult(new AddWatchlistItemResult(AddWatchlistItemStatus.Added,
+                new WatchlistItemDto(Guid.NewGuid(), 0, "Example Lazy Portfolio", 0,
+                    WatchlistAssetType.LazyPortfolio, LazyPortfolioId: lazyPortfolioId)));
+        }
+
         public Task<bool> RemoveWatchlistItem(
             Guid userId,
             Guid watchlistId,

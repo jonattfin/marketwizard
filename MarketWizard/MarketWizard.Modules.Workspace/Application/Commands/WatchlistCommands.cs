@@ -9,6 +9,8 @@ public record CreateWatchlistCommand(Guid UserId, string? Name) : IRequest<Watch
 public record UpdateWatchlistCommand(Guid UserId, Guid Id, string? Name) : IRequest<WatchListDto>;
 public record DeleteWatchlistCommand(Guid UserId, Guid Id) : IRequest<bool>;
 public record AddEtfToWatchlistCommand(Guid UserId, Guid WatchlistId, string? Theme, long Isin) : IRequest<WatchlistItemDto>;
+public record AddStockToWatchlistCommand(Guid UserId, Guid WatchlistId, string? Symbol) : IRequest<WatchlistItemDto>;
+public record AddLazyPortfolioToWatchlistCommand(Guid UserId, Guid WatchlistId, int LazyPortfolioId) : IRequest<WatchlistItemDto>;
 public record RemoveWatchlistItemCommand(Guid UserId, Guid WatchlistId, Guid ItemId) : IRequest<bool>;
 
 public sealed class CreateWatchlistHandler(IWatchlistRepository repository)
@@ -62,6 +64,42 @@ public sealed class AddEtfToWatchlistHandler(IWatchlistRepository repository)
 
     private static ApplicationErrorException AlreadyExists() =>
         new("This ETF is already in the watchlist.", "ALREADY_EXISTS");
+}
+
+public sealed class AddStockToWatchlistHandler(IWatchlistRepository repository)
+    : IRequestHandler<AddStockToWatchlistCommand, WatchlistItemDto>
+{
+    public async Task<WatchlistItemDto> Handle(AddStockToWatchlistCommand request, CancellationToken cancellationToken)
+    {
+        var result = await repository.AddStockToWatchlist(
+            request.UserId, request.WatchlistId, request.Symbol!, cancellationToken);
+        return result.Status switch
+        {
+            AddWatchlistItemStatus.Added => result.Item!,
+            AddWatchlistItemStatus.WatchlistNotFound => throw WatchlistCommandValidation.WatchlistNotFound(),
+            AddWatchlistItemStatus.StockNotFound => throw new ApplicationErrorException("The stock was not found.", "NOT_FOUND"),
+            AddWatchlistItemStatus.AlreadyExists => throw new ApplicationErrorException("This stock is already in the watchlist.", "ALREADY_EXISTS"),
+            _ => throw new InvalidOperationException($"Unsupported add-stock-to-watchlist status: {result.Status}.")
+        };
+    }
+}
+
+public sealed class AddLazyPortfolioToWatchlistHandler(IWatchlistRepository repository)
+    : IRequestHandler<AddLazyPortfolioToWatchlistCommand, WatchlistItemDto>
+{
+    public async Task<WatchlistItemDto> Handle(AddLazyPortfolioToWatchlistCommand request, CancellationToken cancellationToken)
+    {
+        var result = await repository.AddLazyPortfolioToWatchlist(
+            request.UserId, request.WatchlistId, request.LazyPortfolioId, cancellationToken);
+        return result.Status switch
+        {
+            AddWatchlistItemStatus.Added => result.Item!,
+            AddWatchlistItemStatus.WatchlistNotFound => throw WatchlistCommandValidation.WatchlistNotFound(),
+            AddWatchlistItemStatus.LazyPortfolioNotFound => throw new ApplicationErrorException("The lazy portfolio was not found.", "NOT_FOUND"),
+            AddWatchlistItemStatus.AlreadyExists => throw new ApplicationErrorException("This lazy portfolio is already in the watchlist.", "ALREADY_EXISTS"),
+            _ => throw new InvalidOperationException($"Unsupported add-lazy-portfolio-to-watchlist status: {result.Status}.")
+        };
+    }
 }
 
 public sealed class RemoveWatchlistItemHandler(IWatchlistRepository repository)

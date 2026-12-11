@@ -11,4 +11,6 @@ public sealed class Stock
     public string? Description { get; set; }
     public string? ImageUrl { get; set; }
     public List<EtfStockHolding> EtfHoldings { get; set; } = [];
+    public List<PortfolioStockPurchase> PortfolioPurchases { get; set; } = [];
+    public List<WatchlistStock> WatchlistConnections { get; set; } = [];
 }
