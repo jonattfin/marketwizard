@@ -10,7 +10,10 @@ public record DailyMarketSnapshotNotification : INotification;
 
 public record MarketDataUpdatedNotification(DateTime UpdatedAt) : INotification;
 
-public class MarketSyncNotificationHandler(IMiscRepository miscRepository, ICronJobRepository cronJobRepository, IPublisher publisher)
+public class MarketSyncNotificationHandler(
+    IMiscRepository miscRepository,
+    IMarketSnapshotCache snapshotCache,
+    IPublisher publisher)
     : INotificationHandler<MarketSyncNotification>
 {
     public async Task Handle(MarketSyncNotification notification, CancellationToken cancellationToken)
@@ -49,7 +52,7 @@ public class MarketSyncNotificationHandler(IMiscRepository miscRepository, ICron
             worst.ToDictionary(pair => pair.Key, pair => new WorstIndustriesDataDto(pair.Value, now)),
             gainers.ToDictionary(pair => pair.Key, pair => new GainersDataDto(pair.Value, now)),
             losers.ToDictionary(pair => pair.Key, pair => new LosersDataDto(pair.Value, now)));
-        await cronJobRepository.CacheSnapshotAsync(snapshot, cancellationToken);
+        await snapshotCache.SetAsync(snapshot, cancellationToken);
         await publisher.Publish(new MarketDataUpdatedNotification(DateTime.UtcNow), cancellationToken);
     }
 }

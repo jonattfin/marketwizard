@@ -16,9 +16,10 @@ public class CachedMiscRepositoryTests
         var inner = new FakeRepository();
         var cache = new FakeCache();
         var repository = Create(inner, cache);
+        var snapshotCache = new MarketSnapshotCache(cache, NullLogger<MarketSnapshotCache>.Instance);
         var snapshot = Snapshot();
 
-        await repository.CacheSnapshotAsync(snapshot);
+        await snapshotCache.SetAsync(snapshot);
 
         Assert.Equal(99, (await repository.FetchTopNews(["us"])).Items.Single().Id);
         Assert.Equal(7, Assert.Single((await repository.FetchIndicesPerformance()).Items).Id);
@@ -58,8 +59,9 @@ public class CachedMiscRepositoryTests
         var inner = new FakeRepository();
         var cache = new FakeCache { FailSet = true };
         var repository = Create(inner, cache);
+        var snapshotCache = new MarketSnapshotCache(cache, NullLogger<MarketSnapshotCache>.Instance);
 
-        await repository.CacheSnapshotAsync(Snapshot());
+        await snapshotCache.SetAsync(Snapshot());
 
         Assert.Empty(cache.Values);
         Assert.Empty(await GetInnerSnapshotFallback(repository));
@@ -71,10 +73,11 @@ public class CachedMiscRepositoryTests
         var inner = new FakeRepository();
         var cache = new FakeCache();
         var repository = Create(inner, cache);
+        var snapshotCache = new MarketSnapshotCache(cache, NullLogger<MarketSnapshotCache>.Instance);
         var snapshot = Snapshot();
-        await repository.CacheSnapshotAsync(snapshot);
+        await snapshotCache.SetAsync(snapshot);
 
-        var live = await repository.GetCachedSnapshotAsync();
+        var live = await snapshotCache.GetAsync();
         Assert.NotNull(live);
         await repository.SaveAsync(live);
 
@@ -87,11 +90,12 @@ public class CachedMiscRepositoryTests
         var inner = new FakeRepository();
         var cache = new FakeCache();
         var repository = Create(inner, cache);
+        var snapshotCache = new MarketSnapshotCache(cache, NullLogger<MarketSnapshotCache>.Instance);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => repository.CacheSnapshotAsync(Snapshot(), cancellation.Token));
+            () => snapshotCache.SetAsync(Snapshot(), cancellation.Token));
 
         Assert.Contains(cancellation.Token, cache.SetTokens);
     }
@@ -101,8 +105,9 @@ public class CachedMiscRepositoryTests
     {
         var inner = new FakeRepository();
         var repository = Create(inner, new FakeCache());
+        var snapshotCache = new MarketSnapshotCache(new FakeCache(), NullLogger<MarketSnapshotCache>.Instance);
 
-        var live = await repository.GetCachedSnapshotAsync();
+        var live = await snapshotCache.GetAsync();
         if (live is not null)
             await repository.SaveAsync(live);
 
@@ -110,7 +115,7 @@ public class CachedMiscRepositoryTests
     }
 
     private static CachedCronJobRepository Create(FakeRepository inner, FakeCache cache) =>
-        new(inner, cache, NullLogger<CachedCronJobRepository>.Instance);
+        new(inner, new MarketSnapshotCache(cache, NullLogger<MarketSnapshotCache>.Instance));
 
     private static async Task<List<object>> GetInnerSnapshotFallback(CachedCronJobRepository repository)
     {
@@ -147,12 +152,6 @@ public class CachedMiscRepositoryTests
             SavedSnapshot = snapshot;
             return Task.CompletedTask;
         }
-
-        public Task CacheSnapshotAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<MarketSnapshot?> GetCachedSnapshotAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<MarketSnapshot?>(null);
 
         private Task<T> Result<T>(T value, CancellationToken cancellationToken)
         {

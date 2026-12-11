@@ -21,6 +21,7 @@ public class MarketSyncNotificationTests
     public async Task Scheduler_runs_job_on_start_in_a_scope()
     {
         var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cron = new Cron(saved);
         using var host = Host.CreateDefaultBuilder()
             .ConfigureServices(services =>
             {
@@ -28,7 +29,8 @@ public class MarketSyncNotificationTests
                 services.AddTransient<MarketSyncJob>();
                 services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(MarketSyncNotification).Assembly));
                 services.AddScoped<IMiscRepository, Misc>();
-                services.AddScoped<ICronJobRepository>(_ => new Cron(saved));
+                services.AddScoped<ICronJobRepository>(_ => cron);
+                services.AddScoped<IMarketSnapshotCache>(_ => cron);
             })
             .UseDefaultServiceProvider(options => options.ValidateScopes = true)
             .Build();
@@ -49,11 +51,13 @@ public class MarketSyncNotificationTests
     {
         var misc = new Misc();
         var cron = new Cron();
+        var snapshotCache = cron;
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(MarketSyncNotification).Assembly));
         services.AddSingleton<IMiscRepository>(misc);
         services.AddSingleton<ICronJobRepository>(cron);
+        services.AddSingleton<IMarketSnapshotCache>(snapshotCache);
         await using var provider = services.BuildServiceProvider();
         var worker = new MarketSyncJob(provider.GetRequiredService<IPublisher>(), NullLogger<MarketSyncJob>.Instance);
         using var cancellation = new CancellationTokenSource();
@@ -124,8 +128,8 @@ public class MarketSyncNotificationTests
             new(),
             new(),
             new());
-        await cron.CacheSnapshotAsync(snapshot);
-        var handler = new DailyMarketSnapshotNotificationHandler(cron);
+        await cron.SetAsync(snapshot);
+        var handler = new DailyMarketSnapshotNotificationHandler(cron, cron);
 
         await handler.Handle(new DailyMarketSnapshotNotification(), CancellationToken.None);
 
@@ -137,7 +141,7 @@ public class MarketSyncNotificationTests
     public async Task Daily_handler_does_not_save_when_live_snapshot_is_missing()
     {
         var cron = new Cron();
-        var handler = new DailyMarketSnapshotNotificationHandler(cron);
+        var handler = new DailyMarketSnapshotNotificationHandler(cron, cron);
 
         await handler.Handle(new DailyMarketSnapshotNotification(), CancellationToken.None);
 
@@ -145,7 +149,7 @@ public class MarketSyncNotificationTests
     }
 
 
-    private sealed class Cron(TaskCompletionSource? saved = null) : ICronJobRepository
+    private sealed class Cron(TaskCompletionSource? saved = null) : ICronJobRepository, IMarketSnapshotCache
     {
         public MarketSnapshot? Snapshot { get; private set; }
         public CancellationToken Token { get; private set; }
@@ -162,7 +166,7 @@ public class MarketSyncNotificationTests
             saved?.TrySetResult();
             return Task.CompletedTask;
         }
-        public Task CacheSnapshotAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default)
+        public Task SetAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default)
         {
             if (Fail) throw new InvalidOperationException();
             Snapshot = snapshot;
@@ -172,7 +176,7 @@ public class MarketSyncNotificationTests
             saved?.TrySetResult();
             return Task.CompletedTask;
         }
-        public Task<MarketSnapshot?> GetCachedSnapshotAsync(CancellationToken cancellationToken = default) =>
+        public Task<MarketSnapshot?> GetAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(CachedSnapshot);
         public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
             CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
