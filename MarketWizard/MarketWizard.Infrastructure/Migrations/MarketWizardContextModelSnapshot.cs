@@ -111,6 +111,27 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.ToTable("EtfFunds");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfStockHolding", b =>
+                {
+                    b.Property<int>("EtfThemeId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("Isin")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StockSymbol")
+                        .HasColumnType("text");
+
+                    b.Property<double>("Weight")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("EtfThemeId", "Isin", "StockSymbol");
+
+                    b.HasIndex("StockSymbol");
+
+                    b.ToTable("EtfStockHoldings");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfTheme", b =>
                 {
                     b.Property<int>("Id")
@@ -270,6 +291,44 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.ToTable("PortfolioEtfPurchases");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Stock", b =>
+                {
+                    b.Property<string>("Symbol")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Exchange")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Industry")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Sector")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Symbol");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Stocks");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -361,6 +420,25 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("EtfTheme");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfStockHolding", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.Stock", "Stock")
+                        .WithMany("EtfHoldings")
+                        .HasForeignKey("StockSymbol")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", "EtfFund")
+                        .WithMany("StockHoldings")
+                        .HasForeignKey("EtfThemeId", "Isin")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EtfFund");
+
+                    b.Navigation("Stock");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolioHolding", b =>
                 {
                     b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.LazyPortfolio", "LazyPortfolio")
@@ -432,6 +510,11 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("Watchlist");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfFund", b =>
+                {
+                    b.Navigation("StockHoldings");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.EtfTheme", b =>
                 {
                     b.Navigation("Items");
@@ -445,6 +528,11 @@ namespace MarketWizard.Infrastructure.Migrations
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.PersonalPortfolio", b =>
                 {
                     b.Navigation("Purchases");
+                });
+
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Stock", b =>
+                {
+                    b.Navigation("EtfHoldings");
                 });
 
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", b =>

@@ -30,6 +30,7 @@ const navigationGroups = [
       { name: "Investor sentiment", href: "/sentiment" },
       { name: "Maps", href: "/maps" },
       { name: "ETFs", href: "/etfs" },
+      { name: "Stocks", href: "/stocks" },
     ],
   },
   {

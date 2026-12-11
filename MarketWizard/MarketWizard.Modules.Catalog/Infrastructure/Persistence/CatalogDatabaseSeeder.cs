@@ -9,5 +9,6 @@ public sealed class CatalogDatabaseSeeder(MarketWizardContext context) : IDataba
     {
         await PortfolioDatabaseInitializer.InitializeAsync(context, cancellationToken);
         await EtfDatabaseInitializer.InitializeAsync(context, cancellationToken);
+        await StockDatabaseInitializer.InitializeAsync(context, cancellationToken);
     }
 }
