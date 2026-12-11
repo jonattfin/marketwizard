@@ -65,6 +65,44 @@ public record StockDto(
     string? Description = null,
     string? ImageUrl = null);
 
+public record StockOverviewDto(
+    double? MarketCapitalization,
+    double? DividendYield,
+    double? PriceToEarningsTtm,
+    double? BasicEpsTtm,
+    double? NetIncome,
+    double? Revenue,
+    double? SharesFloat,
+    double? Beta1y,
+    DateTime? NextReportDate,
+    string? ReportPeriod,
+    double? EpsEstimate,
+    double? RevenueEstimate,
+    int? EmployeeCount,
+    double? EmployeeChange,
+    double? RevenuePerEmployee,
+    double? NetIncomePerEmployee,
+    string? Ceo,
+    string? Headquarters,
+    int? FoundedYear,
+    DateTime? IpoDate,
+    string? Website,
+    string? CfiCode,
+    string? Isin,
+    string? DataSource,
+    DateTime? AsOf);
+
+public record StockDetailDto(
+    string Symbol,
+    string Name,
+    string Exchange,
+    string Sector,
+    string Industry,
+    string Currency,
+    string? Description,
+    string? ImageUrl,
+    StockOverviewDto? Overview);
+
 public record StockDtoItems(int NumberOfStocks, StockDto[] Items);
 
 public record IndiceSummaryDto(

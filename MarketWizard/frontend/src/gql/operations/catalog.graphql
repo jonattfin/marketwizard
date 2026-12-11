@@ -156,6 +156,33 @@ query StockDetail($symbol: String!) {
     currency
     description
     imageUrl
+    overview {
+      marketCapitalization
+      dividendYield
+      priceToEarningsTtm
+      basicEpsTtm
+      netIncome
+      revenue
+      sharesFloat
+      beta1y
+      nextReportDate
+      reportPeriod
+      epsEstimate
+      revenueEstimate
+      employeeCount
+      employeeChange
+      revenuePerEmployee
+      netIncomePerEmployee
+      ceo
+      headquarters
+      foundedYear
+      ipoDate
+      website
+      cfiCode
+      isin
+      dataSource
+      asOf
+    }
   }
 }
 

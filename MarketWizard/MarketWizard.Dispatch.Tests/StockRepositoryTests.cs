@@ -57,6 +57,42 @@ public class StockRepositoryTests
         Assert.Null(await repository.FetchStock("AAPL"));
     }
 
+    [Fact]
+    public async Task FetchStock_returns_latest_overview_snapshot()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>()
+            .UseSqlite(connection)
+            .Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        db.Stocks.Add(CreateStock("AAPL", "Apple Inc.", "Technology"));
+        db.StockOverviewSnapshots.AddRange(
+            new StockOverviewSnapshot
+            {
+                StockSymbol = "AAPL",
+                MarketCapitalization = 1_000_000_000,
+                Revenue = 100_000_000,
+                AsOf = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            },
+            new StockOverviewSnapshot
+            {
+                StockSymbol = "AAPL",
+                MarketCapitalization = 2_000_000_000,
+                Revenue = 200_000_000,
+                AsOf = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            });
+        await db.SaveChangesAsync();
+
+        var stock = await new StockRepository(db).FetchStock("aapl");
+
+        Assert.NotNull(stock);
+        Assert.NotNull(stock.Overview);
+        Assert.Equal(2_000_000_000, stock.Overview.MarketCapitalization);
+        Assert.Equal(200_000_000, stock.Overview.Revenue);
+    }
+
     private static Stock CreateStock(string symbol, string name, string sector) => new()
     {
         Symbol = symbol,
