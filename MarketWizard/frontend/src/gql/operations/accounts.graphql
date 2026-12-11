@@ -47,6 +47,9 @@ query WatchlistItems($id: UUID!, $first: Int!, $after: String) {
         name
         ticker
         themeId
+        assetType
+        stockSymbol
+        lazyPortfolioId
       }
       pageInfo {
         hasNextPage
@@ -113,6 +116,20 @@ query PortfolioPurchases($id: UUID!, $first: Int!, $after: String) {
         isin
         name
         themeId
+        pricePerShare
+        shares
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+    stockPurchasesConnection(first: $first, after: $after) {
+      totalCount
+      nodes {
+        id
+        symbol
+        name
         pricePerShare
         shares
       }

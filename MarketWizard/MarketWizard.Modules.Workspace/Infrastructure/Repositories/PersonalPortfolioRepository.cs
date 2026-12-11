@@ -35,6 +35,8 @@ public sealed class PersonalPortfolioRepository(MarketWizardContext db) : IPerso
             .Where(item => item.Id == id && item.UserId == userId)
             .Include(item => item.Purchases)
             .ThenInclude(purchase => purchase.EtfFund)
+            .Include(item => item.StockPurchases)
+            .ThenInclude(purchase => purchase.Stock)
             .SingleOrDefaultAsync(cancellationToken);
         return portfolio is null ? null : ToDto(portfolio);
     }
@@ -54,6 +56,8 @@ public sealed class PersonalPortfolioRepository(MarketWizardContext db) : IPerso
         var portfolio = await db.PersonalPortfolios
             .Include(item => item.Purchases)
             .ThenInclude(purchase => purchase.EtfFund)
+            .Include(item => item.StockPurchases)
+            .ThenInclude(purchase => purchase.Stock)
             .SingleOrDefaultAsync(item => item.Id == id && item.UserId == userId, cancellationToken);
         if (portfolio is null)
             return null;
@@ -96,6 +100,15 @@ public sealed class PersonalPortfolioRepository(MarketWizardContext db) : IPerso
         if (fund is null)
             return new AddPortfolioPurchaseResult(AddPortfolioPurchaseStatus.EtfNotFound);
 
+        var duplicate = await db.PortfolioEtfPurchases.AnyAsync(
+            item => item.PortfolioId == portfolio.Id &&
+                    item.EtfThemeId == fund.EtfThemeId &&
+                    item.Isin == fund.Isin,
+            cancellationToken);
+        if (duplicate)
+            return new AddPortfolioPurchaseResult(
+                AddPortfolioPurchaseStatus.AlreadyExists);
+
         var purchase = new PortfolioEtfPurchase
         {
             PortfolioId = portfolio.Id,
@@ -131,6 +144,11 @@ public sealed class PersonalPortfolioRepository(MarketWizardContext db) : IPerso
         portfolio.Purchases.OrderBy(purchase => purchase.CreatedAt).ThenBy(purchase => purchase.Id)
             .Select(purchase => new PortfolioEtfPurchaseDto(
                 purchase.Id, purchase.Isin, purchase.EtfFund.Name, purchase.EtfThemeId,
+                purchase.PricePerShare, purchase.Shares))
+            .ToArray(),
+        portfolio.StockPurchases.OrderBy(purchase => purchase.CreatedAt).ThenBy(purchase => purchase.Id)
+            .Select(purchase => new PortfolioStockPurchaseDto(
+                purchase.Id, purchase.StockSymbol, purchase.Stock.Name,
                 purchase.PricePerShare, purchase.Shares))
             .ToArray());
 }

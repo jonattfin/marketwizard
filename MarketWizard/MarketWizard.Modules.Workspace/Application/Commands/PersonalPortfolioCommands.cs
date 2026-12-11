@@ -60,6 +60,8 @@ public sealed class AddEtfPurchaseHandler(IPersonalPortfolioRepository repositor
             AddPortfolioPurchaseStatus.PortfolioNotFound => throw PersonalPortfolioCommandValidation.PortfolioNotFound(),
             AddPortfolioPurchaseStatus.EtfNotFound => throw new ApplicationErrorException(
                 "The ETF was not found in this theme.", "NOT_FOUND"),
+            AddPortfolioPurchaseStatus.AlreadyExists => throw new ApplicationErrorException(
+                "This ETF is already in the portfolio.", "ALREADY_EXISTS"),
             _ => throw new InvalidOperationException($"Unsupported add-ETF-purchase status: {result.Status}.")
         };
     }

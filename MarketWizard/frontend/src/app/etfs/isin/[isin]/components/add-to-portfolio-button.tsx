@@ -10,13 +10,68 @@ import {
   CreatePortfolioDocument,
   PersonalOverviewSummaryDocument,
   PortfolioConnectionDocument,
+  PortfolioPurchasesDocument,
   SessionDocument,
 } from "@/gql/generated";
+
+const ETF_THEMES: Record<string, number> = {
+  "SP500-ETFs": 1,
+  "Nasdaq-100-ETFs": 2,
+  "MSCI-World-ETFs": 3,
+  "Defense-ETFs": 4,
+  "AI-ETFs": 5,
+};
+
+const getThemeId = (theme: string) => ETF_THEMES[theme] ?? null;
 
 type AddToPortfolioButtonProps = {
   isin: string;
   theme?: string;
 };
+
+function PortfolioAddOption({
+  portfolioId,
+  portfolioName,
+  isin,
+  themeId,
+  isSaving,
+  validPurchase,
+  onAdd,
+}: {
+  portfolioId: string;
+  portfolioName: string;
+  isin: number;
+  themeId: number | null;
+  isSaving: boolean;
+  validPurchase: boolean;
+  onAdd: (portfolioId: string) => Promise<void>;
+}) {
+  const purchases = useQuery(PortfolioPurchasesDocument, {
+    variables: { id: portfolioId, first: 100, after: null },
+  });
+  const alreadyAdded =
+    themeId !== null &&
+    (purchases.data?.portfolio?.purchasesConnection?.nodes ?? []).some(
+      (purchase) => purchase.isin === isin && purchase.themeId === themeId,
+    );
+
+  return (
+    <Button
+      variant="outline"
+      disabled={
+        isSaving ||
+        !validPurchase ||
+        purchases.loading ||
+        alreadyAdded
+      }
+      onClick={() => onAdd(portfolioId)}
+    >
+      {alreadyAdded
+        ? `${portfolioName} - already added`
+        : `Add to ${portfolioName}`}
+    </Button>
+  );
+}
 
 export const AddToPortfolioButton = ({
   isin,
@@ -178,14 +233,16 @@ export const AddToPortfolioButton = ({
                   <Text color="red.500">{portfolios.error.message}</Text>
                 ) : null}
                 {portfolios.data?.portfolioConnection?.nodes?.map((portfolio) => (
-                  <Button
+                  <PortfolioAddOption
                     key={portfolio.id}
-                    variant="outline"
-                    disabled={isSaving || !validPurchase}
-                    onClick={() => addToPortfolio(portfolio.id)}
-                  >
-                    Add to {portfolio.name}
-                  </Button>
+                    portfolioId={portfolio.id}
+                    portfolioName={portfolio.name}
+                    isin={Number(isin)}
+                    themeId={theme ? getThemeId(theme) : null}
+                    isSaving={isSaving}
+                    validPurchase={validPurchase}
+                    onAdd={addToPortfolio}
+                  />
                 ))}
                 {portfolios.data?.portfolioConnection && (
                   <Stack direction="row" justify="space-between">

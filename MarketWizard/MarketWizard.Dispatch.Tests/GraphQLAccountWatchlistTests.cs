@@ -259,8 +259,8 @@ public class GraphQLAccountWatchlistTests
         Assert.Equal(2.5m, firstPurchase.GetProperty("shares").GetDecimal());
         var firstPurchaseId = firstPurchase.GetProperty("id").GetString()!;
 
-        await ExecuteAsync(owner,
-            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Defense-ETFs\", isin: 1, pricePerShare: 11.5, shares: 1.25) {{ id }} }}");
+        Assert.Equal("ALREADY_EXISTS", GetErrorCode(await ExecuteAsync(owner,
+            $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"Defense-ETFs\", isin: 1, pricePerShare: 11.5, shares: 1.25) {{ id }} }}")));
         var sameIsinOtherTheme = await ExecuteAsync(owner,
             $"mutation {{ addEtfPurchase(portfolioId: \"{portfolioId}\", theme: \"AI-ETFs\", isin: 1, pricePerShare: 8, shares: 3) {{ name }} }}");
         Assert.Equal("AI fund", sameIsinOtherTheme.GetProperty("data").GetProperty("addEtfPurchase").GetProperty("name").GetString());
@@ -288,13 +288,11 @@ public class GraphQLAccountWatchlistTests
             $"{{ portfolio(id: \"{portfolioId}\") {{ purchasesConnection(first: 10) {{ totalCount nodes {{ id isin name themeId pricePerShare shares }} }} }} }}");
         var purchaseConnection = savedPortfolio.GetProperty("data").GetProperty("portfolio")
             .GetProperty("purchasesConnection");
-        Assert.Equal(3, purchaseConnection.GetProperty("totalCount").GetInt32());
+        Assert.Equal(2, purchaseConnection.GetProperty("totalCount").GetInt32());
         var purchases = purchaseConnection.GetProperty("nodes");
-        Assert.Equal(3, purchases.GetArrayLength());
+        Assert.Equal(2, purchases.GetArrayLength());
         Assert.Equal(10.25m, purchases[0].GetProperty("pricePerShare").GetDecimal());
         Assert.Equal(2.5m, purchases[0].GetProperty("shares").GetDecimal());
-        Assert.Equal(11.5m, purchases[1].GetProperty("pricePerShare").GetDecimal());
-        Assert.Equal(1.25m, purchases[1].GetProperty("shares").GetDecimal());
 
         var renamed = await ExecuteAsync(owner,
             $"mutation {{ updatePortfolio(id: \"{portfolioId}\", name: \"Updated\") {{ name }} }}");

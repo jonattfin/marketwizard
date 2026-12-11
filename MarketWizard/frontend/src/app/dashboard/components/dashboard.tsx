@@ -3,7 +3,6 @@
 import { Accordion, Grid, GridItem, Icon } from "@chakra-ui/react";
 import MarketPerformance from "@/app/dashboard/components/market-performance";
 import IndicesPerformance from "@/app/dashboard/components/indices-performance";
-import PersonalOverview from "@/app/dashboard/components/personal-overview";
 import YoutubeVideo from "@/app/dashboard/components/youtube-video";
 import SectorPerformance from "@/app/dashboard/components/sector-performance";
 import {
@@ -11,7 +10,6 @@ import {
   LuAxis3D,
   LuScale,
   LuNewspaper,
-  LuBriefcase,
 } from "react-icons/lu";
 // import {MarketTreemap} from "@/shared/treemap";
 
@@ -129,12 +127,6 @@ function getLeftItems(): ItemType[] {
 
 function getRightItems(): ItemType[] {
   return [
-    {
-      value: "personal-overview",
-      icon: <LuBriefcase />,
-      title: "Watchlists and portfolios",
-      content: <PersonalOverview />,
-    },
     // {
     //   value: "tree-maps",
     //   icon: <LuFolderSearch/>,
