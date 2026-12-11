@@ -40,12 +40,6 @@ public class CronJobRepository(MarketWizardContext context) : ICronJobRepository
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public Task CacheSnapshotAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Live snapshots are cached by CachedCronJobRepository.");
-
-    public Task<MarketSnapshot?> GetCachedSnapshotAsync(CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("Live snapshots are cached by CachedCronJobRepository.");
-    
     public async Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
         CancellationToken cancellationToken = default, int offset = 0, int first = 10)
     {

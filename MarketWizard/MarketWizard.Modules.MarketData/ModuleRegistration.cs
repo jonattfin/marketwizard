@@ -14,10 +14,10 @@ public static class MarketDataModule
     {
         builder.AddRedisDistributedCache("MarketWizardCache");
         builder.Services.AddScoped<CronJobRepository>();
+        builder.Services.AddScoped<IMarketSnapshotCache, MarketSnapshotCache>();
         builder.Services.AddScoped<ICronJobRepository>(services => new CachedCronJobRepository(
             services.GetRequiredService<CronJobRepository>(),
-            services.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(),
-            services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CachedCronJobRepository>>()));
+            services.GetRequiredService<IMarketSnapshotCache>()));
         builder.Services.AddSingleton<IMapPerformanceBuilder, MapPerformanceBuilder>();
         builder.Services.AddSingleton<IMiscRepository, MiscRepository>();
         builder.Services.AddTransient<MarketSyncJob>();

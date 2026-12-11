@@ -5,8 +5,6 @@ namespace MarketWizard.Contracts.Interfaces;
 public interface ICronJobRepository
 {
     Task SaveAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default);
-    Task CacheSnapshotAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default);
-    Task<MarketSnapshot?> GetCachedSnapshotAsync(CancellationToken cancellationToken = default);
     Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null, CancellationToken cancellationToken = default, int offset = 0, int first = 10);
     Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default, int offset = 0, int first = 10);
     Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,

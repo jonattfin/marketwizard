@@ -12,6 +12,7 @@ internal static class TestRepositoryRegistration
     public static void AddRepositories(IServiceCollection services)
     {
         services.RemoveAll<ICronJobRepository>();
+        services.RemoveAll<IMarketSnapshotCache>();
         services.RemoveAll<CronJobRepository>();
         services.RemoveAll<IPortfolioRepository>();
         services.RemoveAll<IEtfRepository>();
@@ -24,6 +25,7 @@ internal static class TestRepositoryRegistration
         services.RemoveAll<IDatabaseSeeder>();
 
         services.AddSingleton(DispatchProxy.Create<ICronJobRepository, UnusedRepository>());
+        services.AddSingleton(DispatchProxy.Create<IMarketSnapshotCache, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IPortfolioRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IEtfRepository, UnusedRepository>());
         services.AddSingleton(DispatchProxy.Create<IAccountRepository, UnusedRepository>());
