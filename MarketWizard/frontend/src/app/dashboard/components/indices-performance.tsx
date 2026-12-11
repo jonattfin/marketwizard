@@ -16,7 +16,7 @@ export const useIndicesPerformance = () => {
   const query = useQuery(IndicesDocument);
   return {
     ...query,
-    isPending: query.loading,
+    isPending: query.loading && !query.data,
     data: query.data?.indices,
   };
 };
@@ -56,10 +56,6 @@ const IndicesPerformance = ({ onCountryChanged }: IndicesPerformanceType) => {
         </Suspense>
       </GridItem>
       <GridItem>
-        <Text fontSize="sm" color="fg.muted">
-          Market data source and price delay are not provided. Check the update
-          time before relying on these figures.
-        </Text>
         {error && (
           <Text role="status">
             Could not refresh indices; showing the last available data.

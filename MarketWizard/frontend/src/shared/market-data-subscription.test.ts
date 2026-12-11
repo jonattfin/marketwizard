@@ -7,6 +7,7 @@ vi.mock("graphql-ws", () => ({ createClient: vi.fn() }));
 
 describe("market data subscription", () => {
   it("refetches affected Apollo operations, catches up on reconnect, and cleans up", () => {
+    vi.useFakeTimers();
     const unsubscribe = vi.fn();
     const dispose = vi.fn();
     const subscribe = vi.fn().mockReturnValue(unsubscribe);
@@ -37,6 +38,8 @@ describe("market data subscription", () => {
         },
       },
     });
+    expect(refetchQueries).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000);
     expect(refetchQueries).toHaveBeenCalledWith({
       include: [
         "Indices",
@@ -56,6 +59,7 @@ describe("market data subscription", () => {
     stop();
     expect(unsubscribe).toHaveBeenCalledOnce();
     expect(dispose).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 
   it("ignores unknown or empty notifications and reports subscription errors", () => {

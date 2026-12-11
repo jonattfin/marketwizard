@@ -16,15 +16,12 @@ public class CronJobRepositoryTests
     {
         await using var fixture = await Fixture.CreateAsync();
         var snapshot = CreateSnapshot();
-        var before = DateTime.UtcNow;
-
         await fixture.Repository.SaveAsync(snapshot);
-        var after = DateTime.UtcNow;
         fixture.Db.ChangeTracker.Clear();
 
         var saved = await fixture.Db.CronJobs.SingleAsync();
         Assert.NotEqual(Guid.Empty, saved.Id);
-        Assert.InRange(saved.Date, before, after);
+        Assert.Equal(DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc), saved.Date);
         Assert.Equal(JsonSerializer.Serialize(snapshot.TopNews), saved.TopNews);
         Assert.Equal(JsonSerializer.Serialize(snapshot.IndicesPerformance), saved.IndexPerformance);
         Assert.Equal(JsonSerializer.Serialize(snapshot.SectorPerformance), saved.SectorPerformance);
@@ -43,6 +40,28 @@ public class CronJobRepositoryTests
         Assert.Equal(snapshot.WorstIndustries["1"].Items, (await fixture.Repository.FetchWorstIndustries([], "1")).Items);
         Assert.Equal(snapshot.Gainers["1"].Items, (await fixture.Repository.FetchGainers([])).Items);
         Assert.Equal(snapshot.Losers["1"].Items, (await fixture.Repository.FetchLosers([])).Items);
+    }
+
+    [Fact]
+    public async Task Save_upserts_one_snapshot_for_the_current_utc_day()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var first = CreateSnapshot();
+        var second = new MarketSnapshot(
+            new TopNewsDataDto([new(99, "replacement")]),
+            first.IndicesPerformance,
+            first.SectorPerformance,
+            first.MapPerformance,
+            first.TopIndustries,
+            first.WorstIndustries,
+            first.Gainers,
+            first.Losers);
+
+        await fixture.Repository.SaveAsync(first);
+        await fixture.Repository.SaveAsync(second);
+
+        Assert.Single(await fixture.Db.CronJobs.ToListAsync());
+        Assert.Equal("replacement", Assert.Single((await fixture.Repository.FetchTopNews()).Items).Text);
     }
 
     [Fact]

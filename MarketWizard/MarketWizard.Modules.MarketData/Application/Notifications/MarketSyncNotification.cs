@@ -6,6 +6,8 @@ namespace MarketWizard.Modules.MarketData.Application.Notifications;
 
 public record MarketSyncNotification : INotification;
 
+public record DailyMarketSnapshotNotification : INotification;
+
 public record MarketDataUpdatedNotification(DateTime UpdatedAt) : INotification;
 
 public class MarketSyncNotificationHandler(IMiscRepository miscRepository, ICronJobRepository cronJobRepository, IPublisher publisher)
@@ -47,7 +49,7 @@ public class MarketSyncNotificationHandler(IMiscRepository miscRepository, ICron
             worst.ToDictionary(pair => pair.Key, pair => new WorstIndustriesDataDto(pair.Value, now)),
             gainers.ToDictionary(pair => pair.Key, pair => new GainersDataDto(pair.Value, now)),
             losers.ToDictionary(pair => pair.Key, pair => new LosersDataDto(pair.Value, now)));
-        await cronJobRepository.SaveAsync(snapshot, cancellationToken);
+        await cronJobRepository.CacheSnapshotAsync(snapshot, cancellationToken);
         await publisher.Publish(new MarketDataUpdatedNotification(DateTime.UtcNow), cancellationToken);
     }
 }

@@ -69,7 +69,7 @@ public class MarketSyncNotificationTests
         Assert.Equal(5, cron.Snapshot.TopIndustries.Count);
         Assert.Equal(50, misc.PeriodCalls);
         Assert.Equal(cancellation.Token, cron.Token);
-        Assert.Equal(1, cron.Saves);
+        Assert.Equal(1, cron.CacheCalls);
     }
 
     [Fact]
@@ -82,13 +82,13 @@ public class MarketSyncNotificationTests
 
         await handler.Handle(new MarketSyncNotification(), CancellationToken.None);
 
-        Assert.Equal(1, cron.Saves);
+        Assert.Equal(1, cron.CacheCalls);
         Assert.NotNull(cron.Snapshot);
         Assert.IsType<MarketDataUpdatedNotification>(Assert.Single(((RecordingPublisher)publisher).Notifications));
     }
 
     [Fact]
-    public async Task Handler_does_not_publish_when_save_fails()
+    public async Task Handler_does_not_publish_when_cache_fails()
     {
         var misc = new Misc();
         var publisher = DispatchProxy.Create<IPublisher, RecordingPublisher>();
@@ -111,6 +111,39 @@ public class MarketSyncNotificationTests
         Assert.Empty(((RecordingPublisher)publisher).Notifications);
     }
 
+    [Fact]
+    public async Task Daily_handler_saves_the_live_cached_snapshot()
+    {
+        var cron = new Cron();
+        var snapshot = new MarketSnapshot(
+            new TopNewsDataDto([]),
+            new IndicePerformanceDataDto([]),
+            new SectorPerformanceDataDto([]),
+            [],
+            new(),
+            new(),
+            new(),
+            new());
+        await cron.CacheSnapshotAsync(snapshot);
+        var handler = new DailyMarketSnapshotNotificationHandler(cron);
+
+        await handler.Handle(new DailyMarketSnapshotNotification(), CancellationToken.None);
+
+        Assert.Equal(1, cron.Saves);
+        Assert.Equal(snapshot, cron.Snapshot);
+    }
+
+    [Fact]
+    public async Task Daily_handler_does_not_save_when_live_snapshot_is_missing()
+    {
+        var cron = new Cron();
+        var handler = new DailyMarketSnapshotNotificationHandler(cron);
+
+        await handler.Handle(new DailyMarketSnapshotNotification(), CancellationToken.None);
+
+        Assert.Equal(0, cron.Saves);
+    }
+
 
     private sealed class Cron(TaskCompletionSource? saved = null) : ICronJobRepository
     {
@@ -118,6 +151,8 @@ public class MarketSyncNotificationTests
         public CancellationToken Token { get; private set; }
         public int Saves { get; private set; }
         public bool Fail { get; init; }
+        public MarketSnapshot? CachedSnapshot { get; private set; }
+        public int CacheCalls { get; private set; }
         public Task SaveAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default)
         {
             if (Fail) throw new InvalidOperationException();
@@ -127,6 +162,18 @@ public class MarketSyncNotificationTests
             saved?.TrySetResult();
             return Task.CompletedTask;
         }
+        public Task CacheSnapshotAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default)
+        {
+            if (Fail) throw new InvalidOperationException();
+            Snapshot = snapshot;
+            CachedSnapshot = snapshot;
+            CacheCalls++;
+            Token = cancellationToken;
+            saved?.TrySetResult();
+            return Task.CompletedTask;
+        }
+        public Task<MarketSnapshot?> GetCachedSnapshotAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(CachedSnapshot);
         public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
             CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
         public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default, int offset = 0, int first = 10) => throw new NotSupportedException();
