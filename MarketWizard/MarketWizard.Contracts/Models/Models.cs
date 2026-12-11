@@ -371,6 +371,33 @@ public record LazyPortfolioDto(
     string? Description = null
 );
 
+public enum SearchResultType
+{
+    Stock,
+    EtfTheme,
+    Etf,
+    LazyPortfolio,
+    Page
+}
+
+public record SearchResultDto(
+    SearchResultType Type,
+    string Id,
+    string Title,
+    string? Subtitle,
+    string? Symbol,
+    string Href,
+    string? ImageUrl = null);
+
+public record SearchGroupDto(
+    SearchResultType Type,
+    string Label,
+    IReadOnlyList<SearchResultDto> Items);
+
+public record GlobalSearchDto(
+    string Query,
+    IReadOnlyList<SearchGroupDto> Groups);
+
 public record TreeMapCompanyDto(
     string Company,
     double Change

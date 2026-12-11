@@ -158,3 +158,22 @@ query StockDetail($symbol: String!) {
     imageUrl
   }
 }
+
+query GlobalSearch($search: String!, $limit: Int!) {
+  globalSearch(search: $search, limit: $limit) {
+    query
+    groups {
+      type
+      label
+      items {
+        type
+        id
+        title
+        subtitle
+        symbol
+        href
+        imageUrl
+      }
+    }
+  }
+}

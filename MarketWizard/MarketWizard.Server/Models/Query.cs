@@ -191,4 +191,11 @@ public class Query
 
     public Task<StockDto?> GetStock(string symbol, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetStockQuery(symbol), cancellationToken);
+
+    public Task<GlobalSearchDto> GetGlobalSearch(
+        string search,
+        ISender sender,
+        CancellationToken cancellationToken,
+        int limit = 12) =>
+        sender.Send(new SearchCatalogQuery(search, limit), cancellationToken);
 }
