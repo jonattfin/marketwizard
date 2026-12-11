@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
@@ -13,112 +11,129 @@ public sealed class CachedCronJobRepository(
     IDistributedCache cache,
     ILogger<CachedCronJobRepository> logger) : ICronJobRepository
 {
-    private const string VersionKey = "cronjob:v1:version";
-    private static readonly DistributedCacheEntryOptions CacheOptions = new()
+    private const string LiveSnapshotKey = "market:data:live";
+
+    public async Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
+        CancellationToken cancellationToken = default, int offset = 0, int first = 10)
     {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
-    };
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot is null
+            ? await inner.FetchTopNews(countries, cancellationToken, offset, first)
+            : MarketSnapshotReader.TopNews(snapshot, countries, offset, first);
+    }
 
-    public Task<TopNewsDataDto> FetchTopNews(IReadOnlyList<string>? countries = null,
-        CancellationToken cancellationToken = default, int offset = 0, int first = 10) =>
-        GetOrFetch(nameof(FetchTopNews), [countries, offset, first], token => inner.FetchTopNews(countries, token, offset, first), cancellationToken);
-
-    public Task<IndicePerformanceDataDto> FetchIndicesPerformance(CancellationToken cancellationToken = default, int offset = 0, int first = 10) =>
-        GetOrFetch(nameof(FetchIndicesPerformance), [offset, first], token => inner.FetchIndicesPerformance(token, offset, first), cancellationToken);
-
-    public async Task SaveAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default)
+    public async Task<IndicePerformanceDataDto> FetchIndicesPerformance(
+        CancellationToken cancellationToken = default, int offset = 0, int first = 10)
     {
-        await inner.SaveAsync(snapshot, cancellationToken);
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot is null
+            ? await inner.FetchIndicesPerformance(cancellationToken, offset, first)
+            : MarketSnapshotReader.Indices(snapshot, offset, first);
+    }
+
+    public async Task<SectorPerformanceDataDto> FetchSectorPerformance(
+        IReadOnlyList<string> countries,
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int first = 10)
+    {
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot is null
+            ? await inner.FetchSectorPerformance(countries, cancellationToken, offset, first)
+            : MarketSnapshotReader.Sectors(snapshot, countries, offset, first);
+    }
+
+    public async Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(
+        CancellationToken cancellationToken = default)
+    {
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot?.MapPerformance ?? await inner.FetchMapPerformance(cancellationToken);
+    }
+
+    public async Task<TopIndustriesDataDto> FetchTopIndustries(
+        IReadOnlyList<string> countries,
+        string period,
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int first = 10)
+    {
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot is null
+            ? await inner.FetchTopIndustries(countries, period, cancellationToken, offset, first)
+            : MarketSnapshotReader.TopIndustries(snapshot, countries, period, offset, first);
+    }
+
+    public async Task<WorstIndustriesDataDto> FetchWorstIndustries(
+        IReadOnlyList<string> countries,
+        string period,
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int first = 10)
+    {
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot is null
+            ? await inner.FetchWorstIndustries(countries, period, cancellationToken, offset, first)
+            : MarketSnapshotReader.WorstIndustries(snapshot, countries, period, offset, first);
+    }
+
+    public async Task<GainersDataDto> FetchGainers(
+        IReadOnlyList<string> countries,
+        string? period = null,
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int first = 10)
+    {
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot is null
+            ? await inner.FetchGainers(countries, period, cancellationToken, offset, first)
+            : MarketSnapshotReader.Gainers(snapshot, countries, period, offset, first);
+    }
+
+    public async Task<LosersDataDto> FetchLosers(
+        IReadOnlyList<string> countries,
+        string? period = null,
+        CancellationToken cancellationToken = default,
+        int offset = 0,
+        int first = 10)
+    {
+        var snapshot = await GetCachedSnapshotAsync(cancellationToken);
+        return snapshot is null
+            ? await inner.FetchLosers(countries, period, cancellationToken, offset, first)
+            : MarketSnapshotReader.Losers(snapshot, countries, period, offset, first);
+    }
+
+    public Task SaveAsync(MarketSnapshot snapshot, CancellationToken cancellationToken = default) =>
+        inner.SaveAsync(snapshot, cancellationToken);
+
+    public async Task CacheSnapshotAsync(
+        MarketSnapshot snapshot,
+        CancellationToken cancellationToken = default)
+    {
         try
         {
-            await cache.SetStringAsync(VersionKey, Guid.NewGuid().ToString(), CancellationToken.None);
+            await cache.SetStringAsync(
+                LiveSnapshotKey,
+                JsonSerializer.Serialize(snapshot),
+                cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(ex, "Failed to update cache version");
-            try
-            {
-                await cache.RemoveAsync(VersionKey, CancellationToken.None);
-            }
-            catch (Exception removeException) when (removeException is not OperationCanceledException)
-            {
-                logger.LogWarning(removeException, "Failed to invalidate cache version");
-            }
+            logger.LogWarning(ex, "Failed to cache live market snapshot");
         }
     }
 
-    public Task<SectorPerformanceDataDto> FetchSectorPerformance(IReadOnlyList<string> countries,
-        CancellationToken cancellationToken = default, int offset = 0, int first = 10) =>
-        GetOrFetch(nameof(FetchSectorPerformance), [countries, offset, first], token => inner.FetchSectorPerformance(countries, token, offset, first), cancellationToken);
-
-    public Task<IReadOnlyList<TreeMapDto>> FetchMapPerformance(CancellationToken cancellationToken = default) =>
-        GetOrFetch(nameof(FetchMapPerformance), [], inner.FetchMapPerformance, cancellationToken);
-
-    public Task<TopIndustriesDataDto> FetchTopIndustries(IReadOnlyList<string> countries, string period,
-        CancellationToken cancellationToken = default, int offset = 0, int first = 10) =>
-        GetOrFetch(nameof(FetchTopIndustries), [countries, period, offset, first], token => inner.FetchTopIndustries(countries, period, token, offset, first), cancellationToken);
-
-    public Task<WorstIndustriesDataDto> FetchWorstIndustries(IReadOnlyList<string> countries, string period,
-        CancellationToken cancellationToken = default, int offset = 0, int first = 10) =>
-        GetOrFetch(nameof(FetchWorstIndustries), [countries, period, offset, first], token => inner.FetchWorstIndustries(countries, period, token, offset, first), cancellationToken);
-
-    public Task<GainersDataDto> FetchGainers(IReadOnlyList<string> countries, string? period = null,
-        CancellationToken cancellationToken = default, int offset = 0, int first = 10) =>
-        GetOrFetch(nameof(FetchGainers), [countries, period, offset, first], token => inner.FetchGainers(countries, period, token, offset, first), cancellationToken);
-
-    public Task<LosersDataDto> FetchLosers(IReadOnlyList<string> countries, string? period = null,
-        CancellationToken cancellationToken = default, int offset = 0, int first = 10) =>
-        GetOrFetch(nameof(FetchLosers), [countries, period, offset, first], token => inner.FetchLosers(countries, period, token, offset, first), cancellationToken);
-
-    private async Task<T> GetOrFetch<T>(string method, object?[] arguments, Func<CancellationToken, Task<T>> fetch,
-        CancellationToken cancellationToken)
-    {
-        string? key = null;
-        try
-        {
-            var version = await cache.GetStringAsync(VersionKey, cancellationToken);
-            if (version is not null)
-            {
-                key = CacheKey(version, method, arguments);
-                var cached = await cache.GetStringAsync(key, cancellationToken);
-                if (cached is not null && JsonSerializer.Deserialize<T>(cached) is { } value)
-                    return value;
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "Failed to read cache for {Method}", method);
-        }
-
-        var result = await fetch(cancellationToken);
-        if (key is not null)
-            await WriteCache(key, method, result, cancellationToken);
-        return result;
-    }
-
-    private static string CacheKey(string version, string method, object?[] arguments)
-    {
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(arguments))));
-        return $"cronjob:v1:{version}:{method}:{hash}";
-    }
-
-    private async Task WriteCache<T>(string key, string method, T result, CancellationToken cancellationToken)
+    public async Task<MarketSnapshot?> GetCachedSnapshotAsync(
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            await cache.SetStringAsync(key, JsonSerializer.Serialize(result), CacheOptions, cancellationToken);
+            var json = await cache.GetStringAsync(LiveSnapshotKey, cancellationToken);
+            return json is null ? null : JsonSerializer.Deserialize<MarketSnapshot>(json);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(ex, "Failed to write cache for {Method}", method);
-            try
-            {
-                await cache.RemoveAsync(key, cancellationToken);
-            }
-            catch (Exception removeException) when (removeException is not OperationCanceledException)
-            {
-                logger.LogWarning(removeException, "Failed to invalidate cache for {Method}", method);
-            }
+            logger.LogWarning(ex, "Failed to read live market snapshot");
+            return null;
         }
     }
 }

@@ -22,6 +22,9 @@ const queryOperationNames: Record<string, string[]> = {
 };
 
 export function subscribeToMarketData(apolloClient: ApolloClient, url: string) {
+  let pendingFields = new Set<string>();
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
   const refresh = (fields: string[]) => {
     const operationNames = new Set(
       fields.flatMap((field) =>
@@ -39,6 +42,19 @@ export function subscribeToMarketData(apolloClient: ApolloClient, url: string) {
       );
   };
 
+  const queueRefresh = (fields: string[]) => {
+    fields.forEach((field) => {
+      pendingFields.add(field);
+    });
+    if (refreshTimer) return;
+
+    refreshTimer = setTimeout(() => {
+      refreshTimer = undefined;
+      refresh([...pendingFields]);
+      pendingFields = new Set<string>();
+    }, 1_000);
+  };
+
   const client = createClient({
     url,
     retryAttempts: Infinity,
@@ -53,7 +69,7 @@ export function subscribeToMarketData(apolloClient: ApolloClient, url: string) {
     {
       next: (result) => {
         if (result.data?.marketDataUpdated)
-          refresh(result.data.marketDataUpdated.fields);
+          queueRefresh(result.data.marketDataUpdated.fields);
       },
       error: (error) => console.error("Market data subscription failed", error),
       complete: () => {},
@@ -61,6 +77,8 @@ export function subscribeToMarketData(apolloClient: ApolloClient, url: string) {
   );
 
   return () => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    pendingFields.clear();
     unsubscribe();
     void client.dispose();
   };

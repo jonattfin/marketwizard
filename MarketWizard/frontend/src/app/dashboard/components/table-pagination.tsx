@@ -40,7 +40,7 @@ export function useDashboardCursor<T>(
       topIndustries: list === "topIndustries",
       worstIndustries: list === "worstIndustries",
     },
-    notifyOnNetworkStatusChange: true,
+    notifyOnNetworkStatusChange: false,
   });
   const data = getDashboardPageData<T>(query.data, list);
   const next = () => {
@@ -55,7 +55,7 @@ export function useDashboardCursor<T>(
   return {
     ...query,
     data,
-    isPending: query.loading,
+    isPending: query.loading && !query.data,
     currentPage: cursors.length,
     next,
     previous,

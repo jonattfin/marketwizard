@@ -31,7 +31,7 @@ export const MarketTreemap = ({ height = 800 }: MarketTreemapType) => {
     [data, countries],
   );
 
-  if (loading) return <Loading />;
+  if (loading && !data) return <Loading />;
   if (error) return `Page ${error}`;
 
   return (

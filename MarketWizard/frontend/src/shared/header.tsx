@@ -8,7 +8,6 @@ import {
   Drawer,
   Flex,
   Icon,
-  Menu,
   Portal,
   Switch,
   Text,
@@ -16,8 +15,9 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { FaMoon, FaSun, FaUserCircle } from "react-icons/fa";
-import { LuChevronDown, LuMenu } from "react-icons/lu";
+import { LuMenu } from "react-icons/lu";
 import { toaster } from "@/components/ui/toaster";
 import { LogoutDocument, SessionDocument } from "@/gql/generated";
 import type { ThemeContextType } from "@/shared/context/theme-context";
@@ -49,13 +49,28 @@ const MenuLinks = ({
   isMobile?: boolean;
   onNavigate?: () => void;
 }) => {
+  const pathname = usePathname();
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
   return (
     <Flex
       direction={isMobile ? "column" : "row"}
       gap={isMobile ? 6 : 4}
       align={isMobile ? "stretch" : "center"}
     >
-      <Link href="/" onClick={onNavigate}>
+      <Link
+        href="/"
+        onClick={onNavigate}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          borderRadius: "999px",
+          padding: isMobile ? "8px 10px" : "8px 12px",
+          fontWeight: isActive("/") ? 700 : 500,
+          color: isActive("/") ? "var(--chakra-colors-orange-500)" : "inherit",
+        }}
+      >
         Home
       </Link>
       {navigationGroups.map((group) =>
@@ -63,31 +78,45 @@ const MenuLinks = ({
           <VStack key={group.name} align="stretch" gap={3}>
             <Text fontWeight="bold">{group.name}</Text>
             {group.links.map((link) => (
-              <Link key={link.href} href={link.href} onClick={onNavigate}>
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={onNavigate}
+                style={{
+                  display: "inline-flex",
+                  borderRadius: "999px",
+                  padding: "8px 10px",
+                  fontWeight: isActive(link.href) ? 700 : 500,
+                  color: isActive(link.href)
+                    ? "var(--chakra-colors-orange-500)"
+                    : "inherit",
+                }}
+              >
                 {link.name}
               </Link>
             ))}
           </VStack>
         ) : (
-          <Menu.Root key={group.name}>
-            <Menu.Trigger asChild>
-              <Button variant="ghost">
-                {group.name}
-                <LuChevronDown />
-              </Button>
-            </Menu.Trigger>
-            <Portal>
-              <Menu.Positioner>
-                <Menu.Content>
-                  {group.links.map((link) => (
-                    <Menu.Item key={link.href} value={link.href} asChild>
-                      <Link href={link.href}>{link.name}</Link>
-                    </Menu.Item>
-                  ))}
-                </Menu.Content>
-              </Menu.Positioner>
-            </Portal>
-          </Menu.Root>
+          group.links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={onNavigate}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                borderRadius: "999px",
+                padding: "8px 12px",
+                fontWeight: isActive(link.href) ? 700 : 500,
+                color: isActive(link.href)
+                  ? "var(--chakra-colors-orange-500)"
+                  : "inherit",
+                transition: "all 160ms ease",
+              }}
+            >
+              {link.name}
+            </Link>
+          ))
         ),
       )}
     </Flex>
@@ -155,7 +184,7 @@ const MobileDrawer = () => {
     >
       <Drawer.Trigger asChild>
         <Button variant="outline" size="sm" aria-label="Open navigation menu">
-          <Icon color="blue.600">
+          <Icon color="orange.500">
             <LuMenu />
           </Icon>
         </Button>
@@ -235,6 +264,12 @@ export default function Header({ theme, setTheme }: Readonly<HeaderMenuType>) {
       display="grid"
       gridTemplateColumns={{ base: "1fr auto", xl: "1fr auto 1fr" }}
       gap={4}
+      px={{ base: 3, xl: 4 }}
+      py={3}
+      borderWidth="1px"
+      borderColor="border"
+      borderRadius="2xl"
+      bg="bg.panel"
     >
       <Box>
         <Logo />

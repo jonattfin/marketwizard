@@ -21,6 +21,7 @@ public static class MarketDataModule
         builder.Services.AddSingleton<IMapPerformanceBuilder, MapPerformanceBuilder>();
         builder.Services.AddSingleton<IMiscRepository, MiscRepository>();
         builder.Services.AddTransient<MarketSyncJob>();
+        builder.Services.AddTransient<DailyMarketSnapshotJob>();
         return builder;
     }
 
@@ -28,8 +29,12 @@ public static class MarketDataModule
         services.UseScheduler(scheduler =>
         {
             scheduler.Schedule<MarketSyncJob>()
-                .EveryFiveMinutes()
+                .EverySecond()
                 .PreventOverlapping(nameof(MarketSyncJob))
                 .RunOnceAtStart();
+
+            scheduler.Schedule<DailyMarketSnapshotJob>()
+                .DailyAt(0, 0)
+                .PreventOverlapping(nameof(DailyMarketSnapshotJob));
         });
 }
