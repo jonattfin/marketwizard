@@ -22,6 +22,7 @@ import { toaster } from "@/components/ui/toaster";
 import { LogoutDocument, SessionDocument } from "@/gql/generated";
 import type { ThemeContextType } from "@/shared/context/theme-context";
 import { Logo } from "@/shared/logo";
+import GlobalSearch from "@/shared/global-search";
 
 const navigationGroups = [
   {
@@ -256,6 +257,7 @@ export default function Header({ theme, setTheme }: Readonly<HeaderMenuType>) {
       as="nav"
       align="center"
       justify="space-between"
+      position="relative"
       gap={4}
       px={{ base: 3, xl: 4 }}
       py={3}
@@ -268,6 +270,7 @@ export default function Header({ theme, setTheme }: Readonly<HeaderMenuType>) {
         <Logo />
       </Box>
       <Flex gap={4} align="center" justify="flex-end" minW={0}>
+        <GlobalSearch />
         <Box display={{ base: "none", xl: "block" }}>
           <MenuLinks />
         </Box>
