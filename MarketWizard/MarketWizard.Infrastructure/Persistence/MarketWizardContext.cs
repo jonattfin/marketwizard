@@ -11,6 +11,7 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
     public DbSet<EtfTheme> EtfThemes => Set<EtfTheme>();
     public DbSet<EtfFund> EtfFunds => Set<EtfFund>();
     public DbSet<Stock> Stocks => Set<Stock>();
+    public DbSet<StockOverviewSnapshot> StockOverviewSnapshots => Set<StockOverviewSnapshot>();
     public DbSet<EtfStockHolding> EtfStockHoldings => Set<EtfStockHolding>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
     public DbSet<Watchlist> Watchlists => Set<Watchlist>();
@@ -48,6 +49,11 @@ public sealed class MarketWizardContext(DbContextOptions<MarketWizardContext> op
             .HasForeignKey(x => x.EtfThemeId);
         modelBuilder.Entity<Stock>().HasKey(x => x.Symbol);
         modelBuilder.Entity<Stock>().HasIndex(x => x.Name);
+        modelBuilder.Entity<StockOverviewSnapshot>().HasKey(x => x.Id);
+        modelBuilder.Entity<StockOverviewSnapshot>().HasIndex(x => new { x.StockSymbol, x.AsOf });
+        modelBuilder.Entity<StockOverviewSnapshot>()
+            .HasOne(x => x.Stock).WithMany(x => x.OverviewSnapshots)
+            .HasForeignKey(x => x.StockSymbol);
         modelBuilder.Entity<EtfStockHolding>().HasKey(x => new { x.EtfThemeId, x.Isin, x.StockSymbol });
         modelBuilder.Entity<EtfStockHolding>()
             .HasOne(x => x.EtfFund).WithMany(x => x.StockHoldings)

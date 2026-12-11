@@ -7,7 +7,7 @@ MarketWizard is a modular monolith: `MarketWizard.Server` is still the single de
 | Module | Owns |
 |---|---|
 | `MarketWizard.Modules.MarketData` | Market snapshot queries and refresh notifications, scheduled refresh job, market repositories, Redis-backed market cache |
-| `MarketWizard.Modules.Catalog` | ETF and curated-portfolio queries, repositories, and initial sample-data seeding |
+| `MarketWizard.Modules.Catalog` | ETF, stock, and curated-portfolio queries, repositories, global catalog search, stock overview snapshots, and initial sample-data seeding |
 | `MarketWizard.Modules.Workspace` | Account, watchlist, and personal-portfolio commands, queries, and repositories |
 | `MarketWizard.Modules.Sentiment` | Fear & Greed ingestion, scheduled refresh, snapshot queries, source integration, and persistence adapter |
 
@@ -22,9 +22,11 @@ MarketWizard is a modular monolith: `MarketWizard.Server` is still the single de
 
 ## Current shared-data limitation
 
-This structure creates code and registration boundaries, not independent data ownership. All modules still use one `MarketWizardContext`, PostgreSQL database, and migration history. In particular, watchlist items and portfolio purchases reference ETF catalogue rows through database foreign keys. Keep those relationships explicit until a separate data-boundary change defines stable ETF identifiers and migration behavior.
+This structure creates code and registration boundaries, not independent data ownership. All modules still use one `MarketWizardContext`, PostgreSQL database, and migration history. In particular, watchlist items and portfolio purchases reference ETF catalogue rows through database foreign keys, and stock overview snapshots reference stock symbols. Keep those relationships explicit until a separate data-boundary change defines stable identifiers and migration behavior.
 
 The host remains responsible for authentication, GraphQL HTTP/WebSocket endpoints, and the in-memory market update subscription. Market data is refreshed in Redis every second and persisted to PostgreSQL once per UTC day; sentiment refresh runs daily at 03:00. Both market schedules and the sentiment schedule remain in the same process.
+
+The catalog module owns stock detail and global search projections. Stock identity remains catalog data; volatile fundamental, earnings, employee, and company-profile values are stored as provider-neutral overview snapshots in PostgreSQL.
 
 ## Mermaid project map
 
@@ -41,10 +43,11 @@ flowchart LR
     end
 
     subgraph Frontend["Next.js frontend"]
-        UI["React pages<br/>dashboard, markets, sentiment, ETFs,<br/>lazy portfolios, account, watchlists, portfolios"]
+        UI["React pages<br/>dashboard, markets, sentiment, ETFs, stocks,<br/>lazy portfolios, account, watchlists, portfolios"]
         Apollo["Apollo Client<br/>queries and mutations"]
         WSClient["graphql-ws client<br/>market refresh subscription"]
         GraphQLProxy["/api/graphql proxy"]
+        GlobalSearch["Global search overlay and results page"]
     end
 
     subgraph Server["MarketWizard.Server - ASP.NET Core host"]
@@ -102,7 +105,7 @@ flowchart LR
     MDModule -->|"Coravel: daily UTC snapshot upsert"| Infrastructure
     MDModule -->|"MarketDataUpdated notification"| Subscriptions
 
-    CatalogModule -->|"ETF themes, funds and lazy portfolios"| Infrastructure
+    CatalogModule -->|"ETF themes, funds, stocks, overview snapshots and lazy portfolios"| Infrastructure
     WorkspaceModule -->|"accounts, watchlists and purchases"| Infrastructure
     SentimentModule -->|"Coravel: daily 03:00 + startup"| CNN
     SentimentModule -->|"daily snapshot"| Infrastructure
@@ -148,9 +151,9 @@ sequenceDiagram
         else Cache hit
             Cache-->>Repo: Cached market data
         end
-    else Catalog or workspace query
+    else Global search, stock detail or workspace query
         Repo->>DB: Query EF Core entities
-        DB-->>Repo: Account, ETF or portfolio data
+        DB-->>Repo: Search, stock, account, ETF or portfolio data
     end
 
     Repo-->>Med: DTO
@@ -191,6 +194,8 @@ flowchart TB
     Visitor --> UC2["Review Fear & Greed<br/>score, rating and indicator history"]
     Visitor --> UC3["Discover ETF themes<br/>search, paginate and inspect funds"]
     Visitor --> UC4["Compare lazy portfolios<br/>holdings, allocation and seeded metrics"]
+    Visitor --> UC11["Search stocks, ETFs, portfolios and pages<br/>from the shared header"]
+    Visitor --> UC12["Review stock detail overview<br/>key stats, earnings, employees and company info"]
 
     Visitor --> UC5["Register or log in<br/>with email and password"]
     UC5 --> Account["Authenticated account"]
@@ -207,6 +212,9 @@ flowchart TB
 ### Data and processing notes
 
 - All feature modules share one `MarketWizardContext` and one PostgreSQL database. The modular boundary is currently an organization and composition boundary rather than independent data ownership.
+- Catalog stock identity remains in `Stock`, while time-versioned provider-neutral fundamental values are stored in `StockOverviewSnapshot` and the latest snapshot is used for stock detail.
+- Stock overview UI receives nullable fields through `StockDetailDto`; missing values render as unavailable instead of as zero.
+- Global search queries public catalog stocks, ETF themes and funds, lazy portfolios, and allowed application pages through the catalog module.
 - PostgreSQL stores market snapshot fields as serialized JSON. Country and period filtering plus cursor pagination happen in memory for the latest live or persisted snapshot.
 - Redis holds the live market snapshot and refreshes every second. A daily UTC job upserts that snapshot into one PostgreSQL row for the current day.
 - GraphQL subscriptions are in-memory. They refresh connected clients but are not durable, replayable, or shared across server instances.

@@ -12,7 +12,7 @@ public record GetEtfByIdQuery(string Id) : IRequest<EtfThemeByIdDto?>;
 public record GetEtfThemeDetailQuery(string Id) : IRequest<EtfThemeDetailDto?>;
 public record GetEtfFundQuery(string Theme, long Isin) : IRequest<EtfByIdItemDto?>;
 public record GetStocksQuery(int PageNumber = 1, int PageSize = 10, string? Search = null) : IRequest<StockDtoItems>;
-public record GetStockQuery(string Symbol) : IRequest<StockDto?>;
+public record GetStockQuery(string Symbol) : IRequest<StockDetailDto?>;
 public record SearchCatalogQuery(string Search, int Limit = 12) : IRequest<GlobalSearchDto>;
 
 public class GetLazyPortfoliosHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfoliosQuery, LazyPortfolioDtoItems>
@@ -60,9 +60,9 @@ public class GetStocksHandler(IStockRepository repository) : IRequestHandler<Get
         repository.FetchStocks(request.PageNumber, request.PageSize, request.Search, cancellationToken);
 }
 
-public class GetStockHandler(IStockRepository repository) : IRequestHandler<GetStockQuery, StockDto?>
+public class GetStockHandler(IStockRepository repository) : IRequestHandler<GetStockQuery, StockDetailDto?>
 {
-    public Task<StockDto?> Handle(GetStockQuery request, CancellationToken cancellationToken) =>
+    public Task<StockDetailDto?> Handle(GetStockQuery request, CancellationToken cancellationToken) =>
         repository.FetchStock(request.Symbol, cancellationToken);
 }
 

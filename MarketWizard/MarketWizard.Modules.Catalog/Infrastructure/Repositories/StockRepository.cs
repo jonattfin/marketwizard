@@ -36,11 +36,60 @@ public sealed class StockRepository(MarketWizardContext db) : IStockRepository
         return new StockDtoItems(count, stocks);
     }
 
-    public async Task<StockDto?> FetchStock(string symbol, CancellationToken cancellationToken = default) =>
-        await db.Stocks.AsNoTracking()
-            .Where(stock => stock.Symbol == symbol.ToUpperInvariant())
-            .Select(stock => new StockDto(
-                stock.Symbol, stock.Name, stock.Exchange, stock.Sector,
-                stock.Industry, stock.Currency, stock.Description, stock.ImageUrl))
+    public async Task<StockDetailDto?> FetchStock(string symbol, CancellationToken cancellationToken = default)
+    {
+        var normalizedSymbol = symbol.Trim().ToUpperInvariant();
+        var stock = await db.Stocks.AsNoTracking()
+            .Where(stock => stock.Symbol == normalizedSymbol)
+            .Select(stock => new
+            {
+                stock.Symbol,
+                stock.Name,
+                stock.Exchange,
+                stock.Sector,
+                stock.Industry,
+                stock.Currency,
+                stock.Description,
+                stock.ImageUrl
+            })
             .SingleOrDefaultAsync(cancellationToken);
+        if (stock is null) return null;
+
+        var snapshot = await db.StockOverviewSnapshots.AsNoTracking()
+            .Where(item => item.StockSymbol == normalizedSymbol)
+            .OrderByDescending(item => item.AsOf)
+            .ThenByDescending(item => item.UpdatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var overview = snapshot is null ? null : new StockOverviewDto(
+            snapshot.MarketCapitalization,
+            snapshot.DividendYield,
+            snapshot.PriceToEarningsTtm,
+            snapshot.BasicEpsTtm,
+            snapshot.NetIncome,
+            snapshot.Revenue,
+            snapshot.SharesFloat,
+            snapshot.Beta1y,
+            snapshot.NextReportDate,
+            snapshot.ReportPeriod,
+            snapshot.EpsEstimate,
+            snapshot.RevenueEstimate,
+            snapshot.EmployeeCount,
+            snapshot.EmployeeChange,
+            snapshot.RevenuePerEmployee,
+            snapshot.NetIncomePerEmployee,
+            snapshot.Ceo,
+            snapshot.Headquarters,
+            snapshot.FoundedYear,
+            snapshot.IpoDate,
+            snapshot.Website,
+            snapshot.CfiCode,
+            snapshot.Isin,
+            snapshot.DataSource,
+            snapshot.AsOf);
+
+        return new StockDetailDto(
+            stock.Symbol, stock.Name, stock.Exchange, stock.Sector,
+            stock.Industry, stock.Currency, stock.Description, stock.ImageUrl, overview);
+    }
 }

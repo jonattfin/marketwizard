@@ -383,6 +383,101 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.ToTable("Stocks");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.StockOverviewSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AsOf")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("BasicEpsTtm")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Beta1y")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Ceo")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CfiCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DataSource")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("DividendYield")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("EmployeeChange")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("EmployeeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("EpsEstimate")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("FoundedYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Headquarters")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("IpoDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Isin")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("MarketCapitalization")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("NetIncome")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("NetIncomePerEmployee")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime?>("NextReportDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("PriceToEarningsTtm")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ReportPeriod")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("Revenue")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("RevenueEstimate")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("RevenuePerEmployee")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("SharesFloat")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("StockSymbol")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Website")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockSymbol", "AsOf");
+
+                    b.ToTable("StockOverviewSnapshots");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -623,6 +718,17 @@ namespace MarketWizard.Infrastructure.Migrations
                     b.Navigation("Stock");
                 });
 
+            modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.StockOverviewSnapshot", b =>
+                {
+                    b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.Stock", "Stock")
+                        .WithMany("OverviewSnapshots")
+                        .HasForeignKey("StockSymbol")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Watchlist", b =>
                 {
                     b.HasOne("MarketWizard.Infrastructure.Persistence.Entities.UserAccount", "User")
@@ -724,6 +830,8 @@ namespace MarketWizard.Infrastructure.Migrations
             modelBuilder.Entity("MarketWizard.Infrastructure.Persistence.Entities.Stock", b =>
                 {
                     b.Navigation("EtfHoldings");
+
+                    b.Navigation("OverviewSnapshots");
 
                     b.Navigation("PortfolioPurchases");
 

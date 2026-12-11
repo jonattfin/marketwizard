@@ -189,7 +189,7 @@ public class Query
         string? search = null) =>
         sender.Send(new GetStocksQuery(pageNumber, pageSize, search), cancellationToken);
 
-    public Task<StockDto?> GetStock(string symbol, ISender sender, CancellationToken cancellationToken) =>
+    public Task<StockDetailDto?> GetStock(string symbol, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetStockQuery(symbol), cancellationToken);
 
     public Task<GlobalSearchDto> GetGlobalSearch(
