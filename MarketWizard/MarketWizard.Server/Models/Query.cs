@@ -167,4 +167,28 @@ public class Query
     public Task<EtfByIdItemDto?> GetEtfFund(
         string theme, long isin, ISender sender, CancellationToken cancellationToken) =>
         sender.Send(new GetEtfFundQuery(theme, isin), cancellationToken);
+
+    [UsePaging(IncludeTotalCount = true)]
+    public async Task<IEnumerable<StockDto>> GetStockConnection(
+        string? search,
+        ISender sender,
+        CancellationToken cancellationToken,
+        int first = 10,
+        string? after = null)
+    {
+        var offset = DecodeOffset(after);
+        var page = await sender.Send(new GetStocksQuery(offset / Math.Max(first, 1) + 1, first, search), cancellationToken);
+        return page.Items;
+    }
+
+    public Task<StockDtoItems> GetStockPage(
+        ISender sender,
+        CancellationToken cancellationToken,
+        int pageNumber = 1,
+        int pageSize = 10,
+        string? search = null) =>
+        sender.Send(new GetStocksQuery(pageNumber, pageSize, search), cancellationToken);
+
+    public Task<StockDto?> GetStock(string symbol, ISender sender, CancellationToken cancellationToken) =>
+        sender.Send(new GetStockQuery(symbol), cancellationToken);
 }

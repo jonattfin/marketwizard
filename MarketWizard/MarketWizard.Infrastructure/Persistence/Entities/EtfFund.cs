@@ -11,4 +11,5 @@ public sealed class EtfFund
     public string FundDomicile { get; set; } = null!;
     public string ReplicationMethod { get; set; } = null!;
     public EtfTheme EtfTheme { get; set; } = null!;
+    public List<EtfStockHolding> StockHoldings { get; set; } = [];
 }

@@ -13,6 +13,7 @@ public static class CatalogModule
     {
         builder.Services.AddScoped<IPortfolioRepository, PortfolioRepository>();
         builder.Services.AddScoped<IEtfRepository, EtfRepository>();
+        builder.Services.AddScoped<IStockRepository, StockRepository>();
         builder.Services.AddScoped<IDatabaseSeeder, CatalogDatabaseSeeder>();
         return builder;
     }

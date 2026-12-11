@@ -129,3 +129,32 @@ query EtfThemeFunds($id: String!, $first: Int!, $after: String, $search: String)
     }
   }
 }
+
+query StockPage($pageNumber: Int!, $pageSize: Int!, $search: String) {
+  stockPage(pageNumber: $pageNumber, pageSize: $pageSize, search: $search) {
+    numberOfStocks
+    items {
+      symbol
+      name
+      exchange
+      sector
+      industry
+      currency
+      description
+      imageUrl
+    }
+  }
+}
+
+query StockDetail($symbol: String!) {
+  stock(symbol: $symbol) {
+    symbol
+    name
+    exchange
+    sector
+    industry
+    currency
+    description
+    imageUrl
+  }
+}

@@ -55,6 +55,18 @@ public record EtfThemeDetailDto(
     string? Description
 );
 
+public record StockDto(
+    string Symbol,
+    string Name,
+    string Exchange,
+    string Sector,
+    string Industry,
+    string Currency,
+    string? Description = null,
+    string? ImageUrl = null);
+
+public record StockDtoItems(int NumberOfStocks, StockDto[] Items);
+
 public record IndiceSummaryDto(
     string Id,
     string? Name = null,
