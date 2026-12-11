@@ -76,13 +76,24 @@ export function calculatePortfolioGrowth(
 export function calculateHoldingReturns(
     holdings: WeightedHolding[],
     pricesByTicker: Record<string, HistoricalPrice[]>,
-    asOfDate = new Date().toISOString().slice(0, 10),
+    asOfDate?: string,
 ): HoldingReturns[] {
     return holdings.map(({ticker}) => {
         const prices = normalizePrices(pricesByTicker[ticker] ?? []);
-        const latest = [...prices]
-            .filter((price) => price.date <= asOfDate)
-            .at(-1);
+        const latest = asOfDate
+            ? prices.filter((price) => price.date <= asOfDate).at(-1)
+            : prices.at(-1);
+        const effectiveAsOfDate = latest?.date ?? asOfDate;
+        if (!effectiveAsOfDate) {
+            return {
+                ticker,
+                ytd: null,
+                "1m": null,
+                "6m": null,
+                "1y": null,
+                "5y": null,
+            };
+        }
 
         const getReturn = (baselineDate: string): number | null => {
             const baseline = [...prices]
@@ -103,9 +114,12 @@ export function calculateHoldingReturns(
             return latest.adjClose / baseline.adjClose - 1;
         };
 
-        const yearStart = `${asOfDate.slice(0, 4)}-01-01`;
+        const yearStart = `${effectiveAsOfDate.slice(0, 4)}-01-01`;
         const dates = Object.fromEntries(
-            returnPeriods.map((period) => [period, subtractPeriod(asOfDate, period)]),
+            returnPeriods.map((period) => [
+                period,
+                subtractPeriod(effectiveAsOfDate, period),
+            ]),
         ) as Record<(typeof returnPeriods)[number], string>;
 
         return {

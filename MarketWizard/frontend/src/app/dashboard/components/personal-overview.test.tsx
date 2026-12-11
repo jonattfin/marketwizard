@@ -40,8 +40,16 @@ describe("personal overview", () => {
     queries.options = {};
     queries.results = {
       Session: { data: { session: { authenticated: true } } },
-      Watchlists: { data: { watchlists: [] } },
-      Portfolios: { data: { portfolios: [] } },
+      PersonalOverviewSummary: {
+        data: {
+          personalOverviewSummary: {
+            watchlistCount: 0,
+            watchlistItemCount: 0,
+            portfolioCount: 0,
+            portfolioPurchaseCount: 0,
+          },
+        },
+      },
     };
   });
 
@@ -52,18 +60,19 @@ describe("personal overview", () => {
     const html = render();
     expect(html).toContain("Sign in to see your watchlists and portfolios.");
     expect(html).toContain("/account?returnTo=%2Fdashboard");
-    expect(queries.options.Watchlists.skip).toBe(true);
-    expect(queries.options.Portfolios.skip).toBe(true);
+    expect(queries.options.PersonalOverviewSummary.skip).toBe(true);
   });
 
   it("shows real counts and links without valuations", () => {
-    queries.results.Watchlists = {
+    queries.results.PersonalOverviewSummary = {
       data: {
-        watchlists: [{ items: [{}, {}] }, { items: [{}] }],
+        personalOverviewSummary: {
+          watchlistCount: 2,
+          watchlistItemCount: 3,
+          portfolioCount: 1,
+          portfolioPurchaseCount: 2,
+        },
       },
-    };
-    queries.results.Portfolios = {
-      data: { portfolios: [{ purchases: [{}, {}] }] },
     };
     const html = render();
     expect(html).toMatch(/2.*watchlists.*3.*saved items/);
@@ -71,19 +80,21 @@ describe("personal overview", () => {
     expect(html).toContain('href="/watchlist"');
     expect(html).toContain('href="/portfolios"');
     expect(html).not.toContain("valuation");
-    expect(queries.options.Watchlists.skip).toBe(false);
-    expect(queries.options.Portfolios.skip).toBe(false);
+    expect(queries.options.PersonalOverviewSummary.skip).toBe(false);
   });
 
   it("distinguishes empty, loading, and failed data", () => {
     expect(render()).toContain("No watchlists yet.");
     expect(render()).toContain("No portfolios yet.");
-    queries.results.Watchlists = { loading: true };
-    queries.results.Portfolios = { error: new Error("failed") };
+    queries.results.PersonalOverviewSummary = { loading: true };
     const html = render();
     expect(html).toContain("Loading watchlists...");
-    expect(html).toContain("Unable to load portfolios.");
+    expect(html).toContain("Loading portfolios...");
     expect(html).not.toContain("No portfolios yet.");
+    queries.results.PersonalOverviewSummary = { error: new Error("failed") };
+    const failedHtml = render();
+    expect(failedHtml).toContain("Unable to load watchlists.");
+    expect(failedHtml).toContain("Unable to load portfolios.");
   });
 
   it("handles session loading and errors", () => {
@@ -91,6 +102,6 @@ describe("personal overview", () => {
     expect(render()).toContain("Loading personal overview...");
     queries.results.Session = { error: new Error("failed") };
     expect(render()).toContain("Unable to load session.");
-    expect(queries.options.Watchlists.skip).toBe(true);
+    expect(queries.options.PersonalOverviewSummary.skip).toBe(true);
   });
 });
