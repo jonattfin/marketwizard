@@ -9,6 +9,7 @@ import {
   MarketDataUpdatedDocument,
   type MarketDataUpdatedSubscription,
 } from "@/gql/generated";
+import { isMockModeEnabled } from "@/lib/msw-provider";
 
 const queryOperationNames: Record<string, string[]> = {
   indices: ["Indices", "DashboardPage"],
@@ -88,6 +89,8 @@ export function MarketDataSubscription() {
   const apolloClient = useApolloClient();
 
   useEffect(() => {
+    if (isMockModeEnabled()) return;
+
     const url =
       process.env.NEXT_PUBLIC_GRAPHQL_WS_URL ||
       `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/graphql`;

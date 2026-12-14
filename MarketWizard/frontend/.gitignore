@@ -14,6 +14,7 @@ coverage
 out
 build
 .env*
+!.env.example
 .pnp
 .pnp.*
 .yarn/*
