@@ -2,16 +2,49 @@
 
 import type { IconButtonProps, SpanProps } from "@chakra-ui/react";
 import { ClientOnly, IconButton, Skeleton, Span } from "@chakra-ui/react";
-import { ThemeProvider, useTheme } from "next-themes";
-import type { ThemeProviderProps } from "next-themes";
 import * as React from "react";
 import { LuMoon, LuSun } from "react-icons/lu";
 
-export interface ColorModeProviderProps extends ThemeProviderProps {}
+export interface ColorModeProviderProps {
+  children?: React.ReactNode;
+}
+
+type ColorModeContextValue = {
+  resolvedTheme: ColorMode;
+  setTheme: (theme: ColorMode) => void;
+};
+
+const ColorModeContext = React.createContext<ColorModeContextValue | undefined>(
+  undefined,
+);
 
 export function ColorModeProvider(props: ColorModeProviderProps) {
+  const [resolvedTheme, setResolvedTheme] = React.useState<ColorMode>("light");
+
+  React.useEffect(() => {
+    const savedTheme = localStorage.getItem("theme");
+    const nextTheme =
+      savedTheme === "light" || savedTheme === "dark"
+        ? savedTheme
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+    setResolvedTheme(nextTheme);
+  }, []);
+
+  const setTheme = React.useCallback((theme: ColorMode) => {
+    setResolvedTheme(theme);
+    localStorage.setItem("theme", theme);
+  }, []);
+
+  React.useEffect(() => {
+    document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
+  }, [resolvedTheme]);
+
   return (
-    <ThemeProvider attribute="class" disableTransitionOnChange {...props} />
+    <ColorModeContext.Provider value={{ resolvedTheme, setTheme }}>
+      {props.children}
+    </ColorModeContext.Provider>
   );
 }
 
@@ -24,8 +57,10 @@ export interface UseColorModeReturn {
 }
 
 export function useColorMode(): UseColorModeReturn {
-  const { resolvedTheme, setTheme, forcedTheme } = useTheme();
-  const colorMode = forcedTheme || resolvedTheme;
+  const context = React.useContext(ColorModeContext);
+  const resolvedTheme = context?.resolvedTheme ?? "light";
+  const setTheme = context?.setTheme ?? (() => {});
+  const colorMode = resolvedTheme;
   const toggleColorMode = () => {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   };
