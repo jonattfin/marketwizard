@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using MarketWizard.Infrastructure.Persistence;
 using Xunit;
 
 namespace MarketWizard.Dispatch.Tests;
@@ -22,6 +25,10 @@ public class GraphQLSubscriptionTests
         builder.WebHost.UseTestServer();
         builder.Services.AddMediatR(config => config.RegisterServicesFromAssembly(typeof(MarketSyncNotification).Assembly));
         TestRepositoryRegistration.AddRepositories(builder.Services);
+        var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        builder.Services.AddSingleton(connection);
+        builder.Services.AddDbContext<MarketWizardContext>(options => options.UseSqlite(connection));
         builder.Services.AddGraphQLServices();
         await using var app = builder.Build();
         app.UseWebSockets();

@@ -13,11 +13,7 @@ public static class MarketDataModule
     public static TBuilder AddMarketDataModuleServices<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         builder.AddRedisDistributedCache("MarketWizardCache");
-        builder.Services.AddScoped<CronJobRepository>();
         builder.Services.AddScoped<IMarketSnapshotCache, MarketSnapshotCache>();
-        builder.Services.AddScoped<ICronJobRepository>(services => new CachedCronJobRepository(
-            services.GetRequiredService<CronJobRepository>(),
-            services.GetRequiredService<IMarketSnapshotCache>()));
         builder.Services.AddSingleton<IMapPerformanceBuilder, MapPerformanceBuilder>();
         builder.Services.AddSingleton<IMiscRepository, MiscRepository>();
         builder.Services.AddTransient<MarketSyncJob>();

@@ -1,6 +1,8 @@
-using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
+using MarketWizard.Infrastructure.Persistence;
+using MarketWizard.Infrastructure.Persistence.Entities;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace MarketWizard.Modules.Catalog.Application.Queries;
 
@@ -15,61 +17,117 @@ public record GetStocksQuery(int PageNumber = 1, int PageSize = 10, string? Sear
 public record GetStockQuery(string Symbol) : IRequest<StockDetailDto?>;
 public record SearchCatalogQuery(string Search, int Limit = 12) : IRequest<GlobalSearchDto>;
 
-public class GetLazyPortfoliosHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfoliosQuery, LazyPortfolioDtoItems>
+public class GetLazyPortfoliosHandler(MarketWizardContext db) : IRequestHandler<GetLazyPortfoliosQuery, LazyPortfolioDtoItems>
 {
-    public Task<LazyPortfolioDtoItems> Handle(GetLazyPortfoliosQuery request, CancellationToken cancellationToken) =>
-        repository.FetchLazyPortfolios(request.PageNumber, request.PageSize, cancellationToken);
+    public async Task<LazyPortfolioDtoItems> Handle(GetLazyPortfoliosQuery request, CancellationToken cancellationToken)
+    {
+        var pageNumber = Math.Max(1, request.PageNumber);
+        var pageSize = Math.Max(1, request.PageSize);
+        var offset = (int)Math.Min(((long)pageNumber - 1) * pageSize, int.MaxValue);
+        var count = await db.LazyPortfolios.CountAsync(cancellationToken);
+        var portfolios = await db.LazyPortfolios.AsNoTracking().Include(x => x.Items)
+            .OrderBy(x => x.Id).Skip(offset).Take(pageSize).ToArrayAsync(cancellationToken);
+        return new LazyPortfolioDtoItems(count, portfolios.Select(CatalogMappings.ToLazyPortfolio).ToArray());
+    }
 }
 
-public class GetLazyPortfolioByIdHandler(IPortfolioRepository repository) : IRequestHandler<GetLazyPortfolioByIdQuery, LazyPortfolioDto?>
+public class GetLazyPortfolioByIdHandler(MarketWizardContext db) : IRequestHandler<GetLazyPortfolioByIdQuery, LazyPortfolioDto?>
 {
-    public Task<LazyPortfolioDto?> Handle(GetLazyPortfolioByIdQuery request, CancellationToken cancellationToken) => repository.FetchLazyPortfolioById(request.Id, cancellationToken);
+    public async Task<LazyPortfolioDto?> Handle(GetLazyPortfolioByIdQuery request, CancellationToken cancellationToken)
+    {
+        var portfolio = await db.LazyPortfolios.AsNoTracking().Include(x => x.Items)
+            .SingleOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+        return portfolio is null ? null : CatalogMappings.ToLazyPortfolio(portfolio);
+    }
 }
 
-public class GetEtfsHandler(IEtfRepository repository) : IRequestHandler<GetEtfsQuery, IReadOnlyList<EtfThemeDto>>
+public class GetEtfsHandler(MarketWizardContext db) : IRequestHandler<GetEtfsQuery, IReadOnlyList<EtfThemeDto>>
 {
-    public Task<IReadOnlyList<EtfThemeDto>> Handle(GetEtfsQuery request, CancellationToken cancellationToken) => repository.FetchEtfs(cancellationToken);
+    public async Task<IReadOnlyList<EtfThemeDto>> Handle(GetEtfsQuery request, CancellationToken cancellationToken) =>
+        await db.EtfThemes.AsNoTracking().OrderBy(x => x.Id).Select(x =>
+            new EtfThemeDto(x.Id, x.Name, x.Theme, x.Description, x.ImageUrl)).ToArrayAsync(cancellationToken);
 }
 
-public class GetEtfPageHandler(IEtfRepository repository) : IRequestHandler<GetEtfPageQuery, EtfThemeDtoItems>
+public class GetEtfPageHandler(MarketWizardContext db) : IRequestHandler<GetEtfPageQuery, EtfThemeDtoItems>
 {
-    public Task<EtfThemeDtoItems> Handle(GetEtfPageQuery request, CancellationToken cancellationToken) =>
-        repository.FetchEtfs(request.PageNumber, request.PageSize, cancellationToken);
+    public async Task<EtfThemeDtoItems> Handle(GetEtfPageQuery request, CancellationToken cancellationToken)
+    {
+        var pageNumber = Math.Max(1, request.PageNumber);
+        var pageSize = Math.Max(1, request.PageSize);
+        var offset = (int)Math.Min(((long)pageNumber - 1) * pageSize, int.MaxValue);
+        var count = await db.EtfThemes.CountAsync(cancellationToken);
+        var themes = await db.EtfThemes.AsNoTracking().OrderBy(x => x.Id).Skip(offset).Take(pageSize)
+            .Select(x => new EtfThemeDto(x.Id, x.Name, x.Theme, x.Description, x.ImageUrl))
+            .ToArrayAsync(cancellationToken);
+        return new EtfThemeDtoItems(count, themes);
+    }
 }
 
-public class GetEtfByIdHandler(IEtfRepository repository) : IRequestHandler<GetEtfByIdQuery, EtfThemeByIdDto?>
+public class GetEtfByIdHandler(MarketWizardContext db) : IRequestHandler<GetEtfByIdQuery, EtfThemeByIdDto?>
 {
-    public Task<EtfThemeByIdDto?> Handle(GetEtfByIdQuery request, CancellationToken cancellationToken) => repository.FetchEtfById(request.Id, cancellationToken);
+    public async Task<EtfThemeByIdDto?> Handle(GetEtfByIdQuery request, CancellationToken cancellationToken)
+    {
+        var theme = await db.EtfThemes.AsNoTracking().Include(x => x.Items)
+            .SingleOrDefaultAsync(x => x.Theme == request.Id, cancellationToken);
+        return theme is null ? null : new EtfThemeByIdDto(
+            theme.Items.OrderBy(x => x.Isin).Select(x => new EtfByIdItemDto(x.Isin, x.Name, x.FundSize, x.Ter, x.UseOfProfits, x.FundDomicile, x.ReplicationMethod)).ToList(),
+            theme.Name, theme.ImageUrl, theme.Description);
+    }
 }
 
-public class GetEtfThemeDetailHandler(IEtfRepository repository) : IRequestHandler<GetEtfThemeDetailQuery, EtfThemeDetailDto?>
+public class GetEtfThemeDetailHandler(MarketWizardContext db) : IRequestHandler<GetEtfThemeDetailQuery, EtfThemeDetailDto?>
 {
     public Task<EtfThemeDetailDto?> Handle(GetEtfThemeDetailQuery request, CancellationToken cancellationToken) =>
-        repository.FetchEtfThemeDetail(request.Id, cancellationToken);
+        db.EtfThemes.AsNoTracking().Where(x => x.Theme == request.Id)
+            .Select(x => new EtfThemeDetailDto(x.Name, x.ImageUrl, x.Description))
+            .SingleOrDefaultAsync(cancellationToken);
 }
 
-public class GetEtfFundHandler(IEtfRepository repository) : IRequestHandler<GetEtfFundQuery, EtfByIdItemDto?>
+public class GetEtfFundHandler(MarketWizardContext db) : IRequestHandler<GetEtfFundQuery, EtfByIdItemDto?>
 {
     public Task<EtfByIdItemDto?> Handle(GetEtfFundQuery request, CancellationToken cancellationToken) =>
-        repository.FetchEtfFund(request.Theme, request.Isin, cancellationToken);
+        db.EtfFunds.AsNoTracking().Where(x => x.Isin == request.Isin && x.EtfTheme.Theme == request.Theme)
+            .Select(x => new EtfByIdItemDto(x.Isin, x.Name, x.FundSize, x.Ter, x.UseOfProfits, x.FundDomicile, x.ReplicationMethod))
+            .SingleOrDefaultAsync(cancellationToken);
 }
 
-public class GetStocksHandler(IStockRepository repository) : IRequestHandler<GetStocksQuery, StockDtoItems>
+public class GetStocksHandler(MarketWizardContext db) : IRequestHandler<GetStocksQuery, StockDtoItems>
 {
-    public Task<StockDtoItems> Handle(GetStocksQuery request, CancellationToken cancellationToken) =>
-        repository.FetchStocks(request.PageNumber, request.PageSize, request.Search, cancellationToken);
+    public async Task<StockDtoItems> Handle(GetStocksQuery request, CancellationToken cancellationToken)
+    {
+        var pageNumber = Math.Max(1, request.PageNumber);
+        var pageSize = Math.Max(1, request.PageSize);
+        var offset = (int)Math.Min(((long)pageNumber - 1) * pageSize, int.MaxValue);
+        var term = request.Search?.Trim();
+        var query = db.Stocks.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(term))
+            query = query.Where(x => x.Symbol.Contains(term) || x.Name.Contains(term) || x.Sector.Contains(term));
+        var count = await query.CountAsync(cancellationToken);
+        var stocks = await query.OrderBy(x => x.Symbol).Skip(offset).Take(pageSize)
+            .Select(x => new StockDto(x.Symbol, x.Name, x.Exchange, x.Sector, x.Industry, x.Currency, x.Description, x.ImageUrl))
+            .ToArrayAsync(cancellationToken);
+        return new StockDtoItems(count, stocks);
+    }
 }
 
-public class GetStockHandler(IStockRepository repository) : IRequestHandler<GetStockQuery, StockDetailDto?>
+public class GetStockHandler(MarketWizardContext db) : IRequestHandler<GetStockQuery, StockDetailDto?>
 {
-    public Task<StockDetailDto?> Handle(GetStockQuery request, CancellationToken cancellationToken) =>
-        repository.FetchStock(request.Symbol, cancellationToken);
+    public async Task<StockDetailDto?> Handle(GetStockQuery request, CancellationToken cancellationToken)
+    {
+        var symbol = request.Symbol.Trim().ToUpperInvariant();
+        var stock = await db.Stocks.AsNoTracking().Where(x => x.Symbol == symbol)
+            .Select(x => new StockDto(x.Symbol, x.Name, x.Exchange, x.Sector, x.Industry, x.Currency, x.Description, x.ImageUrl))
+            .SingleOrDefaultAsync(cancellationToken);
+        if (stock is null) return null;
+        var snapshot = await db.StockOverviewSnapshots.AsNoTracking().Where(x => x.StockSymbol == symbol)
+            .OrderByDescending(x => x.AsOf).ThenByDescending(x => x.UpdatedAt).FirstOrDefaultAsync(cancellationToken);
+        var overview = snapshot is null ? null : CatalogMappings.ToStockOverview(snapshot);
+        return new StockDetailDto(stock.Symbol, stock.Name, stock.Exchange, stock.Sector, stock.Industry, stock.Currency, stock.Description, stock.ImageUrl, overview);
+    }
 }
 
 public class SearchCatalogHandler(
-    IStockRepository stockRepository,
-    IEtfRepository etfRepository,
-    IPortfolioRepository portfolioRepository)
+    MarketWizardContext db)
     : IRequestHandler<SearchCatalogQuery, GlobalSearchDto>
 {
     public async Task<GlobalSearchDto> Handle(SearchCatalogQuery request, CancellationToken cancellationToken)
@@ -79,8 +137,12 @@ public class SearchCatalogHandler(
         if (term.Length == 0)
             return new GlobalSearchDto(term, []);
 
-        var stockPage = await stockRepository.FetchStocks(1, 50, term, cancellationToken);
-        var stocks = stockPage.Items
+        var stockPage = await db.Stocks.AsNoTracking()
+            .Where(x => x.Symbol.Contains(term) || x.Name.Contains(term) || x.Sector.Contains(term))
+            .OrderBy(x => x.Symbol).Take(50)
+            .Select(x => new StockDto(x.Symbol, x.Name, x.Exchange, x.Sector, x.Industry, x.Currency, x.Description, x.ImageUrl))
+            .ToArrayAsync(cancellationToken);
+        var stocks = stockPage
             .Select(stock => new SearchCandidate(
                 new SearchResultDto(
                     SearchResultType.Stock,
@@ -98,7 +160,9 @@ public class SearchCatalogHandler(
             .Take(limit)
             .ToArray();
 
-        var themes = await etfRepository.FetchEtfs(cancellationToken);
+        var themes = await db.EtfThemes.AsNoTracking().OrderBy(x => x.Id)
+            .Select(x => new EtfThemeDto(x.Id, x.Name, x.Theme, x.Description, x.ImageUrl))
+            .ToArrayAsync(cancellationToken);
         var themeResults = new List<SearchCandidate>();
         var etfResults = new List<SearchCandidate>();
 
@@ -119,11 +183,13 @@ public class SearchCatalogHandler(
                     themeRank));
             }
 
-            var detail = await etfRepository.FetchEtfById(theme.Theme, cancellationToken);
-            if (detail is null)
-                continue;
+            var funds = await db.EtfFunds.AsNoTracking()
+                .Where(x => x.EtfTheme.Theme == theme.Theme)
+                .OrderBy(x => x.Isin)
+                .Select(x => new EtfByIdItemDto(x.Isin, x.Name, x.FundSize, x.Ter, x.UseOfProfits, x.FundDomicile, x.ReplicationMethod))
+                .ToArrayAsync(cancellationToken);
 
-            foreach (var fund in detail.Items)
+            foreach (var fund in funds)
             {
                 var fundRank = MatchRank(term, fund.Name, fund.Isin.ToString());
                 if (fundRank < 0)
@@ -155,7 +221,9 @@ public class SearchCatalogHandler(
             .Take(limit)
             .ToArray();
 
-        var portfolios = await portfolioRepository.FetchAllLazyPortfolios(cancellationToken);
+        var portfolioEntities = await db.LazyPortfolios.AsNoTracking().Include(x => x.Items)
+            .OrderBy(x => x.Id).ToArrayAsync(cancellationToken);
+        var portfolios = portfolioEntities.Select(CatalogMappings.ToLazyPortfolio).ToArray();
         var portfolioResults = portfolios
             .Select(portfolio =>
             {
@@ -260,4 +328,48 @@ public class SearchCatalogHandler(
         var normalized = value.ReplaceLineEndings(" ").Trim();
         return normalized.Length <= length ? normalized : normalized[..length].TrimEnd() + "...";
     }
+}
+
+internal static class CatalogMappings
+{
+    public static LazyPortfolioDto ToLazyPortfolio(LazyPortfolio portfolio) => new(
+        portfolio.Id,
+        portfolio.Name,
+        portfolio.OneDay,
+        portfolio.Ytd,
+        portfolio.DividendYield,
+        portfolio.PerformanceRank,
+        portfolio.MaxDrawdown,
+        portfolio.ExpenseRatio,
+        portfolio.SharpeRatio,
+        portfolio.Items.OrderBy(x => x.Id).Select(x =>
+            new LazyPortfolioItemDto(x.Id, x.Weight, x.Ticker, x.Name, x.Themes, x.Type)).ToList(),
+        portfolio.Description);
+
+    public static StockOverviewDto ToStockOverview(StockOverviewSnapshot snapshot) => new(
+        snapshot.MarketCapitalization,
+        snapshot.DividendYield,
+        snapshot.PriceToEarningsTtm,
+        snapshot.BasicEpsTtm,
+        snapshot.NetIncome,
+        snapshot.Revenue,
+        snapshot.SharesFloat,
+        snapshot.Beta1y,
+        snapshot.NextReportDate,
+        snapshot.ReportPeriod,
+        snapshot.EpsEstimate,
+        snapshot.RevenueEstimate,
+        snapshot.EmployeeCount,
+        snapshot.EmployeeChange,
+        snapshot.RevenuePerEmployee,
+        snapshot.NetIncomePerEmployee,
+        snapshot.Ceo,
+        snapshot.Headquarters,
+        snapshot.FoundedYear,
+        snapshot.IpoDate,
+        snapshot.Website,
+        snapshot.CfiCode,
+        snapshot.Isin,
+        snapshot.DataSource,
+        snapshot.AsOf);
 }

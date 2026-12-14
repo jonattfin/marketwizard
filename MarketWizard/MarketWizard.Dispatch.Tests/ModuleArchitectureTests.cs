@@ -81,13 +81,7 @@ public class ModuleArchitectureTests
         Assert.Contains(typeof(IRequestHandler<GetSentimentQuery, SentimentSnapshotDto?>), handlerServices);
 
         var serviceTypes = builder.Services.Select(descriptor => descriptor.ServiceType).ToArray();
-        Assert.Contains(typeof(ICronJobRepository), serviceTypes);
-        Assert.Contains(typeof(IEtfRepository), serviceTypes);
-        Assert.Contains(typeof(IPortfolioRepository), serviceTypes);
-        Assert.Contains(typeof(IAccountRepository), serviceTypes);
-        Assert.Contains(typeof(IWatchlistRepository), serviceTypes);
-        Assert.Contains(typeof(IPersonalPortfolioRepository), serviceTypes);
-        Assert.Contains(typeof(ISentimentRepository), serviceTypes);
+        Assert.Contains(typeof(IMarketSnapshotCache), serviceTypes);
         Assert.Contains(typeof(IFearAndGreedSource), serviceTypes);
         Assert.Contains(typeof(IDatabaseSeeder), serviceTypes);
     }

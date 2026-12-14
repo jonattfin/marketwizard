@@ -73,12 +73,16 @@ public class FearAndGreedPipelineTests
     [Fact]
     public async Task Sync_handler_does_not_save_when_the_source_fails()
     {
-        var repository = new RecordingSentimentRepository();
-        var handler = new FearAndGreedSyncNotificationHandler(new FailedFearAndGreedSource(), repository);
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>().UseSqlite(connection).Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var handler = new FearAndGreedSyncNotificationHandler(new FailedFearAndGreedSource(), db);
 
         await Assert.ThrowsAsync<HttpRequestException>(() => handler.Handle(new FearAndGreedSyncNotification(), CancellationToken.None));
 
-        Assert.Equal(0, repository.Saves);
+        Assert.Equal(0, await db.FearAndGreedSnapshots.CountAsync());
     }
 
     [Fact]
