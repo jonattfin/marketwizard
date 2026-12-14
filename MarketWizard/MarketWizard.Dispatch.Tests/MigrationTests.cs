@@ -31,7 +31,8 @@ public class MigrationTests
                 "20261211000600_ConvertCronJobSnapshotsToJsonb",
                 "20261211140757_AddStocksAndEtfHoldings",
                 "20261211142504_AddSeparatedPortfolioAndLazyEtfRelations",
-                "20261211143845_ExpandWatchlistsForStocksAndLazyPortfolios"
+                "20261211143845_ExpandWatchlistsForStocksAndLazyPortfolios",
+                "20261211184222_AddStockOverviewSnapshots"
             },
             db.Database.GetMigrations());
 
@@ -120,7 +121,7 @@ public class MigrationTests
             migrationsAssembly.Migrations["20261211000600_ConvertCronJobSnapshotsToJsonb"],
             db.Database.ProviderName!);
         var latestMigration = migrationsAssembly.CreateMigration(
-            migrationsAssembly.Migrations["20261211143845_ExpandWatchlistsForStocksAndLazyPortfolios"],
+            migrationsAssembly.Migrations["20261211184222_AddStockOverviewSnapshots"],
             db.Database.ProviderName!);
         var currentModelShape = GetModelShape(db.Model);
         var migrationModelShape = GetModelShape(latestMigration.TargetModel);

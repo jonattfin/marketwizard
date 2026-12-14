@@ -1,9 +1,12 @@
 using System.Text.Json;
 using System.Reflection;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Coravel;
 using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
 using MarketWizard.Infrastructure.BackgroundServices;
+using MarketWizard.Infrastructure.Persistence;
 using MarketWizard.Modules.MarketData;
 using MarketWizard.Modules.MarketData.Application.Notifications;
 using MarketWizard.Modules.MarketData.Infrastructure.BackgroundServices;
@@ -129,23 +132,32 @@ public class MarketSyncNotificationTests
             new(),
             new());
         await cron.SetAsync(snapshot);
-        var handler = new DailyMarketSnapshotNotificationHandler(cron, cron);
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>().UseSqlite(connection).Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var handler = new DailyMarketSnapshotNotificationHandler(db, cron);
 
         await handler.Handle(new DailyMarketSnapshotNotification(), CancellationToken.None);
 
-        Assert.Equal(1, cron.Saves);
-        Assert.Equal(snapshot, cron.Snapshot);
+        Assert.Equal(1, await db.CronJobs.CountAsync());
     }
 
     [Fact]
     public async Task Daily_handler_does_not_save_when_live_snapshot_is_missing()
     {
         var cron = new Cron();
-        var handler = new DailyMarketSnapshotNotificationHandler(cron, cron);
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<MarketWizardContext>().UseSqlite(connection).Options;
+        await using var db = new MarketWizardContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var handler = new DailyMarketSnapshotNotificationHandler(db, cron);
 
         await handler.Handle(new DailyMarketSnapshotNotification(), CancellationToken.None);
 
-        Assert.Equal(0, cron.Saves);
+        Assert.Equal(0, await db.CronJobs.CountAsync());
     }
 
 

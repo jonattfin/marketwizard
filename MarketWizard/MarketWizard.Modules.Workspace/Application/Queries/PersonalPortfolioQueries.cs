@@ -1,6 +1,8 @@
-using MarketWizard.Contracts.Interfaces;
 using MarketWizard.Contracts.Models;
+using MarketWizard.Infrastructure.Persistence;
+using MarketWizard.Infrastructure.Persistence.Entities;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace MarketWizard.Modules.Workspace.Application.Queries;
 
@@ -8,34 +10,49 @@ public record GetPortfoliosQuery(Guid UserId) : IRequest<IReadOnlyList<PersonalP
 public record GetPortfolioQuery(Guid UserId, Guid Id) : IRequest<PersonalPortfolioDto?>;
 public record GetPersonalOverviewSummaryQuery(Guid UserId) : IRequest<PersonalOverviewSummaryDto>;
 
-public sealed class GetPortfoliosHandler(IPersonalPortfolioRepository repository)
+public sealed class GetPortfoliosHandler(MarketWizardContext db)
     : IRequestHandler<GetPortfoliosQuery, IReadOnlyList<PersonalPortfolioSummaryDto>>
 {
-    public Task<IReadOnlyList<PersonalPortfolioSummaryDto>> Handle(GetPortfoliosQuery request, CancellationToken cancellationToken) =>
-        repository.FetchPortfolios(request.UserId, cancellationToken);
+    public async Task<IReadOnlyList<PersonalPortfolioSummaryDto>> Handle(GetPortfoliosQuery request, CancellationToken cancellationToken)
+    {
+        var items = await db.PersonalPortfolios.AsNoTracking().Where(x => x.UserId == request.UserId)
+            .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id)
+            .Select(x => new PersonalPortfolioSummaryDto(x.Id, x.Name)).ToArrayAsync(cancellationToken);
+        return items;
+    }
 }
 
-public sealed class GetPortfolioHandler(IPersonalPortfolioRepository repository)
+public sealed class GetPortfolioHandler(MarketWizardContext db)
     : IRequestHandler<GetPortfolioQuery, PersonalPortfolioDto?>
 {
-    public Task<PersonalPortfolioDto?> Handle(GetPortfolioQuery request, CancellationToken cancellationToken) =>
-        repository.FetchPortfolio(request.UserId, request.Id, cancellationToken);
+    public async Task<PersonalPortfolioDto?> Handle(GetPortfolioQuery request, CancellationToken cancellationToken)
+    {
+        var portfolio = await db.PersonalPortfolios.AsNoTracking().Where(x => x.Id == request.Id && x.UserId == request.UserId)
+            .Include(x => x.Purchases).ThenInclude(x => x.EtfFund)
+            .Include(x => x.StockPurchases).ThenInclude(x => x.Stock)
+            .SingleOrDefaultAsync(cancellationToken);
+        return portfolio is null ? null : WorkspaceMappings.ToPortfolio(portfolio);
+    }
 }
 
 public sealed class GetPersonalOverviewSummaryHandler(
-    IWatchlistRepository watchlistRepository,
-    IPersonalPortfolioRepository portfolioRepository)
+    MarketWizardContext db)
     : IRequestHandler<GetPersonalOverviewSummaryQuery, PersonalOverviewSummaryDto>
 {
     public async Task<PersonalOverviewSummaryDto> Handle(
         GetPersonalOverviewSummaryQuery request, CancellationToken cancellationToken)
     {
-        var watchlists = await watchlistRepository.FetchSummary(request.UserId, cancellationToken);
-        var portfolios = await portfolioRepository.FetchSummary(request.UserId, cancellationToken);
+        var watchlistCount = await db.Watchlists.CountAsync(x => x.UserId == request.UserId, cancellationToken);
+        var watchlistItemCount =
+            await db.WatchlistEtfs.CountAsync(x => x.Watchlist.UserId == request.UserId, cancellationToken)
+            + await db.WatchlistStocks.CountAsync(x => x.Watchlist.UserId == request.UserId, cancellationToken)
+            + await db.WatchlistLazyPortfolios.CountAsync(x => x.Watchlist.UserId == request.UserId, cancellationToken);
+        var portfolioCount = await db.PersonalPortfolios.CountAsync(x => x.UserId == request.UserId, cancellationToken);
+        var purchaseCount = await db.PortfolioEtfPurchases.CountAsync(x => x.Portfolio.UserId == request.UserId, cancellationToken);
         return new PersonalOverviewSummaryDto(
-            watchlists.WatchlistCount,
-            watchlists.ItemCount,
-            portfolios.PortfolioCount,
-            portfolios.PurchaseCount);
+            watchlistCount,
+            watchlistItemCount,
+            portfolioCount,
+            purchaseCount);
     }
 }
