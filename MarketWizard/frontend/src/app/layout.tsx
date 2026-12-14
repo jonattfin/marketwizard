@@ -10,6 +10,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { ApolloProviderWrapper } from "@/lib/apollo-provider";
+import { MswProvider } from "@/lib/msw-provider";
 import {
   AppThemeContext,
   type ThemeContextType,
@@ -38,48 +39,50 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        <ApolloProviderWrapper>
-          <Provider>
-            <AppThemeContext.Provider value={theme}>
-              <ThemeContext value={theme}>
-                <Theme appearance={theme}>
-                  <main>
-                    <Container>
-                      <MarketDataSubscription />
-                      <Flex
-                        gap="10"
-                        direction="column"
-                        justify="flex-start"
-                        minHeight={"100vh"}
-                      >
-                        <div>
-                          <div>&nbsp;</div>
-                          <Header
-                            theme={theme}
-                            setTheme={(theme) => setTheme(theme)}
-                          />
-                          <div>&nbsp;</div>
+        <MswProvider>
+          <ApolloProviderWrapper>
+            <Provider>
+              <AppThemeContext.Provider value={theme}>
+                <ThemeContext value={theme}>
+                  <Theme appearance={theme}>
+                    <main>
+                      <Container>
+                        <MarketDataSubscription />
+                        <Flex
+                          gap="10"
+                          direction="column"
+                          justify="flex-start"
+                          minHeight={"100vh"}
+                        >
+                          <div>
+                            <div>&nbsp;</div>
+                            <Header
+                              theme={theme}
+                              setTheme={(theme) => setTheme(theme)}
+                            />
+                            <div>&nbsp;</div>
+                            <Separator />
+                          </div>
+                          <Center>
+                            <Flex width={"95%"} direction={"column"}>
+                              {children}
+                            </Flex>
+                          </Center>
+                          <Toaster />
                           <Separator />
-                        </div>
-                        <Center>
-                          <Flex width={"95%"} direction={"column"}>
-                            {children}
-                          </Flex>
-                        </Center>
-                        <Toaster />
-                        <Separator />
-                        <Footer />
-                        <div>&nbsp;</div>
-                      </Flex>
-                    </Container>
-                  </main>
-                  <Analytics />
-                  <SpeedInsights />
-                </Theme>
-              </ThemeContext>
-            </AppThemeContext.Provider>
-          </Provider>
-        </ApolloProviderWrapper>
+                          <Footer />
+                          <div>&nbsp;</div>
+                        </Flex>
+                      </Container>
+                    </main>
+                    <Analytics />
+                    <SpeedInsights />
+                  </Theme>
+                </ThemeContext>
+              </AppThemeContext.Provider>
+            </Provider>
+          </ApolloProviderWrapper>
+        </MswProvider>
       </body>
     </html>
   );

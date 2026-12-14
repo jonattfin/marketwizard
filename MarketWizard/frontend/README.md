@@ -17,6 +17,16 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Run independently with mocked backend data
+
+Set `NEXT_PUBLIC_USE_MSW=true` to start the browser Mock Service Worker and serve GraphQL queries and mutations from local mock handlers:
+
+```bash
+NEXT_PUBLIC_USE_MSW=true pnpm dev
+```
+
+This mode does not require `SERVER_HTTP`, `SERVER_HTTPS`, or a running backend. It also skips the GraphQL WebSocket subscription. The mock session is authenticated as `demo@marketwizard.local`, and watchlist/portfolio mutations update only browser-memory state until the page reloads.
+
 GraphQL queries and mutations use Apollo Client through the same-origin `/api/graphql` route. The route forwards requests and authentication cookies to the backend; set `SERVER_HTTPS` or `SERVER_HTTP` to the backend origin (for example, `http://localhost:5329`) when running the frontend separately. Aspire supplies the backend reference when running the full application. Endpoints without a corresponding GraphQL operation continue to use REST.
 
 GraphQL documents and operation types are generated from the backend schema with `pnpm codegen`. The command expects the backend at `http://localhost:5329/graphql` by default; set `GRAPHQL_SCHEMA_URL` to use another schema endpoint. Operations live under `src/gql/operations/`, and generated Apollo `TypedDocumentNode`s are written to `src/gql/generated.ts`.
