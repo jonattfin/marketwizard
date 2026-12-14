@@ -98,11 +98,11 @@ const indices = [
 ];
 
 const sectorTypes = [
-  "Technology",
-  "Health Care",
-  "Financials",
-  "Industrials",
-  "Energy",
+  "TECHNOLOGY",
+  "HEALTH_CARE",
+  "FINANCIALS",
+  "INDUSTRIALS",
+  "ENERGY",
 ];
 
 const itemChanges = (offset = 0) =>
